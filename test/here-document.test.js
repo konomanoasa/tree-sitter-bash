@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { grammars } from "../scripts/tree-sitter.js";
 import {
+  assertCommandsOutsideErrors,
+  cstFingerprint,
+  sourceNodes,
+} from "./support/cst.js";
+import {
   applyEdit,
   assertEditRoundTrip,
   createParser,
@@ -81,6 +86,26 @@ const delimiterCases = [
     end: `\${x:-a}b}`,
   },
   {
+    name: "delimiter-lone-quote-quoted-pattern",
+    word: `"\${x#$'\\''}"`,
+    end: `\${x#\\'}`,
+  },
+  {
+    name: "delimiter-lone-quote-unquoted-value",
+    word: `\${x:-$'\\x27'}`,
+    end: `\${x:-\\'}`,
+  },
+  {
+    name: "delimiter-lone-quote-after-nul",
+    word: `\${x#$'\\'\\0'}`,
+    end: `\${x#\\'}`,
+  },
+  {
+    name: "delimiter-two-quotes-quoted-pattern",
+    word: `"\${x#$'\\'\\''}"`,
+    end: `\${x#''\\'''\\'''}`,
+  },
+  {
     name: "delimiter-ordinary-ansi",
     word: "$'ab'",
     end: "ab",
@@ -102,8 +127,8 @@ const delimiterCases = [
   },
   {
     name: "delimiter-pid-parameter-before-brace",
-    word: "$${",
-    end: "$${",
+    word: `$\${`,
+    end: `$\${`,
   },
   {
     name: "delimiter-quoted-pid-parameter-before-single-quote",
@@ -121,6 +146,94 @@ const delimiterCases = [
     end: `@("\${x:-ab}"|c)`,
     extglob: true,
   },
+  {
+    name: "delimiter-extglob-command-spaces",
+    word: "@($(printf  A)|q)",
+    end: "@($(printf  A)|q)",
+    extglob: true,
+  },
+  {
+    name: "delimiter-extglob-command-redirection",
+    word: "@($(printf >f A)|q)",
+    end: "@($(printf >f A)|q)",
+    extglob: true,
+  },
+  {
+    name: "delimiter-extglob-quoted-suffix",
+    word: '@($(printf  A)|q)""',
+    end: "@($(printf  A)|q)",
+    extglob: true,
+  },
+  {
+    name: "delimiter-extglob-enclosed-in-double-quotes",
+    word: '"@($(printf  A)|q)"',
+    end: "@($(printf A)|q)",
+  },
+  {
+    name: "delimiter-extglob-enclosing-double-quotes",
+    word: '@("$(printf  A)"|q)',
+    end: '@("$(printf A)"|q)',
+    extglob: true,
+  },
+  {
+    name: "delimiter-extglob-enclosing-parameter",
+    word: `@(\${x:-$(printf  A)}|q)`,
+    end: `@(\${x:-$(printf  A)}|q)`,
+    extglob: true,
+  },
+  {
+    name: "delimiter-extglob-enclosed-in-parameter",
+    word: `\${x:-@($(printf  A)|q)}`,
+    end: `\${x:-@($(printf A)|q)}`,
+  },
+  {
+    name: "delimiter-extglob-nested-command-quotes",
+    word: '@($(printf  "$(printf  A)")|q)',
+    end: '@($(printf  "$(printf A)")|q)',
+    extglob: true,
+  },
+  {
+    name: "delimiter-extglob-nested-pattern-and-following-command",
+    word: "@(@($(printf  A)|q)|r)$(printf  B)",
+    end: "@(@($(printf  A)|q)|r)$(printf B)",
+    extglob: true,
+  },
+  {
+    name: "delimiter-extglob-enclosed-in-command",
+    word: "$(printf @($(printf  A)|q))",
+    end: "$(printf @($(printf  A)|q))",
+    extglob: true,
+  },
+  {
+    name: "delimiter-arithmetic-command-start",
+    word: "$( ((1)) )",
+    end: "$( ((1)))",
+  },
+  {
+    name: "delimiter-cancelled-negation-subshell",
+    word: "$(! ! (a) | b)",
+    end: "$( ( a ) | b)",
+  },
+  {
+    name: "delimiter-conditional-double-negation",
+    word: "$([[ ! ! -n a || ! ! ! -z b ]])",
+    end: "$([[ -n a || ! -z b ]])",
+  },
+  {
+    name: "delimiter-leading-newline-subshell",
+    word: "$(\n(a))",
+    end: "$( ( a ))",
+  },
+  {
+    name: "delimiter-background-brace-group",
+    word: "$({ a &})",
+    end: "$({ a & })",
+  },
+  {
+    name: "delimiter-descriptor-move-word",
+    word: "$(a <&x-)",
+    end: "$(a 0<&x-)",
+  },
 ];
 
 for (const grammar of grammars) {
@@ -132,13 +245,485 @@ for (const grammar of grammars) {
     after(() => {
       parser?.close();
     });
+    for (const { name, body, ends = [], following = true } of [
+      {
+        name: "a quoted delimiter before a substitution close",
+        ends: ["E\n"],
+        body: ": \"$(cat <<'E')\"\nbody\nE\n",
+      },
+      {
+        name: "a continued substitution close",
+        ends: ["E\n"],
+        body: ': "$(cat <<E\\\n)"\nbody\nE\n',
+      },
+      {
+        name: "a NUL before a substitution close",
+        ends: ["E\n"],
+        body: ': "$(cat <<E\0)"\nbody\nE\n',
+      },
+      {
+        name: "pending documents in both substitutions",
+        ends: ["IN\n", "OUT\n"],
+        body: ': "$(cat <<OUT $(cat <<IN))"\ninner\nIN\nouter\nOUT\n',
+      },
+      {
+        name: "a pending outer document",
+        following: false,
+        body: ': <<OUT "$(echo $(cat <<IN))"\nouter\nOUT\n',
+      },
+      {
+        name: "two pending outer documents",
+        following: false,
+        body: ': <<OUT1 <<OUT2 "$(echo $(cat <<IN))"\nfirst\nOUT1\nsecond\nOUT2\n',
+      },
+      {
+        name: "an active outer document",
+        body: "cat <<OUT\n$(echo $(cat <<IN))\ninner\nIN\nOUT\n",
+        ends: ["OUT\n"],
+      },
+      {
+        name: "a nested substitution in a backquote",
+        body: ": `echo $(echo $(cat <<IN))`\nbody\nIN\n",
+      },
+      {
+        name: "a nested process substitution",
+        ends: ["IN\n"],
+        body: ': "$(echo <(cat <<IN))"\nbody\nIN\n',
+      },
+      {
+        name: "a nested substitution in a parameter",
+        ends: ["IN\n"],
+        body: `: "\${v:-$(echo $(cat <<IN))}"\nbody\nIN\n`,
+      },
+      {
+        name: "a parenthesized substitution body before the close",
+        ends: ["E\n"],
+        body: ": $((cat) <<E\nE\n)\n",
+      },
+    ]) {
+      test(`${name} preserves input ownership and document ends`, () => {
+        const source = `echo BEFORE\n${body}echo AFTER\necho FINAL\n`;
+        const parsed = parser.parse(source, { arguments: ["-c"] });
+        const nodes = sourceNodes(parsed.tree, source);
+        assert.equal(parsed.status, 0, parsed.output);
+        assertCommandsOutsideErrors(
+          nodes,
+          following ? ["BEFORE", "AFTER", "FINAL"] : ["BEFORE"],
+          parsed.output,
+        );
+        if (!following)
+          assert.ok(
+            nodes.some(
+              ({ type, text }) =>
+                type === "here_document_body" &&
+                text.endsWith("echo AFTER\necho FINAL\n"),
+            ),
+            parsed.output,
+          );
+        assert.deepEqual(
+          nodes
+            .filter((node) => node.type === "here_document_end")
+            .map(({ start, text }) => [start, text]),
+          ends.map((end) => [source.indexOf(`\n${end}`) + 1, end]),
+          parsed.output,
+        );
+      });
+    }
+
+    for (const [name, body] of [
+      ["inside a subshell", ": $((cat <<E\n); :)\nbody\nE\n"],
+      ["inside a brace group", ": $(({ cat <<E\n}; :) )\nbody\nE\n"],
+      ["inside a conditional", ": $((cat) <<E; [[ x\n]])\nbody\nE\n"],
+    ])
+      test(`a substitution candidate whose body starts ${name} is rejected`, () => {
+        const source = `${body}echo AFTER\n`;
+        const parsed = parser.parse(source, { arguments: ["-c"] });
+        assert.equal(parsed.status, 1, parsed.output);
+      });
+
+    for (const depth of [1, 2, 4, 8]) {
+      for (const quoted of depth === 1 ? [false] : [false, true]) {
+        test(`${depth} nested ${quoted ? "quoted" : "unquoted"} substitutions read following source as the inherited body after deletion and repair`, () => {
+          const prefix = `echo BEFORE\n: "$(${(quoted ? 'echo "$(' : "echo $(").repeat(depth - 1)}cat <<E`;
+          const body = "\nbody\nE\n";
+          const suffix = `${(quoted ? ')"' : ")").repeat(depth - 1)})"\necho AFTER\n`;
+          const source = prefix + body + suffix;
+          const options = { arguments: ["-c"] };
+          const original = parser.parse(source, options);
+          assert.equal(original.status, 0, original.output);
+          const remove = {
+            byte: Buffer.byteLength(prefix),
+            deleteBytes: body.length,
+            insert: "",
+          };
+          const restore = { byte: remove.byte, deleteBytes: 0, insert: body };
+          const broken = applyEdit(source, remove);
+          for (const parsed of [
+            parser.parse(broken, options),
+            parser.parse(source, { ...options, edits: [remove] }),
+          ]) {
+            const nodes = sourceNodes(parsed.tree, broken);
+            assert.equal(parsed.status, 0, parsed.output);
+            assertCommandsOutsideErrors(nodes, ["BEFORE"], parsed.output);
+            assert.ok(
+              nodes.some(
+                ({ type, text }) =>
+                  type === "here_document_body" && text === "echo AFTER\n",
+              ),
+              parsed.output,
+            );
+            assert.ok(
+              nodes.every((node) => node.type !== "here_document_end"),
+              parsed.output,
+            );
+          }
+          const repaired = parser.parse(source, {
+            ...options,
+            edits: [remove, restore],
+          });
+          assert.equal(repaired.status, 0, repaired.output);
+          assert.equal(
+            cstFingerprint(repaired.tree),
+            cstFingerprint(original.tree),
+          );
+        });
+      }
+    }
+
+    test("moving a substitution close before its body preserves incremental parsing", () => {
+      for (const [open, close] of [
+        ["$(", ")"],
+        ["`", "`"],
+        ["<(", ")"],
+        [">(", ")"],
+        [`\${ `, "}"],
+        [`\${| `, "}"],
+      ]) {
+        for (const [before, after] of [
+          ["echo BEFORE\n: ", "\necho AFTER\n"],
+          ["cat <<OUT\n$(: ", ")\nOUT\necho AFTER\n"],
+        ]) {
+          const body = "cat <<E\nbody\nE\n";
+          const seed = `${before}${open}${body}${close}${after}`;
+          assertEditRoundTrip(parser, {
+            seed,
+            remove: body + close,
+            insert: `cat <<E${close === "}" ? "; " : ""}${close}\nbody\nE\n`,
+            valid: true,
+          });
+        }
+      }
+    });
+
+    test("substitution boundaries retain pending documents and allow local completion", () => {
+      for (const [name, prefix, closer] of [
+        ["command", ": $(cat <<E", ")"],
+        ["quoted command", ': "$(cat <<E', ')"'],
+        ["nested command", ": $(: $(cat <<E", "))"],
+        ["input process", ": <(cat <<E", ")"],
+        ["output process", ": >(cat <<E", ")"],
+        ["backquote", ": `cat <<E", "`"],
+        ["quoted backquote", ': "`cat <<E', '`"'],
+        ["current shell", `: \${ cat <<E;`, " }"],
+        ["reply", `: \${| cat <<E;`, " }"],
+        ["current shell list", `: \${ cat <<E; :;`, " }"],
+        ["reply pipeline", `: \${| cat <<E | :;`, " }"],
+      ]) {
+        const incomplete = `${prefix}${closer}\n`;
+        const completion = "\nbody\nE\n";
+        const complete = `${prefix}${completion}${closer}\n`;
+        const options = { arguments: ["-c"] };
+        const fresh = parser.parse(incomplete, options);
+        assert.equal(fresh.status, 0, name);
+        assert.equal(parser.parse(`${incomplete}E\n`, options).status, 0, name);
+        assert.ok(!fresh.tree.includes("here_document_end"));
+        const original = parser.parse(complete, options);
+        assert.equal(original.status, 0, `${name}\n${original.output}`);
+        const insert = {
+          byte: Buffer.byteLength(prefix),
+          deleteBytes: 0,
+          insert: completion,
+        };
+        const remove = {
+          byte: insert.byte,
+          deleteBytes: Buffer.byteLength(completion),
+          insert: "",
+        };
+        const broken = parser.parse(complete, { ...options, edits: [remove] });
+        assert.equal(broken.status, 0, `${name}\n${broken.output}`);
+        for (const [source, edits] of [
+          [incomplete, [insert]],
+          [complete, [remove, insert]],
+        ]) {
+          const repaired = parser.parse(source, { ...options, edits });
+          assert.equal(repaired.status, 0, `${name}\n${repaired.output}`);
+          assert.equal(repaired.tree, original.tree, name);
+        }
+      }
+      const source = "cat <<OUT $(:) `:`\nbody\nOUT\n";
+      assert.equal(parser.parse(source, {}).status, 0);
+    });
+
+    test("delimiter rendering and source ownership use the same nested document order", () => {
+      for (const [seed, bodies, ends] of [
+        [
+          ': <<"$(cat <<A)$(cat <<B)"\nONE\nA\nTWO\nB\nLAST\n',
+          ["ONE\n", "TWO\n", "LAST\n"],
+          ["A", "B"],
+        ],
+        [
+          ': <<A <<"$(cat <<B)"\nONE\nB\nTWO\nA\nLAST\n',
+          ["ONE\n", "TWO\n", "LAST\n"],
+          ["B", "A"],
+        ],
+        [
+          ': <<"$(cat <<A $(cat <<B))"\nONE\nB\nTWO\nA\nLAST\n',
+          ["ONE\n", "TWO\n", "LAST\n"],
+          ["B", "A"],
+        ],
+        [
+          ': <<"$( ((cat) <<E\nONE\nE\n) )"\nLAST\n',
+          ["ONE\n", "LAST\n"],
+          ["E"],
+        ],
+      ]) {
+        const nodes = parseNodes(parser, seed);
+        assert.deepEqual(
+          nodes
+            .filter(
+              ({ type }) =>
+                type === "here_document_body" ||
+                type === "quoted_here_document_body",
+            )
+            .map(({ text }) => text),
+          bodies,
+        );
+        assert.deepEqual(
+          nodes
+            .filter(({ type }) => type === "here_document_end_text")
+            .map(({ text }) => text),
+          ends,
+        );
+        assertEditRoundTrip(parser, {
+          seed,
+          remove: "ONE",
+          insert: "CHANGED",
+          valid: true,
+        });
+      }
+    });
+    test("arithmetic command fallback defers only newlines consumed by the arithmetic candidate", () => {
+      for (const [seed, body] of [
+        ["((cat) <<E\nBODY\nE\n)\nprintf AFTER\n", "BODY\n"],
+        ["((cat <<E\n)\nBODY\nE\n)\nprintf AFTER\n", "BODY\n"],
+        ["((cat) <<E # comment\nBODY\nE\n)\nprintf AFTER\n", "BODY\n"],
+        ["v=$( ((cat) <<E\nBODY\nE\n) )\nprintf AFTER\n", "BODY\n"],
+        ["v=`((cat) <<E\nBODY\nE\n)`\nprintf AFTER\n", "BODY\n"],
+        ["((cat) <<-'E'\n\tBODY\n\tE\n)\nprintf AFTER\n", "BODY\n"],
+        ["((cat <<E\n); :)\nBODY\nE\nprintf AFTER\n", "BODY\n"],
+        ["( (cat <<E\nBODY\nE\n); :)\nprintf AFTER\n", "BODY\n"],
+        ["((cat <<E\nBODY\nE\n); :)\nprintf AFTER\n", "printf AFTER\n"],
+        ["((echo $(cat <<E\nBODY\nE\n)); :)\nprintf AFTER\n", "printf AFTER\n"],
+        ["((echo `cat <<E\nBODY\nE\n`); :)\nprintf AFTER\n", "BODY\n"],
+        ["((: <<E); :)\nBODY\nE\nprintf AFTER\n", "BODY\n"],
+      ]) {
+        const nodes = parseNodes(parser, seed);
+        assert.deepEqual(
+          nodes
+            .filter(
+              ({ type }) =>
+                type === "here_document_body" ||
+                type === "quoted_here_document_body",
+            )
+            .map(({ text }) => text),
+          [body],
+        );
+        assert.deepEqual(
+          nodes
+            .filter(({ type }) => type === "here_document_end_text")
+            .map(({ text }) => text),
+          body.includes("BODY") ? ["E"] : [],
+        );
+        assertEditRoundTrip(parser, {
+          seed,
+          remove: "BODY",
+          insert: "CHANGED",
+          valid: true,
+        });
+      }
+    });
+    test("arithmetic command fallback keeps queued bodies in declaration order", () => {
+      const source = "((cat <<A\n) <<B\nONE\nA\nTWO\nB\n)\nprintf AFTER\n";
+      const nodes = parseNodes(parser, source);
+      assert.deepEqual(
+        nodes
+          .filter(({ type }) => type === "here_document_body")
+          .map(({ text }) => text),
+        ["ONE\n", "TWO\n"],
+      );
+      assert.deepEqual(
+        nodes
+          .filter(({ type }) => type === "here_document_end_text")
+          .map(({ text }) => text),
+        ["A", "B"],
+      );
+      assertEditRoundTrip(parser, {
+        seed: source,
+        remove: "ONE",
+        insert: "CHANGED",
+        valid: true,
+      });
+    });
+    test("arithmetic command fallback does not parse quoted body punctuation as commands", () => {
+      for (const [source, enclosing] of [
+        ["((cat) <<'E'\nBODY ) \" $(\nE\n)\nprintf AFTER\n", "subshell"],
+        [
+          ": {a,$( ((cat) <<'E'\nBODY ) \" $(\nE\n) )}\nprintf AFTER\n",
+          "brace_expansion",
+        ],
+        [
+          "cat <( ((cat) <<'E'\nBODY ) \" $(\nE\n) )\nprintf AFTER\n",
+          "process_substitution",
+        ],
+      ]) {
+        const nodes = parseNodes(parser, source);
+        assert.deepEqual(
+          nodes
+            .filter(({ type }) => type === "quoted_here_document_body")
+            .map(({ text }) => text),
+          ['BODY ) " $(\n'],
+        );
+        assert.ok(nodes.some(({ type }) => type === enclosing));
+        assert.equal(
+          nodes.filter(({ type }) => type === "simple_command").at(-1)?.text,
+          "printf AFTER",
+        );
+        assertEditRoundTrip(parser, {
+          seed: source,
+          remove: "BODY",
+          insert: "CHANGED",
+          valid: true,
+        });
+      }
+    });
+    test("arithmetic command fallback restores body ownership after boundary repair", () => {
+      for (const [seed, remove, insert] of [
+        ["((cat) <<E\nBODY\nE\n)\nprintf AFTER\n", "cat)", "cat"],
+        ["((cat <<E\n); :)\nBODY\nE\nprintf AFTER\n", "((", "( ("],
+        ["((cat) <<E\nBODY\nE\n)\nprintf AFTER\n", "E\n)", ")"],
+      ]) {
+        assertEditRoundTrip(parser, { seed, remove, insert, valid: false });
+      }
+    });
+    test("delimiter-only unexpanded forms preserve nested structure and restore ordinary parameter parsing", () => {
+      for (const [word, end, required] of [
+        [`\${x y}`, `\${x y}`, "unexpanded_parameter_source"],
+        [`\${x:-\${}}`, `\${x:-\${}}`, "parameter_word"],
+        ["`if`", "`if`", "unexpanded_backquote_text"],
+        [`\${a"b"}`, `\${a"b"}`, "double_quoted"],
+        [`$(printf \${})`, `$(printf \${})`, "command_substitution"],
+      ]) {
+        const seed = `cat <<${word}\nBODY\n${end}\nprintf "\${x:-ok}"\n`;
+        const nodes = parseNodes(parser, seed);
+        assert.ok(
+          nodes.some(({ type }) => type === required),
+          word,
+        );
+        assert.deepEqual(
+          nodes
+            .filter(({ type }) => type === "here_document_end_text")
+            .map(({ text }) => text),
+          [end],
+        );
+        assert.ok(
+          nodes.some(
+            ({ type, field, text }) =>
+              type === "variable_name" && field === "parameter" && text === "x",
+          ),
+        );
+        assertEditRoundTrip(parser, {
+          seed,
+          remove: "BODY",
+          insert: `\${x:-value}`,
+          valid: true,
+        });
+      }
+      assert.equal(parser.parse("cat <<$(if)\nBODY\n", {}).status, 1);
+      assert.equal(parser.parse(`: \${x y}\n`, {}).status, 1);
+      for (const [remove, insert, valid] of [
+        ["x:-ok", "x y", true],
+        ["x:-ok", "", true],
+        ["}", "", false],
+      ]) {
+        assertEditRoundTrip(parser, {
+          seed: `cat <<\${x:-ok}\nBODY\n\${x:-ok}\nprintf "\${x:-ok}"\n`,
+          remove,
+          insert,
+          valid,
+        });
+      }
+      assertEditRoundTrip(parser, {
+        seed: "cat <<$(printf A)\nBODY\n$(printf A)\nprintf AFTER\n",
+        remove: "printf A",
+        insert: "if",
+        valid: false,
+      });
+    });
+    test("inherited bodies interrupt one lexeme in declaration order and resume before the next command", () => {
+      const seed =
+        'printf "%s" "$(cat <<A)$(cat <<B)na\\\nONE\nA\nTWO\nB\nme"\necho AFTER\n';
+      const selected = parseNodes(parser, seed).filter(({ type }) =>
+        [
+          "lexeme_fragment",
+          "here_document_text",
+          "here_document_end_text",
+        ].includes(type),
+      );
+      assert.deepEqual(
+        selected.map(({ type, text }) => [type, text]),
+        [
+          ["lexeme_fragment", "na"],
+          ["here_document_text", "ONE"],
+          ["here_document_end_text", "A"],
+          ["here_document_text", "TWO"],
+          ["here_document_end_text", "B"],
+          ["lexeme_fragment", "me"],
+        ],
+      );
+      for (const [remove, insert] of [
+        ["ONE", '"$x)'],
+        ["na", "first"],
+        ["me", "last"],
+      ])
+        assertEditRoundTrip(parser, { seed, remove, insert, valid: true });
+    });
+    test("inherited bodies preserve lexical and layout contexts across edits", () => {
+      const prefix = ': "$(cat <<E)" ';
+      for (const suffix of [
+        "$foo\\\nbody\nE\nbar",
+        `\${foo\\\nbody\nE\nbar}`,
+        "foo\\\nbody\nE\nbar",
+        "'foo\nbody\nE\nbar'",
+        "$'foo\nbody\nE\nbar'",
+        '"foo\nbody\nE\nbar"',
+        "$((1 +\nbody\nE\n2))",
+        "`printf \\\nbody\nE\nvalue`",
+      ]) {
+        const seed = `${prefix}${suffix}\necho AFTER\n`;
+        assertEditRoundTrip(parser, {
+          seed,
+          remove: "body",
+          insert: '"$x)',
+          valid: true,
+        });
+      }
+    });
     test("delimiter metadata overflow finishes and whole-source repair matches fresh parsing", () => {
       const delimiterBytes = 2048;
-      const replyPaddingBytes = 16_384;
       const repaired = "cat <<EOF\nx\nEOF\n";
       for (const source of [
         `cat <<${"a".repeat(delimiterBytes)}\n`,
-        `cat << \${|${" ".repeat(replyPaddingBytes)}:; }\nx\n\${|:; }\n`,
+        `cat << \${|printf ${"x".repeat(delimiterBytes)}; }\nx\n`,
       ]) {
         const original = parser.parse(source, {});
         assert.equal(original.status, 1, original.output);
@@ -186,7 +771,7 @@ for (const grammar of grammars) {
         for (const [open, close] of [
           ["$(", ")"],
           ["$( { ", "}; )"],
-          ["${ ", "}"],
+          [`\${ `, "}"],
         ]) {
           for (const following of ["", "echo next\n"]) {
             const seed = nestedHereDocuments(depth, { open, close, following });
@@ -348,7 +933,7 @@ for (const grammar of grammars) {
 
       test("here document delimiter: continued reply prefix preserves the source word", () => {
         const word = `\${|\\\n \tprintf x; }`;
-        const delimiter = `\${| \tprintf x; }`;
+        const delimiter = `\${|printf x; }`;
         const source = `cat << ${word}\n$body\n${delimiter}\nprintf after\n`;
         const actual = nodes(source);
         assert.equal(
@@ -381,8 +966,6 @@ for (const grammar of grammars) {
       for (const source of [
         'cat << @("a b"|c)\n$body\n@(a b|c)\n',
         'cat << ""$(printf "a b")\n$body\n$(printf "a b")\n',
-        `cat << \${  :; }\n$body\n\${ :; }\n`,
-        `cat << \${| :; }\n$body\n\${|:; }\n`,
         `cat << '\${| :; }'\n$body\n\${|:; }\n`,
       ]) {
         test(`an altered delimiter spelling remains unterminated: ${JSON.stringify(source)}`, () => {
@@ -456,8 +1039,8 @@ for (const grammar of grammars) {
           valid: true,
         },
         {
-          name: "a reply delimiter loses layout and no longer matches its terminator",
-          seed: `cat << \${| \t:; }\n$x\n\${| \t:; }\n`,
+          name: "a reply delimiter normalizes layout without changing its terminator",
+          seed: `cat << \${| \t:; }\n$x\n\${|:; }\n`,
           remove: `<< \${| \t`,
           insert: `<< \${|`,
           valid: true,
@@ -474,7 +1057,7 @@ for (const grammar of grammars) {
           seed: `: <<OUT "$(cat << \${|:; }\n日$x\n\${|:; }\n)"\n$y\nOUT\n`,
           remove: `<< \${|`,
           insert: `<< \${|\n\t`,
-          valid: false,
+          valid: true,
         },
         {
           name: "a process substitution delimiter becomes quoted",
@@ -735,11 +1318,11 @@ for (const grammar of grammars) {
         [`"\${x:-$'\\x01'}"`, `\${x:-\x01}`, `\${x:-\x01\x01}`],
         [`\${x:-$'\\x01'}`, `\${x:-'\x01'}`, `\${x:-'\x01\x01'}`],
         [`"$(printf $'\\x7f')"`, `$(printf '\x7f')`, `$(printf '\x01\x7f')`],
-        [`\${\t :; }`, `\${\t :; }`, `\${ :; }`],
-        [`\${| \t:; }`, `\${| \t:; }`, `\${|:; }`],
-        [`\${|\\\n \t:; }`, `\${| \t:; }`, `\${|:; }`],
-        [`""\${| \tprintf "x"; }`, `\${| \tprintf x; }`, `\${|printf x; }`],
-        [`"\${\tprintf $'x'; }"`, `\${\tprintf 'x'; }`, `\${ printf 'x'; }`],
+        [`\${\t :; }`, `\${ :; }`, `\${\t :; }`],
+        [`\${| \t:; }`, `\${|:; }`, `\${| \t:; }`],
+        [`\${|\\\n \t:; }`, `\${|:; }`, `\${| \t:; }`],
+        [`""\${| \tprintf "x"; }`, `\${|printf x; }`, `\${| \tprintf x; }`],
+        [`"\${\tprintf $'x'; }"`, `\${ printf 'x'; }`, `\${\tprintf 'x'; }`],
       ]) {
         const body = `body\n${nonEnd}\n`;
         const seed = `cat <<${word}\n${body}${end}\necho AFTER\n`;
@@ -878,8 +1461,8 @@ for (const grammar of grammars) {
           ["$'", "'", "", ""],
           ["$(echo ", ")", "$(echo ", ")"],
           ["`echo ", "`", "`echo ", "`"],
-          ['"${x:-', '}"', "${x:-", "}"],
-          ["\"${x:-$'", "'}\"", "${x:-", "}"],
+          [`"\${x:-`, '}"', `\${x:-`, "}"],
+          [`"\${x:-$'`, "'}\"", `\${x:-`, "}"],
         ]) {
           const prefix = Buffer.from(`cat <<${open}`);
           const suffix = Buffer.concat([

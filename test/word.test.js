@@ -980,6 +980,220 @@ for (const grammar of grammars) {
       }
     });
 
+    for (const [expression, parameter] of [
+      [`\${x:-(1} + 2 )`, `\${x:-(1}`],
+      [`\${x:-((1} + 2 ))`, `\${x:-((1}`],
+      [`( \${x:-1)} + 2`, `\${x:-1)}`],
+      [`\${x:-\${y:-(1}} + 2 )`, `\${x:-\${y:-(1}}`],
+      [`\${x#z(} + 2 )`, `\${x#z(}`],
+      [`\${x%z(} + 2 )`, `\${x%z(}`],
+      [`\${x/z/(} + 2 )`, `\${x/z/(}`],
+      [`\${a[(1]} + 2 )`, `\${a[(1]}`],
+      [`( \${a[1)]} + 2`, `\${a[1)]}`],
+      [`\${x:-(1$((0))} + 2 )`, `\${x:-(1$((0))}`],
+      [
+        `\${x:-(1$(( \${y:-(0} + 1 )))} + 2 )`,
+        `\${x:-(1$(( \${y:-(0} + 1 )))}`,
+      ],
+      [`\${x:-(1$(printf '')} + 2 )`, `\${x:-(1$(printf '')}`],
+    ]) {
+      test(`parameter parentheses determine the arithmetic end in ${expression}`, () => {
+        const expansion = `$(( ${expression}))`;
+        const actual = nodes(`: "${expansion}"\necho after\n`);
+        assert.equal(
+          actual.find(({ type }) => type === "arithmetic_expansion")?.text,
+          expansion,
+        );
+        assert.equal(
+          actual.find(({ type }) => type === "arithmetic_source_expression")
+            ?.text,
+          expression,
+        );
+        assert.equal(
+          actual.find(({ type }) => type === "parameter_expansion")?.text,
+          parameter,
+        );
+        assert.equal(
+          actual.filter(({ type }) => type === "simple_command").at(-1)?.text,
+          "echo after",
+        );
+      });
+    }
+
+    test("crossing arithmetic boundaries retain raw ranges through logical source views", () => {
+      const expansion = `$(( \${x:-(あ\\\n1} + 2 )))`;
+      for (const source of [
+        `: "${expansion}"\necho after\n`,
+        `: \`${expansion}\`\necho after\n`,
+        `cat <<E\n${expansion}\nE\necho after\n`,
+      ]) {
+        const actual = nodes(source);
+        assert.equal(
+          actual.find(({ type }) => type === "arithmetic_expansion")?.text,
+          expansion,
+        );
+        assertEditRoundTrip(parser, {
+          seed: source,
+          remove: "あ",
+          insert: "い",
+          valid: true,
+        });
+      }
+    });
+
+    test("protected and balanced parameter parentheses preserve arithmetic operators", () => {
+      for (const parameter of [
+        `\${x:-(1+2)}`,
+        `\${x:-"("}`,
+        `\${x:-\\(}`,
+        `\${x:-$(printf '(')}`,
+        `\${x:-\`printf '('\`}`,
+        `\${x:-"\${y:-(1}"}`,
+      ]) {
+        const expansion = `$(( ${parameter} + 2 ))`;
+        const actual = nodes(`: "${expansion})"\n`);
+        assert.equal(
+          actual.find(({ type }) => type === "arithmetic_expansion")?.text,
+          expansion,
+        );
+        assert.equal(
+          actual.find(({ type }) => type === "arithmetic_binary_expression")
+            ?.text,
+          `${parameter} + 2`,
+        );
+        assert.equal(
+          actual.filter(({ type }) => type === "double_quote_text").at(-1)
+            ?.text,
+          ")",
+        );
+      }
+    });
+
+    test("crossing arithmetic command and for fields retain their boundaries", () => {
+      const actual = nodes(
+        `(( \${x:-(1} + 2 )))\nfor (( i=\${x:-(1} + 2 ); i<4; i++ )); do :; done\necho after\n`,
+      );
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "arithmetic_source_expression")
+          .map(({ field, text }) => [field, text]),
+        [
+          ["expression", `\${x:-(1} + 2 )`],
+          ["initializer", `i=\${x:-(1} + 2 )`],
+        ],
+      );
+      assert.deepEqual(
+        actual
+          .filter(({ field }) => field === "condition" || field === "update")
+          .map(({ field, text }) => [field, text]),
+        [
+          ["condition", "i<4"],
+          ["update", "i++"],
+        ],
+      );
+      assert.equal(
+        actual.filter(({ type }) => type === "simple_command").at(-1)?.text,
+        "echo after",
+      );
+    });
+
+    test("parameter parentheses carried across for fields and subscripts keep the header close", () => {
+      const actual = nodes(
+        `for (( \${x:-(i}=0; i<1; i++ ))); do :; done\nfor (( (i=0; \${x:-i)}; i++ )); do :; done\n(( a[\${x:-(0}]=0 ))); echo $(( a[\${x:-(0}] + 1 )))\n`,
+      );
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "arithmetic_source_expression")
+          .map(({ field, text }) => [field, text]),
+        [
+          ["initializer", `\${x:-(i}=0`],
+          ["update", "i++ )"],
+          ["initializer", "(i=0"],
+          ["condition", `\${x:-i)}`],
+          ["expression", `a[\${x:-(0}]=0 )`],
+          ["expression", `a[\${x:-(0}] + 1 )`],
+        ],
+      );
+      assert.deepEqual(
+        nodes(
+          `for (( \${x?(}; 0; \${x:-1)} )); do :; done\nfor (( (i=0; \${x:-i)} + (1; 1) )); do :; done\n`,
+        )
+          .filter(({ type }) => type === "arithmetic_source_expression")
+          .map(({ field, text }) => [field, text]),
+        [
+          ["initializer", `\${x?(}`],
+          ["update", `\${x:-1)} `],
+          ["initializer", "(i=0"],
+          ["condition", `\${x:-i)} + (1`],
+          ["update", "1)"],
+        ],
+      );
+      assert.equal(
+        parser.parse(
+          `cat <<$(for (( (i=0; \${x:-i)}; i++ )); do :; done)\n`,
+          {},
+        ).status,
+        0,
+      );
+      assert.deepEqual(
+        nodes(`: \${x:a[\${y:-(0}]:1}\n`)
+          .filter(({ type }) => type === "arithmetic_array_reference")
+          .map(({ text }) => text),
+        [`a[\${y:-(0}]`],
+      );
+      for (const source of [
+        `for (( \${x:-(i}=0; i<1; i++ )); do :; done\n`,
+        `for (( \${x:-(i}=0; i<1; i++ )) ); do :; done\n`,
+        `for (( a[\${x:-(0}]=0; i<1; i++ )); do :; done\n`,
+        `(( a[\${x:-(0}]=0 )) )\n`,
+        `for (( 1; (0; \${x:-1)} ))); do :; done\n`,
+      ])
+        assert.equal(parser.parse(source, {}).status, 1, source);
+    });
+
+    test("Bash arithmetic rejection does not discard ordinary source structure", () => {
+      const source = `x=1; printf '%s\\n' $(( \${x:-)} + 2 ))\necho after\n`;
+      const actual = nodes(source);
+      assert.equal(
+        actual.find(({ type }) => type === "parameter_expansion")?.text,
+        `\${x:-)}`,
+      );
+      assert.equal(
+        actual.filter(({ type }) => type === "simple_command").at(-1)?.text,
+        "echo after",
+      );
+    });
+
+    test("arithmetic boundary edits and repairs agree with fresh parsing", () => {
+      const seed = `: "$(( \${x:-(1$((0))} + 2 )))"\necho after\n`;
+      for (const [remove, insert, valid] of [
+        ["-(1", "-1", true],
+        ["-(1", "-\\(1", true],
+        ["-(1", '-"("1', true],
+        [')))"', '))"', true],
+        [')))"', ')"', false],
+        ["} +", " +", false],
+        [')"\n', ")\n", false],
+        ["$((0))", `\${y:-0}`, true],
+      ])
+        assertEditRoundTrip(parser, { seed, remove, insert, valid });
+    });
+
+    test("nested arithmetic expressions retain separate serialized boundaries", () => {
+      for (const depth of [2, 32, 128]) {
+        const expression = `${"$(( ".repeat(depth)}1${" ))".repeat(depth)}`;
+        const actual = nodes(`: ${expression}\necho after\n`);
+        assert.equal(
+          actual.filter(({ type }) => type === "arithmetic_expansion").length,
+          depth,
+        );
+        assert.equal(
+          actual.find(({ type }) => type === "arithmetic_expansion")?.text,
+          expression,
+        );
+      }
+    });
+
     if (grammar.name === "bash_extglob") {
       test("a line continuation at the end of input becomes a trailing backslash", () => {
         assertEditRoundTrip(parser, {

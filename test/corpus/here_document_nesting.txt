@@ -766,16 +766,29 @@ E
 1:19 - 1:20                                                                                   end: here_end
 1:19 - 1:20                                                                                     word: word
 1:19 - 1:20                                                                                       literal `E`
-1:20 - 4:0                                                                      separator: separator
-1:20 - 4:0                                                                        newlines: newline_list
-1:20 - 4:0                                                                          here_document_sequence
-1:20 - 2:0                                                                            line_end: here_document_line_end
-1:20 - 1:21                                                                             `\n`
-2:0  - 4:0                                                                            document: here_document
-2:0  - 3:0                                                                              body: here_document_body
-2:0  - 2:1                                                                                here_document_text `x`
-3:0  - 4:0                                                                              end: here_document_end
-3:0  - 3:1                                                                                here_document_end_text `E`
+1:20 - 2:0                                                                      separator: separator
+1:20 - 2:0                                                                        newlines: newline_list
+1:20 - 2:0                                                                          "\n"
+2:0  - 2:1                                                                      and_or: and_or
+2:0  - 2:1                                                                        pipeline: pipeline
+2:0  - 2:1                                                                          pipe_sequence
+2:0  - 2:1                                                                            command: command
+2:0  - 2:1                                                                              body: simple_command
+2:0  - 2:1                                                                                name: word
+2:0  - 2:1                                                                                  literal `x`
+2:1  - 3:0                                                                      separator: separator
+2:1  - 3:0                                                                        newlines: newline_list
+2:1  - 3:0                                                                          "\n"
+3:0  - 3:1                                                                      and_or: and_or
+3:0  - 3:1                                                                        pipeline: pipeline
+3:0  - 3:1                                                                          pipe_sequence
+3:0  - 3:1                                                                            command: command
+3:0  - 3:1                                                                              body: simple_command
+3:0  - 3:1                                                                                name: word
+3:0  - 3:1                                                                                  literal `E`
+3:1  - 4:0                                                                      separator: separator
+3:1  - 4:0                                                                        newlines: newline_list
+3:1  - 4:0                                                                          "\n"
 4:0  - 4:1                                                                  ")"
 4:1  - 4:2                                                      separator: separator
 4:1  - 4:2                                                        operator: separator_op
@@ -791,7 +804,10 @@ E
 4:6  - 4:7                              ")"
 4:7  - 4:8                          "}"
 4:8  - 5:0        separator: newline_list
-4:8  - 5:0          "\n"
+4:8  - 5:0          here_document_sequence
+4:8  - 5:0            line_end: here_document_line_end
+4:8  - 4:9              `\n`
+5:0  - 5:0            document: here_document
 
 ==================
 conditional newlines drain pending here documents before closing substitutions
@@ -958,10 +974,9 @@ EOF acceptance does not complete unfinished shell constructs ": ${| cat <<E; if;
 ------------------
 
 ==================
-pending document cannot cross a substitution into a parameter name
+pending document crosses a substitution into a parameter name
 :language(bash_extglob)
 :language(bash)
-:error
 ==================
 : "$(cat <<E)" ${foo\
 body
@@ -970,11 +985,55 @@ bar}
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (double_quoted
+                      (command_substitution
+                        body: (command_substitution_body
+                          (complete_commands
+                            command: (complete_command
+                              body: (list
+                                and_or: (and_or
+                                  pipeline: (pipeline
+                                    (pipe_sequence
+                                      command: (command
+                                        body: (simple_command
+                                          name: (word
+                                            (literal))
+                                          redirect: (io_redirect
+                                            body: (io_here
+                                              operator: (dless)
+                                              end: (here_end
+                                                word: (word
+                                                  (literal)))))))))))))))))
+                  argument: (word
+                    (parameter_expansion
+                      parameter: (variable_name
+                        fragment: (lexeme_fragment)
+                        (line_continuation)
+                        (here_document_sequence
+                          document: (here_document
+                            body: (here_document_body
+                              (here_document_text))
+                            end: (here_document_end
+                              (here_document_end_text))))
+                        fragment: (lexeme_fragment)))))))))))
+    separator: (newline_list)))
+
 ==================
-pending document cannot cross a substitution into quoted text
+pending document crosses a substitution into quoted text
 :language(bash_extglob)
 :language(bash)
-:error
 ==================
 : "$(cat <<E)" "foo
 body
@@ -983,16 +1042,100 @@ bar"
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (double_quoted
+                      (command_substitution
+                        body: (command_substitution_body
+                          (complete_commands
+                            command: (complete_command
+                              body: (list
+                                and_or: (and_or
+                                  pipeline: (pipeline
+                                    (pipe_sequence
+                                      command: (command
+                                        body: (simple_command
+                                          name: (word
+                                            (literal))
+                                          redirect: (io_redirect
+                                            body: (io_here
+                                              operator: (dless)
+                                              end: (here_end
+                                                word: (word
+                                                  (literal)))))))))))))))))
+                  argument: (word
+                    (double_quoted
+                      (double_quote_text
+                        fragment: (lexeme_fragment)
+                        fragment: (lexeme_fragment)
+                        (here_document_sequence
+                          document: (here_document
+                            body: (here_document_body
+                              (here_document_text))
+                            end: (here_document_end
+                              (here_document_end_text))))
+                        fragment: (lexeme_fragment)))))))))))
+    separator: (newline_list)))
+
 ==================
-pending document cannot cross a substitution before physical EOF
+pending document crosses a substitution before physical EOF
 :language(bash_extglob)
 :language(bash)
-:error
 ==================
 : "$(cat <<E)" $foo\
 body
 
 ------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (double_quoted
+                      (command_substitution
+                        body: (command_substitution_body
+                          (complete_commands
+                            command: (complete_command
+                              body: (list
+                                and_or: (and_or
+                                  pipeline: (pipeline
+                                    (pipe_sequence
+                                      command: (command
+                                        body: (simple_command
+                                          name: (word
+                                            (literal))
+                                          redirect: (io_redirect
+                                            body: (io_here
+                                              operator: (dless)
+                                              end: (here_end
+                                                word: (word
+                                                  (literal)))))))))))))))))
+                  argument: (word
+                    (parameter_expansion
+                      parameter: (variable_name))
+                    (line_continuation)
+                    (here_document_sequence
+                      document: (here_document
+                        body: (here_document_body
+                          (here_document_text))))))))))))))
 
 ==================
 function-name lookahead rejects two unfinished substitutions
@@ -1010,10 +1153,9 @@ me() { :; }
 ------------------
 
 ==================
-pending document cannot cross a substitution into continued whitespace
+pending document crosses a substitution into continued whitespace
 :language(bash_extglob)
 :language(bash)
-:error
 ==================
 : "$(cat <<E)" \
 body
@@ -1022,11 +1164,52 @@ E
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (double_quoted
+                      (command_substitution
+                        body: (command_substitution_body
+                          (complete_commands
+                            command: (complete_command
+                              body: (list
+                                and_or: (and_or
+                                  pipeline: (pipeline
+                                    (pipe_sequence
+                                      command: (command
+                                        body: (simple_command
+                                          name: (word
+                                            (literal))
+                                          redirect: (io_redirect
+                                            body: (io_here
+                                              operator: (dless)
+                                              end: (here_end
+                                                word: (word
+                                                  (literal)))))))))))))))))
+                  (line_continuation)
+                  (here_document_sequence
+                    document: (here_document
+                      body: (here_document_body
+                        (here_document_text))
+                      end: (here_document_end
+                        (here_document_end_text))))
+                  argument: (word
+                    (literal)))))))))
+    separator: (newline_list)))
+
 ==================
-pending document cannot cross a substitution into backquotes
+pending document crosses a substitution into backquotes
 :language(bash_extglob)
 :language(bash)
-:error
 ==================
 : "$(cat <<E)" `: \
 \$HOME
@@ -1035,11 +1218,66 @@ E
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (double_quoted
+                      (command_substitution
+                        body: (command_substitution_body
+                          (complete_commands
+                            command: (complete_command
+                              body: (list
+                                and_or: (and_or
+                                  pipeline: (pipeline
+                                    (pipe_sequence
+                                      command: (command
+                                        body: (simple_command
+                                          name: (word
+                                            (literal))
+                                          redirect: (io_redirect
+                                            body: (io_here
+                                              operator: (dless)
+                                              end: (here_end
+                                                word: (word
+                                                  (literal)))))))))))))))))
+                  argument: (word
+                    (backquote_substitution
+                      body: (backquote_substitution_body
+                        (complete_commands
+                          command: (complete_command
+                            body: (list
+                              and_or: (and_or
+                                pipeline: (pipeline
+                                  (pipe_sequence
+                                    command: (command
+                                      body: (simple_command
+                                        name: (word
+                                          (literal))
+                                        (line_continuation)
+                                        (here_document_sequence
+                                          document: (here_document
+                                            body: (here_document_body
+                                              (here_document_escape)
+                                              (here_document_text))
+                                            end: (here_document_end
+                                              (here_document_end_text))))
+                                        argument: (word
+                                          (literal))))))))))))))))))))
+    separator: (newline_list)))
+
 ==================
-pending document cannot cross a substitution into arithmetic layout
+pending document crosses a substitution into arithmetic layout
 :language(bash_extglob)
 :language(bash)
-:error
 ==================
 : "$(cat <<E)" $((1 +
 body
@@ -1048,11 +1286,55 @@ E
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (double_quoted
+                      (command_substitution
+                        body: (command_substitution_body
+                          (complete_commands
+                            command: (complete_command
+                              body: (list
+                                and_or: (and_or
+                                  pipeline: (pipeline
+                                    (pipe_sequence
+                                      command: (command
+                                        body: (simple_command
+                                          name: (word
+                                            (literal))
+                                          redirect: (io_redirect
+                                            body: (io_here
+                                              operator: (dless)
+                                              end: (here_end
+                                                word: (word
+                                                  (literal)))))))))))))))))
+                  argument: (word
+                    (arithmetic_expansion
+                      expression: (arithmetic_binary_expression
+                        left: (arithmetic_number)
+                        operator: (arithmetic_operator)
+                        (here_document_sequence
+                          document: (here_document
+                            body: (here_document_body
+                              (here_document_text))
+                            end: (here_document_end
+                              (here_document_end_text))))
+                        right: (arithmetic_number)))))))))))
+    separator: (newline_list)))
+
 ==================
-pending document cannot cross a substitution before a blank line
+pending document crosses a substitution before a blank line
 :language(bash_extglob)
 :language(bash)
-:error
 ==================
 : "$(cat <<E)" foo\
 body
@@ -1061,11 +1343,52 @@ E
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (double_quoted
+                      (command_substitution
+                        body: (command_substitution_body
+                          (complete_commands
+                            command: (complete_command
+                              body: (list
+                                and_or: (and_or
+                                  pipeline: (pipeline
+                                    (pipe_sequence
+                                      command: (command
+                                        body: (simple_command
+                                          name: (word
+                                            (literal))
+                                          redirect: (io_redirect
+                                            body: (io_here
+                                              operator: (dless)
+                                              end: (here_end
+                                                word: (word
+                                                  (literal)))))))))))))))))
+                  argument: (word
+                    (literal)
+                    (line_continuation)
+                    (here_document_sequence
+                      document: (here_document
+                        body: (here_document_body
+                          (here_document_text))
+                        end: (here_document_end
+                          (here_document_end_text))))))))))))
+    separator: (newline_list)))
+
 ==================
-pending document cannot cross a substitution before a list terminator
+pending document crosses a substitution before a list terminator
 :language(bash_extglob)
 :language(bash)
-:error
 ==================
 : "$(cat <<E)";\
 body
@@ -1073,17 +1396,96 @@ E
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (double_quoted
+                      (command_substitution
+                        body: (command_substitution_body
+                          (complete_commands
+                            command: (complete_command
+                              body: (list
+                                and_or: (and_or
+                                  pipeline: (pipeline
+                                    (pipe_sequence
+                                      command: (command
+                                        body: (simple_command
+                                          name: (word
+                                            (literal))
+                                          redirect: (io_redirect
+                                            body: (io_here
+                                              operator: (dless)
+                                              end: (here_end
+                                                word: (word
+                                                  (literal)))))))))))))))))))))))
+      terminator: (separator_op))
+    (line_continuation)
+    separator: (newline_list
+      (here_document_sequence
+        document: (here_document
+          body: (here_document_body
+            (here_document_text))
+          end: (here_document_end
+            (here_document_end_text)))))))
+
 ==================
-pending document cannot cross a substitution before trailing layout
+pending document crosses a substitution before trailing layout
 :language(bash_extglob)
 :language(bash)
-:error
 ==================
 : "$(cat <<E)" \
 body
 E
 
 ------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (double_quoted
+                      (command_substitution
+                        body: (command_substitution_body
+                          (complete_commands
+                            command: (complete_command
+                              body: (list
+                                and_or: (and_or
+                                  pipeline: (pipeline
+                                    (pipe_sequence
+                                      command: (command
+                                        body: (simple_command
+                                          name: (word
+                                            (literal))
+                                          redirect: (io_redirect
+                                            body: (io_here
+                                              operator: (dless)
+                                              end: (here_end
+                                                word: (word
+                                                  (literal)))))))))))))))))))))))))
+  (line_continuation)
+  (here_document_sequence
+    document: (here_document
+      body: (here_document_body
+        (here_document_text))
+      end: (here_document_end
+        (here_document_end_text)))))
 
 ==================
 function-name lookahead rejects adjacent unfinished substitutions
@@ -1101,10 +1503,9 @@ me() { :; }
 ------------------
 
 ==================
-a substitution cannot close with a pending document inside an outer body
+a body substitution keeps its unfinished document in its own input
 :language(bash_extglob)
 :language(bash)
-:error
 ==================
 cat <<A
 $(cat <<B) x
@@ -1112,10 +1513,53 @@ A
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  redirect: (io_redirect
+                    body: (io_here
+                      operator: (dless)
+                      end: (here_end
+                        word: (word
+                          (literal))))))))))))
+    separator: (newline_list
+      (here_document_sequence
+        line_end: (here_document_line_end)
+        document: (here_document
+          body: (here_document_body
+            (command_substitution
+              body: (command_substitution_body
+                (complete_commands
+                  command: (complete_command
+                    body: (list
+                      and_or: (and_or
+                        pipeline: (pipeline
+                          (pipe_sequence
+                            command: (command
+                              body: (simple_command
+                                name: (word
+                                  (literal))
+                                redirect: (io_redirect
+                                  body: (io_here
+                                    operator: (dless)
+                                    end: (here_end
+                                      word: (word
+                                        (literal)))))))))))))))
+            (here_document_text))
+          end: (here_document_end
+            (here_document_end_text)))))))
+
 ==================
-a substitution cannot close with a pending document inside an extglob
+an extglob substitution does not inherit its unfinished document
 :language(bash_extglob)
-:error
 ==================
 : @($(cat <<E))
 x
@@ -1123,10 +1567,64 @@ E
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (extglob_pattern
+                      operator: (extglob_operator)
+                      alternative: (extglob_alternative
+                        (command_substitution
+                          body: (command_substitution_body
+                            (complete_commands
+                              command: (complete_command
+                                body: (list
+                                  and_or: (and_or
+                                    pipeline: (pipeline
+                                      (pipe_sequence
+                                        command: (command
+                                          body: (simple_command
+                                            name: (word
+                                              (literal))
+                                            redirect: (io_redirect
+                                              body: (io_here
+                                                operator: (dless)
+                                                end: (here_end
+                                                  word: (word
+                                                    (literal)))))))))))))))))))))))))
+    separator: (newline_list)
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal)))))))))
+    separator: (newline_list)
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal)))))))))
+    separator: (newline_list)))
+
 ==================
-quoting an extglob substitution does not permit pending document inheritance
+quoting an extglob substitution restores pending document inheritance
 :language(bash_extglob)
-:error
 ==================
 : @("$(cat <<E)")
 x
@@ -1134,10 +1632,52 @@ E
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (extglob_pattern
+                      operator: (extglob_operator)
+                      alternative: (extglob_alternative
+                        (double_quoted
+                          (command_substitution
+                            body: (command_substitution_body
+                              (complete_commands
+                                command: (complete_command
+                                  body: (list
+                                    and_or: (and_or
+                                      pipeline: (pipeline
+                                        (pipe_sequence
+                                          command: (command
+                                            body: (simple_command
+                                              name: (word
+                                                (literal))
+                                              redirect: (io_redirect
+                                                body: (io_here
+                                                  operator: (dless)
+                                                  end: (here_end
+                                                    word: (word
+                                                      (literal))))))))))))))))))))))))))
+    separator: (newline_list
+      (here_document_sequence
+        line_end: (here_document_line_end)
+        document: (here_document
+          body: (here_document_body
+            (here_document_text))
+          end: (here_document_end
+            (here_document_end_text)))))))
+
 ==================
-brace alternatives do not permit pending document inheritance
+brace alternatives retain inherited documents at their source position
 :language(bash_extglob)
-:error
 ==================
 : @({a,$(cat <<E)})
 x
@@ -1145,11 +1685,68 @@ E
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (literal)
+                    (brace_expansion
+                      alternative: (brace_alternative
+                        (literal))
+                      alternative: (brace_alternative
+                        (command_substitution
+                          body: (command_substitution_body
+                            (complete_commands
+                              command: (complete_command
+                                body: (list
+                                  and_or: (and_or
+                                    pipeline: (pipeline
+                                      (pipe_sequence
+                                        command: (command
+                                          body: (simple_command
+                                            name: (word
+                                              (literal))
+                                            redirect: (io_redirect
+                                              body: (io_here
+                                                operator: (dless)
+                                                end: (here_end
+                                                  word: (word
+                                                    (literal)))))))))))))))))
+                    (literal)))))))))
+    separator: (newline_list)
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal)))))))))
+    separator: (newline_list)
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal)))))))))
+    separator: (newline_list)))
+
 ==================
-regex groups do not permit pending document inheritance
+regex groups keep unfinished documents inside substitutions
 :language(bash_extglob)
 :language(bash)
-:error
 ==================
 [[ x =~ ($(cat <<E)) ]]
 x
@@ -1157,11 +1754,71 @@ E
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
+                        (literal))
+                      operator: (conditional_regex_operator)
+                      right: (regex_operand
+                        expression: (extended_reg_exp
+                          (ere_branch
+                            (ere_expression
+                              expression: (regex_source_expression
+                                (command_substitution
+                                  body: (command_substitution_body
+                                    (complete_commands
+                                      command: (complete_command
+                                        body: (list
+                                          and_or: (and_or
+                                            pipeline: (pipeline
+                                              (pipe_sequence
+                                                command: (command
+                                                  body: (simple_command
+                                                    name: (word
+                                                      (literal))
+                                                    redirect: (io_redirect
+                                                      body: (io_here
+                                                        operator: (dless)
+                                                        end: (here_end
+                                                          word: (word
+                                                            (literal)))))))))))))))))))))
+                    (conditional_close)))))))))
+    separator: (newline_list)
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal)))))))))
+    separator: (newline_list)
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal)))))))))
+    separator: (newline_list)))
+
 ==================
-conditional patterns do not permit pending document inheritance
+conditional patterns keep unfinished documents inside substitutions
 :language(bash_extglob)
 :language(bash)
-:error
 ==================
 [[ x == @($(cat <<E)) ]]
 x
@@ -1169,11 +1826,69 @@ E
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
+                        (literal))
+                      operator: (conditional_match_operator)
+                      right: (conditional_pattern
+                        (extglob_pattern
+                          operator: (extglob_operator)
+                          alternative: (extglob_alternative
+                            (command_substitution
+                              body: (command_substitution_body
+                                (complete_commands
+                                  command: (complete_command
+                                    body: (list
+                                      and_or: (and_or
+                                        pipeline: (pipeline
+                                          (pipe_sequence
+                                            command: (command
+                                              body: (simple_command
+                                                name: (word
+                                                  (literal))
+                                                redirect: (io_redirect
+                                                  body: (io_here
+                                                    operator: (dless)
+                                                    end: (here_end
+                                                      word: (word
+                                                        (literal)))))))))))))))))))
+                    (conditional_close)))))))))
+    separator: (newline_list)
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal)))))))))
+    separator: (newline_list)
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal)))))))))
+    separator: (newline_list)))
+
 ==================
-parameter patterns do not permit pending document inheritance
+parameter patterns inherit documents from closed substitutions
 :language(bash_extglob)
-:language(bash)
-:error
 ==================
 : ${u#@($(cat <<E))}
 x
@@ -1181,11 +1896,111 @@ E
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (parameter_expansion
+                      parameter: (variable_name)
+                      operator: (parameter_pattern_operator)
+                      pattern: (parameter_pattern
+                        (extglob_pattern
+                          operator: (extglob_operator)
+                          alternative: (extglob_alternative
+                            (command_substitution
+                              body: (command_substitution_body
+                                (complete_commands
+                                  command: (complete_command
+                                    body: (list
+                                      and_or: (and_or
+                                        pipeline: (pipeline
+                                          (pipe_sequence
+                                            command: (command
+                                              body: (simple_command
+                                                name: (word
+                                                  (literal))
+                                                redirect: (io_redirect
+                                                  body: (io_here
+                                                    operator: (dless)
+                                                    end: (here_end
+                                                      word: (word
+                                                        (literal)))))))))))))))))))))))))))
+    separator: (newline_list
+      (here_document_sequence
+        line_end: (here_document_line_end)
+        document: (here_document
+          body: (here_document_body
+            (here_document_text))
+          end: (here_document_end
+            (here_document_end_text)))))))
+
 ==================
-backquote continuation does not permit pending document inheritance
+plain parameter pattern source inherits documents from closed substitutions
+:language(bash)
+==================
+: ${u#@($(cat <<E))}
+x
+E
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (parameter_expansion
+                      parameter: (variable_name)
+                      operator: (parameter_pattern_operator)
+                      pattern: (parameter_pattern
+                        (literal)
+                        (command_substitution
+                          body: (command_substitution_body
+                            (complete_commands
+                              command: (complete_command
+                                body: (list
+                                  and_or: (and_or
+                                    pipeline: (pipeline
+                                      (pipe_sequence
+                                        command: (command
+                                          body: (simple_command
+                                            name: (word
+                                              (literal))
+                                            redirect: (io_redirect
+                                              body: (io_here
+                                                operator: (dless)
+                                                end: (here_end
+                                                  word: (word
+                                                    (literal)))))))))))))))
+                        (literal)))))))))))
+    separator: (newline_list
+      (here_document_sequence
+        line_end: (here_document_line_end)
+        document: (here_document
+          body: (here_document_body
+            (here_document_text))
+          end: (here_document_end
+            (here_document_end_text)))))))
+
+==================
+backquote continuation preserves its separate input owner
 :language(bash_extglob)
 :language(bash)
-:error
 ==================
 : `: $(cat <<E) \
  x`
@@ -1194,20 +2009,117 @@ E
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (backquote_substitution
+                      body: (backquote_substitution_body
+                        (complete_commands
+                          command: (complete_command
+                            body: (list
+                              and_or: (and_or
+                                pipeline: (pipeline
+                                  (pipe_sequence
+                                    command: (command
+                                      body: (simple_command
+                                        name: (word
+                                          (literal))
+                                        argument: (word
+                                          (command_substitution
+                                            body: (command_substitution_body
+                                              (complete_commands
+                                                command: (complete_command
+                                                  body: (list
+                                                    and_or: (and_or
+                                                      pipeline: (pipeline
+                                                        (pipe_sequence
+                                                          command: (command
+                                                            body: (simple_command
+                                                              name: (word
+                                                                (literal))
+                                                              redirect: (io_redirect
+                                                                body: (io_here
+                                                                  operator: (dless)
+                                                                  end: (here_end
+                                                                    word: (word
+                                                                      (literal))))))))))))))))
+                                        (line_continuation)
+                                        argument: (word
+                                          (literal))))))))))))))))))))
+    separator: (newline_list)
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal)))))))))
+    separator: (newline_list)
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal)))))))))
+    separator: (newline_list)))
+
 ==================
-a pending backquote document cannot use physical EOF after its closer
+a pending backquote document ends at its own input boundary
 :language(bash_extglob)
 :language(bash)
-:error
 ==================
 x=`cat <<EOF\\`
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  assignment: (assignment_word
+                    name: (variable_name)
+                    value: (assignment_value
+                      (backquote_substitution
+                        body: (backquote_substitution_body
+                          (complete_commands
+                            command: (complete_command
+                              body: (list
+                                and_or: (and_or
+                                  pipeline: (pipeline
+                                    (pipe_sequence
+                                      command: (command
+                                        body: (simple_command
+                                          name: (word
+                                            (literal))
+                                          redirect: (io_redirect
+                                            body: (io_here
+                                              operator: (dless)
+                                              end: (here_end
+                                                word: (word
+                                                  (literal))))))))))))))))))))))))))
+
 ==================
-a backquote closer does not terminate an unfinished document
+a backquote closer ends an unfinished document without an end node
 :language(bash_extglob)
 :language(bash)
-:error
 ==================
 : `cat <<IN
 body
@@ -1216,11 +2128,60 @@ echo AFTER
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (backquote_substitution
+                      body: (backquote_substitution_body
+                        (complete_commands
+                          command: (complete_command
+                            body: (list
+                              and_or: (and_or
+                                pipeline: (pipeline
+                                  (pipe_sequence
+                                    command: (command
+                                      body: (simple_command
+                                        name: (word
+                                          (literal))
+                                        redirect: (io_redirect
+                                          body: (io_here
+                                            operator: (dless)
+                                            end: (here_end
+                                              word: (word
+                                                (literal))))))))))))
+                          separator: (newline_list
+                            (here_document_sequence
+                              line_end: (here_document_line_end)
+                              document: (here_document
+                                body: (here_document_body
+                                  (here_document_text))))))))))))))))
+    separator: (newline_list)
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (literal)))))))))
+    separator: (newline_list)))
+
 ==================
-an outer document end does not finish a nested backquote document
+an outer document end preserves an unfinished nested backquote document
 :language(bash_extglob)
 :language(bash)
-:error
 ==================
 cat <<OUT
 `cat <<IN
@@ -1230,11 +2191,59 @@ OUT
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  redirect: (io_redirect
+                    body: (io_here
+                      operator: (dless)
+                      end: (here_end
+                        word: (word
+                          (literal))))))))))))
+    separator: (newline_list
+      (here_document_sequence
+        line_end: (here_document_line_end)
+        document: (here_document
+          body: (here_document_body
+            (backquote_substitution
+              body: (backquote_substitution_body
+                (complete_commands
+                  command: (complete_command
+                    body: (list
+                      and_or: (and_or
+                        pipeline: (pipeline
+                          (pipe_sequence
+                            command: (command
+                              body: (simple_command
+                                name: (word
+                                  (literal))
+                                redirect: (io_redirect
+                                  body: (io_here
+                                    operator: (dless)
+                                    end: (here_end
+                                      word: (word
+                                        (literal))))))))))))
+                  separator: (newline_list
+                    (here_document_sequence
+                      line_end: (here_document_line_end)
+                      document: (here_document
+                        body: (here_document_body
+                          (here_document_text)))))))))
+          end: (here_document_end
+            (here_document_end_text)))))))
+
 ==================
-a backquote closer does not end a delimiter line
+a backquote closer ends its own delimiter input line
 :language(bash_extglob)
 :language(bash)
-:error
 ==================
 : `cat <<E
 body
@@ -1242,14 +2251,154 @@ E`
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (backquote_substitution
+                      body: (backquote_substitution_body
+                        (complete_commands
+                          command: (complete_command
+                            body: (list
+                              and_or: (and_or
+                                pipeline: (pipeline
+                                  (pipe_sequence
+                                    command: (command
+                                      body: (simple_command
+                                        name: (word
+                                          (literal))
+                                        redirect: (io_redirect
+                                          body: (io_here
+                                            operator: (dless)
+                                            end: (here_end
+                                              word: (word
+                                                (literal))))))))))))
+                          separator: (newline_list
+                            (here_document_sequence
+                              line_end: (here_document_line_end)
+                              document: (here_document
+                                body: (here_document_body
+                                  (here_document_text))
+                                end: (here_document_end
+                                  (here_document_end_text))))))))))))))))
+    separator: (newline_list)))
+
 ==================
-a document inside a delimiter cannot inherit outer source
+a document inside a delimiter inherits outer source
 :language(bash_extglob)
 :language(bash)
-:error
 ==================
 : <<$(cat <<E)
 body
 E
 
 ------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  redirect: (io_redirect
+                    body: (io_here
+                      operator: (dless)
+                      end: (here_end
+                        word: (word
+                          (command_substitution
+                            body: (command_substitution_body
+                              (complete_commands
+                                command: (complete_command
+                                  body: (list
+                                    and_or: (and_or
+                                      pipeline: (pipeline
+                                        (pipe_sequence
+                                          command: (command
+                                            body: (simple_command
+                                              name: (word
+                                                (literal))
+                                              redirect: (io_redirect
+                                                body: (io_here
+                                                  operator: (dless)
+                                                  end: (here_end
+                                                    word: (word
+                                                      (literal))))))))))))))))))))))))))
+    separator: (newline_list
+      (here_document_sequence
+        line_end: (here_document_line_end)
+        document: (here_document
+          body: (here_document_body
+            (here_document_text))
+          end: (here_document_end
+            (here_document_end_text)))
+        document: (here_document)))))
+
+==================
+arithmetic command fallback reads a body before the outer subshell closes
+:language(bash_extglob)
+:language(bash)
+==================
+((cat) <<E
+BODY
+E
+)
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (subshell
+                    body: (compound_list
+                      body: (term
+                        and_or: (and_or
+                          pipeline: (pipeline
+                            (pipe_sequence
+                              command: (command
+                                body: (compound_command
+                                  (subshell
+                                    body: (compound_list
+                                      body: (term
+                                        and_or: (and_or
+                                          pipeline: (pipeline
+                                            (pipe_sequence
+                                              command: (command
+                                                body: (simple_command
+                                                  name: (word
+                                                    (literal)))))))))))
+                                redirects: (redirect_list
+                                  redirect: (io_redirect
+                                    body: (io_here
+                                      operator: (dless)
+                                      end: (here_end
+                                        word: (word
+                                          (literal))))))))))
+                        separator: (separator
+                          newlines: (newline_list
+                            (here_document_sequence
+                              line_end: (here_document_line_end)
+                              document: (here_document
+                                body: (here_document_body
+                                  (here_document_text))
+                                end: (here_document_end
+                                  (here_document_end_text))))))))))))))))
+    separator: (newline_list)))

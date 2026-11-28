@@ -35,6 +35,16 @@ export const workloads = [
     source: (n) => "for ((x=0;x<1;x++)); do :; done\n".repeat(n),
   },
   {
+    name: "arithmetic command fallback bodies before the outer close",
+    sizes: sequenceElementCounts,
+    source: (n) => "((cat) <<E\nx\nE\n)\n".repeat(n),
+  },
+  {
+    name: "arithmetic command fallback bodies after deferred newlines",
+    sizes: sequenceElementCounts,
+    source: (n) => "((cat <<E\n); :)\nx\nE\n".repeat(n),
+  },
+  {
     name: "ERE concatenation",
     sizes: conditionElementCounts,
     source: (n) => `[[ s =~ x${"a".repeat(n)} ]]\n`,
@@ -306,6 +316,16 @@ export const workloads = [
     source: (n) => `echo $[x${"+1".repeat(n)}]\n`,
   },
   {
+    name: "crossing arithmetic parameter boundaries",
+    sizes: sequenceElementCounts,
+    source: (n) => `: "$(( \${x:-(1$((0))} + 2 )))"\n`.repeat(n),
+  },
+  {
+    name: "arithmetic expansion depth",
+    sizes: normalNestingDepths,
+    source: (n) => `echo ${"$(( ".repeat(n)}x${" ))".repeat(n)}\n`,
+  },
+  {
     name: "bracket arithmetic depth",
     sizes: normalNestingDepths,
     source: (n) => `echo ${"$[".repeat(n)}x${"]".repeat(n)}\n`,
@@ -441,19 +461,19 @@ export function* editingWorkloads() {
           target: "aaaa",
         })),
       ];
-      for (const invalid of [false, true]) {
-        const prefix = `: "$(cat <<E${invalid ? ')"' : ""}\n`;
-        const suffix = invalid ? "" : ')"\n';
-        const status = invalid ? 1 : 0;
+      for (const mode of ["local", "inherited", "unclosed"]) {
+        const prefix = `: "$(cat <<E${mode === "inherited" ? ')"' : ""}\n`;
+        const suffix = mode === "local" ? ')"\n' : "";
+        const status = mode === "unclosed" ? 1 : 0;
         for (const { name, body, following, target } of fixtures) {
           const source = `${prefix}${body}E\n${suffix}${following}`;
           check(
-            `here document boundary/${status}/${name}`,
+            `here document boundary/${mode}/${name}`,
             source,
             { byte: source.indexOf(target), deleteBytes: 1, insert: "y" },
             status,
           );
-          if (invalid) {
+          if (mode === "inherited") {
             const edits = [
               { byte: prefix.length - 3, deleteBytes: 2, insert: "" },
               {
@@ -462,7 +482,13 @@ export function* editingWorkloads() {
                 insert: ')"\n',
               },
             ];
-            check(`here document boundary repair/${name}`, source, edits);
+            check(`here document boundary move/${name}`, source, edits);
+          } else if (mode === "unclosed") {
+            check(`here document boundary repair/${name}`, source, {
+              byte: prefix.length + body.length + 2,
+              deleteBytes: 0,
+              insert: ')"\n',
+            });
           }
         }
       }

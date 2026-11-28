@@ -2,17 +2,58 @@
   {
     "type": "(",
     "named": false,
-    "fields": {}
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": ")",
     "named": false,
-    "fields": {}
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "and_if",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "and_or",
@@ -48,6 +89,10 @@
       "required": false,
       "types": [
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "linebreak",
           "named": true
         }
@@ -57,12 +102,54 @@
   {
     "type": "anddgreat",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "andgreat",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "arithmetic_array_reference",
@@ -188,6 +275,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -344,6 +441,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -470,6 +577,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -626,6 +743,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -852,17 +979,69 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "arithmetic_candidate_number",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "arithmetic_candidate_operator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "arithmetic_candidate_sequence_expression",
@@ -1018,6 +1197,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -1078,6 +1267,10 @@
         },
         {
           "type": "escaped_character",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         },
         {
@@ -1191,6 +1384,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -1221,12 +1424,43 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "arithmetic_candidate_variable",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "arithmetic_command",
@@ -1306,6 +1540,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -1532,6 +1776,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -1612,6 +1866,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -1693,6 +1957,10 @@
             "named": true
           },
           {
+            "type": "here_document_sequence",
+            "named": true
+          },
+          {
             "type": "parameter_expansion",
             "named": true
           },
@@ -1764,6 +2032,10 @@
           },
           {
             "type": "current_shell_substitution",
+            "named": true
+          },
+          {
+            "type": "here_document_sequence",
             "named": true
           },
           {
@@ -1841,6 +2113,10 @@
             "named": true
           },
           {
+            "type": "here_document_sequence",
+            "named": true
+          },
+          {
             "type": "parameter_expansion",
             "named": true
           },
@@ -1868,6 +2144,10 @@
           "named": true
         },
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "linebreak",
           "named": true
         }
@@ -1877,17 +2157,80 @@
   {
     "type": "arithmetic_for_open",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "arithmetic_number",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "arithmetic_operator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "arithmetic_sequence_expression",
@@ -2043,6 +2386,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -2102,6 +2455,10 @@
           "named": true
         },
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "locale_quoted",
           "named": true
         },
@@ -2127,7 +2484,28 @@
   {
     "type": "arithmetic_source_fragment",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "arithmetic_unary_expression",
@@ -2213,6 +2591,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -2243,12 +2631,43 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "arithmetic_variable",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "array_assignment",
@@ -2274,6 +2693,10 @@
       "required": false,
       "types": [
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "linebreak",
           "named": true
         }
@@ -2294,6 +2717,10 @@
           },
           {
             "type": "assignment_append",
+            "named": true
+          },
+          {
+            "type": "here_document_sequence",
             "named": true
           }
         ]
@@ -2360,12 +2787,43 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "assignment_append",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "assignment_value",
@@ -2413,6 +2871,10 @@
         },
         {
           "type": "extglob_pattern",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         },
         {
@@ -2487,6 +2949,10 @@
           {
             "type": "assignment_append",
             "named": true
+          },
+          {
+            "type": "here_document_sequence",
+            "named": true
           }
         ]
       },
@@ -2530,12 +2996,37 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
+          "type": "unexpanded_backquote_text",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "backquote_substitution_body",
     "named": true,
-    "fields": {},
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
     "children": {
       "multiple": true,
       "required": false,
@@ -2549,6 +3040,10 @@
           "named": true
         },
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "linebreak",
           "named": true
         }
@@ -2558,7 +3053,28 @@
   {
     "type": "bang",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "brace_alternative",
@@ -2609,6 +3125,10 @@
           "named": true
         },
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "literal",
           "named": true
         },
@@ -2654,7 +3174,28 @@
   {
     "type": "brace_endpoint",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "brace_expansion",
@@ -2672,11 +3213,15 @@
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
         {
           "type": "brace_sequence",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         }
       ]
@@ -2695,13 +3240,54 @@
             "named": true
           }
         ]
+      },
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "brace_increment",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "brace_sequence",
@@ -2752,16 +3338,41 @@
   {
     "type": "brace_sequence_separator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "bracket_expression",
     "named": true,
     "fields": {},
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": true,
       "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        },
         {
           "type": "matching_list",
           "named": true
@@ -2778,11 +3389,15 @@
     "named": true,
     "fields": {},
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": true,
       "types": [
         {
           "type": "follow_list",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         }
       ]
@@ -2836,6 +3451,10 @@
           "named": true
         },
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "linebreak",
           "named": true
         }
@@ -2852,6 +3471,16 @@
         "types": [
           {
             "type": "compound_list",
+            "named": true
+          }
+        ]
+      },
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
             "named": true
           }
         ]
@@ -2890,6 +3519,10 @@
       "required": false,
       "types": [
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "linebreak",
           "named": true
         }
@@ -2899,7 +3532,28 @@
   {
     "type": "case_keyword",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "case_list",
@@ -2935,27 +3589,121 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "class_name",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "clobber",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "collating_element_multi",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "collating_element_single",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "collating_symbol",
@@ -2983,6 +3731,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -3021,6 +3779,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -3037,12 +3805,33 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "command_substitution_body",
     "named": true,
-    "fields": {},
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
     "children": {
       "multiple": true,
       "required": false,
@@ -3053,6 +3842,10 @@
         },
         {
           "type": "complete_commands",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         },
         {
@@ -3080,7 +3873,28 @@
   {
     "type": "comment_text",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "complete_command",
@@ -3106,6 +3920,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -3122,6 +3946,16 @@
           }
         ]
       },
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      },
       "separator": {
         "multiple": true,
         "required": false,
@@ -3132,6 +3966,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -3213,6 +4057,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -3303,6 +4157,10 @@
       "required": false,
       "types": [
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "linebreak",
           "named": true
         }
@@ -3359,17 +4217,69 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "conditional_binary_operator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "conditional_close",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "conditional_command",
@@ -3423,6 +4333,10 @@
           "named": true
         },
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "linebreak",
           "named": true
         }
@@ -3473,6 +4387,10 @@
       "required": false,
       "types": [
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "linebreak",
           "named": true
         }
@@ -3482,7 +4400,28 @@
   {
     "type": "conditional_match_operator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "conditional_negation",
@@ -3534,9 +4473,13 @@
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        },
         {
           "type": "linebreak",
           "named": true
@@ -3547,12 +4490,54 @@
   {
     "type": "conditional_not",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "conditional_open",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "conditional_or_expression",
@@ -3642,6 +4627,10 @@
       "required": false,
       "types": [
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "linebreak",
           "named": true
         }
@@ -3697,6 +4686,10 @@
           "named": true
         },
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "literal",
           "named": true
         },
@@ -3746,7 +4739,28 @@
   {
     "type": "conditional_regex_operator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "conditional_unary_expression",
@@ -3772,12 +4786,43 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "conditional_unary_operator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "coproc",
@@ -3819,11 +4864,15 @@
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": true,
       "types": [
         {
           "type": "coproc_keyword",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         }
       ]
@@ -3832,7 +4881,28 @@
   {
     "type": "coproc_keyword",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "current_shell_substitution",
@@ -3847,12 +4917,26 @@
             "named": true
           }
         ]
+      },
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        },
         {
           "type": "linebreak",
           "named": true
@@ -3863,22 +4947,106 @@
   {
     "type": "declaration_name",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "dgreat",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "dless",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "dlessdash",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "do_group",
@@ -3890,6 +5058,16 @@
         "types": [
           {
             "type": "compound_list",
+            "named": true
+          }
+        ]
+      },
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
             "named": true
           }
         ]
@@ -3906,6 +5084,10 @@
         {
           "type": "done_keyword",
           "named": true
+        },
+        {
+          "type": "here_document_sequence",
+          "named": true
         }
       ]
     }
@@ -3913,17 +5095,80 @@
   {
     "type": "do_keyword",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "dollar_single_quote_escape",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "dollar_single_quote_text",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "dollar_single_quoted",
@@ -3940,6 +5185,10 @@
         {
           "type": "dollar_single_quote_text",
           "named": true
+        },
+        {
+          "type": "here_document_sequence",
+          "named": true
         }
       ]
     }
@@ -3947,17 +5196,80 @@
   {
     "type": "done_keyword",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "double_quote_escape",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "double_quote_text",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "double_quoted",
@@ -3992,6 +5304,10 @@
           "named": true
         },
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "parameter_expansion",
           "named": true
         },
@@ -4005,27 +5321,132 @@
   {
     "type": "dsemi",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "dsemi_and",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "duplication_count",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "elif_keyword",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "else_keyword",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "else_part",
@@ -4070,6 +5491,16 @@
             "named": true
           }
         ]
+      },
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
       }
     },
     "children": {
@@ -4082,6 +5513,10 @@
         },
         {
           "type": "else_keyword",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         },
         {
@@ -4132,6 +5567,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -4195,6 +5640,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -4245,6 +5700,10 @@
           "named": true
         },
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "one_char_or_coll_elem_ere",
           "named": true
         }
@@ -4254,12 +5713,54 @@
   {
     "type": "esac_keyword",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "escaped_character",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "expression_term",
@@ -4294,6 +5795,10 @@
       "types": [
         {
           "type": "ere_branch",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         },
         {
@@ -4349,6 +5854,10 @@
         },
         {
           "type": "extglob_pattern",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         },
         {
@@ -4408,12 +5917,43 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "extglob_operator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "extglob_pattern",
@@ -4439,12 +5979,43 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "fi_keyword",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "follow_list",
@@ -4529,6 +6100,10 @@
           "named": true
         },
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "linebreak",
           "named": true
         }
@@ -4538,7 +6113,28 @@
   {
     "type": "for_keyword",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "function_body",
@@ -4564,6 +6160,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -4602,11 +6208,15 @@
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
         {
           "type": "function_keyword",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         }
       ]
@@ -4615,17 +6225,80 @@
   {
     "type": "function_keyword",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "function_name",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "greatand",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "here_document",
@@ -4686,6 +6359,10 @@
           "named": true
         },
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "here_document_text",
           "named": true
         },
@@ -4703,13 +6380,28 @@
   {
     "type": "here_document_end",
     "named": true,
-    "fields": {},
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
     "children": {
       "multiple": true,
       "required": false,
       "types": [
         {
           "type": "here_document_end_text",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         }
       ]
@@ -4718,17 +6410,80 @@
   {
     "type": "here_document_end_text",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "here_document_escape",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "here_document_line_end",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "here_document_sequence",
@@ -4754,9 +6509,19 @@
           }
         ]
       },
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      },
       "line_end": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "here_document_line_end",
@@ -4764,12 +6529,43 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "here_document_text",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "here_end",
@@ -4790,7 +6586,28 @@
   {
     "type": "here_string_operator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "if_clause",
@@ -4825,6 +6642,16 @@
             "named": true
           }
         ]
+      },
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
       }
     },
     "children": {
@@ -4833,6 +6660,10 @@
       "types": [
         {
           "type": "fi_keyword",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         },
         {
@@ -4849,12 +6680,54 @@
   {
     "type": "if_keyword",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "in_keyword",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "io_file",
@@ -4916,6 +6789,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -4946,12 +6829,43 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "io_number",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "io_redirect",
@@ -5011,17 +6925,69 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "lessand",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "lessgreat",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "linebreak",
@@ -5062,12 +7028,43 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "literal",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "locale_quoted",
@@ -5102,6 +7099,10 @@
           "named": true
         },
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "parameter_expansion",
           "named": true
         },
@@ -5130,12 +7131,54 @@
   {
     "type": "meta_character",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "name",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "newline_list",
@@ -5161,11 +7204,15 @@
     "named": true,
     "fields": {},
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": true,
       "types": [
         {
           "type": "bracket_list",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         }
       ]
@@ -5176,11 +7223,15 @@
     "named": true,
     "fields": {},
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
         {
           "type": "bracket_expression",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         },
         {
@@ -5193,12 +7244,54 @@
   {
     "type": "or_if",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "ordinary_character",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "parameter_case_conversion",
@@ -5229,7 +7322,28 @@
   {
     "type": "parameter_case_operator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "parameter_expansion",
@@ -5315,9 +7429,13 @@
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        },
         {
           "type": "parameter_case_conversion",
           "named": true
@@ -5333,6 +7451,10 @@
         {
           "type": "parameter_transformation",
           "named": true
+        },
+        {
+          "type": "unexpanded_parameter_source",
+          "named": true
         }
       ]
     }
@@ -5340,12 +7462,54 @@
   {
     "type": "parameter_indirection_operator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "parameter_length_operator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "parameter_name_prefix",
@@ -5409,7 +7573,28 @@
   {
     "type": "parameter_names_operator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "parameter_pattern",
@@ -5453,6 +7638,10 @@
         },
         {
           "type": "extglob_pattern",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         },
         {
@@ -5505,7 +7694,28 @@
   {
     "type": "parameter_pattern_operator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "parameter_replacement",
@@ -5556,17 +7766,80 @@
   {
     "type": "parameter_replacement_operator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "parameter_replacement_reference",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "parameter_replacement_separator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "parameter_substring",
@@ -5617,12 +7890,54 @@
   {
     "type": "parameter_substring_operator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "parameter_substring_separator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "parameter_transformation",
@@ -5653,17 +7968,80 @@
   {
     "type": "parameter_transformation_code",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "parameter_transformation_operator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "parameter_value_operator",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "parameter_word",
@@ -5715,6 +8093,10 @@
         },
         {
           "type": "extglob_pattern",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         },
         {
@@ -5838,6 +8220,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -5914,6 +8306,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -5974,6 +8376,10 @@
         },
         {
           "type": "escaped_character",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         },
         {
@@ -6060,6 +8466,10 @@
           "named": true
         },
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "locale_quoted",
           "named": true
         },
@@ -6085,12 +8495,54 @@
   {
     "type": "pattern_bracket_character_source",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "pattern_bracket_hyphen_source",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "pattern_bracket_members_source",
@@ -6191,12 +8643,54 @@
   {
     "type": "pattern_bracket_negation_source",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "pattern_bracket_range_operator_source",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "pattern_bracket_range_source",
@@ -6394,12 +8888,43 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "pattern_character_class_content_source",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "pattern_character_class_source",
@@ -6475,12 +9000,43 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "pattern_collating_symbol_character_source",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "pattern_collating_symbol_source",
@@ -6556,12 +9112,43 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "pattern_equivalence_class_character_source",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "pattern_equivalence_class_source",
@@ -6637,6 +9224,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -6653,22 +9250,95 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "pattern_question_source",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "pattern_star_source",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "pipe_and",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "pipe_sequence",
@@ -6689,6 +9359,10 @@
         "required": false,
         "types": [
           {
+            "type": "here_document_sequence",
+            "named": true
+          },
+          {
             "type": "pipe_and",
             "named": true
           },
@@ -6703,6 +9377,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        },
         {
           "type": "linebreak",
           "named": true
@@ -6736,9 +9414,13 @@
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        },
         {
           "type": "pipe_sequence",
           "named": true
@@ -6749,7 +9431,28 @@
   {
     "type": "positional_parameter",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "process_substitution",
@@ -6779,6 +9482,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -6796,6 +9509,16 @@
           }
         ]
       },
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      },
       "leading": {
         "multiple": false,
         "required": false,
@@ -6808,11 +9531,15 @@
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
         {
           "type": "comment",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         }
       ]
@@ -6827,6 +9554,10 @@
       "required": false,
       "types": [
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "quoted_here_document_text",
           "named": true
         }
@@ -6836,7 +9567,28 @@
   {
     "type": "quoted_here_document_text",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "range_expression",
@@ -6848,6 +9600,10 @@
       "types": [
         {
           "type": "end_range",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         },
         {
@@ -6871,6 +9627,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -6979,6 +9745,10 @@
           "named": true
         },
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "locale_quoted",
           "named": true
         },
@@ -7012,12 +9782,54 @@
   {
     "type": "regex_source_fragment",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "repetition_modifier",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "reply_substitution",
@@ -7032,12 +9844,26 @@
             "named": true
           }
         ]
+      },
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        },
         {
           "type": "linebreak",
           "named": true
@@ -7109,6 +9935,10 @@
       "required": true,
       "types": [
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "linebreak",
           "named": true
         },
@@ -7122,12 +9952,54 @@
   {
     "type": "select_keyword",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "semi_and",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "separator",
@@ -7168,7 +10040,17 @@
   {
     "type": "separator_op",
     "named": true,
-    "fields": {}
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "sequential_sep",
@@ -7194,6 +10076,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -7248,6 +10140,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -7276,16 +10178,41 @@
   {
     "type": "single_quote_content",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "single_quoted",
     "named": true,
     "fields": {},
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        },
         {
           "type": "single_quote_content",
           "named": true
@@ -7296,18 +10223,43 @@
   {
     "type": "special_parameter",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "start_range",
     "named": true,
     "fields": {},
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": true,
       "types": [
         {
           "type": "end_range",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         }
       ]
@@ -7316,7 +10268,28 @@
   {
     "type": "subscript_all_elements_candidate",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "subscript_source",
@@ -7400,12 +10373,43 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "subscript_text",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "subshell",
@@ -7420,7 +10424,27 @@
             "named": true
           }
         ]
+      },
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -7428,7 +10452,7 @@
     "named": true,
     "fields": {},
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
         {
@@ -7488,6 +10512,10 @@
           "named": true
         },
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "parameter_expansion",
           "named": true
         },
@@ -7516,6 +10544,16 @@
           }
         ]
       },
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      },
       "separator": {
         "multiple": true,
         "required": false,
@@ -7526,12 +10564,43 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
     "type": "then_keyword",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "tilde_expansion",
@@ -7547,6 +10616,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -7598,6 +10677,10 @@
           "named": true
         },
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "literal",
           "named": true
         },
@@ -7643,12 +10726,54 @@
   {
     "type": "time_keyword",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "time_option",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "timing",
@@ -7666,11 +10791,130 @@
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": true,
       "types": [
         {
+          "type": "here_document_sequence",
+          "named": true
+        },
+        {
           "type": "time_keyword",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "unexpanded_backquote_text",
+    "named": true,
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "unexpanded_parameter_source",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "arithmetic_expansion",
+          "named": true
+        },
+        {
+          "type": "backquote_substitution",
+          "named": true
+        },
+        {
+          "type": "command_substitution",
+          "named": true
+        },
+        {
+          "type": "current_shell_substitution",
+          "named": true
+        },
+        {
+          "type": "dollar_single_quoted",
+          "named": true
+        },
+        {
+          "type": "double_quoted",
+          "named": true
+        },
+        {
+          "type": "escaped_character",
+          "named": true
+        },
+        {
+          "type": "locale_quoted",
+          "named": true
+        },
+        {
+          "type": "parameter_expansion",
+          "named": true
+        },
+        {
+          "type": "process_substitution",
+          "named": true
+        },
+        {
+          "type": "reply_substitution",
+          "named": true
+        },
+        {
+          "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "unexpanded_parameter_text",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "unexpanded_parameter_text",
+    "named": true,
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
           "named": true
         }
       ]
@@ -7699,12 +10943,26 @@
             "named": true
           }
         ]
+      },
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": true,
       "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        },
         {
           "type": "until_keyword",
           "named": true
@@ -7715,12 +10973,54 @@
   {
     "type": "until_keyword",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "variable_name",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "while_clause",
@@ -7745,12 +11045,26 @@
             "named": true
           }
         ]
+      },
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": true,
       "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        },
         {
           "type": "while_keyword",
           "named": true
@@ -7761,7 +11075,28 @@
   {
     "type": "while_keyword",
     "named": true,
-    "fields": {}
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "word",
@@ -7809,6 +11144,10 @@
         },
         {
           "type": "extglob_pattern",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         },
         {
@@ -7872,6 +11211,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -7953,6 +11302,10 @@
   {
     "type": "`",
     "named": false
+  },
+  {
+    "type": "lexeme_fragment",
+    "named": true
   },
   {
     "type": "line_continuation",

@@ -41,6 +41,39 @@ echo $((x = 1 + 2 * 3)) $((x ? y : z))
     separator: (newline_list)))
 
 ==================
+parentheses crossing parameter boundaries retain the parameter and arithmetic source
+:language(bash_extglob)
+:language(bash)
+==================
+echo $(( ${x:-(1} + 2 )))
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (arithmetic_expansion
+                      expression: (arithmetic_source_expression
+                        (parameter_expansion
+                          parameter: (variable_name)
+                          operator: (parameter_value_operator)
+                          word: (parameter_word
+                            (double_quote_text)))
+                        (arithmetic_operator)
+                        (arithmetic_number)
+                        (arithmetic_source_fragment)))))))))))
+    separator: (newline_list)))
+
+==================
 hexadecimal prefixes without digits are numbers
 :language(bash_extglob)
 :language(bash)

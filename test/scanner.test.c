@@ -462,11 +462,68 @@ static void test_pending_here_document_sequence_preserves_state(void) {
   }
 }
 
-static void test_delimiter_quote_removal_retains_quoted_newlines(void) {
+static void assert_delimiter_match_value(
+  const char *source_text,
+  const char *expected,
+  const char *preceding
+) {
+  struct Scanner scanner = {0};
+  assert(scanner_source_ready(&scanner));
+  if (preceding != NULL)
+    assert(
+      append_pending_document(&scanner, make_document(preceding, false, false))
+    );
+  int32_t source[MOCK_INPUT_CAPACITY];
+  size_t length = strlen(source_text);
+  assert(length <= ARRAY_LENGTH(source));
+  for (size_t offset = 0; offset < length; offset++)
+    source[offset] = (unsigned char)source_text[offset];
+  struct MockLexer lexer;
+  init_mock_lexer(&lexer, source, length);
+  struct NativeInput native = {.lexer = &lexer.lexer};
+  struct LogicalLexer input;
+  assert(logical_init(&input, &native, &scanner.source));
+  struct LookaheadLexer probe;
+  assert(lookahead_init(&probe, &input.lexer));
+  assert(lookahead_append(&probe, 0));
+  struct HereDocument document;
+  assert(
+    read_here_document_delimiter(
+      &probe.lexer,
+      &scanner,
+      false,
+      &document,
+      false
+    ) == DELIMITER_READ_WORD
+  );
+  assert(document.quoted);
+  assert(document.delimiter_length == strlen(expected));
+  assert(memcmp(document.delimiter, expected, document.delimiter_length) == 0);
+  assert(append_pending_document(&scanner, document));
+  char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
+  unsigned state_length = snapshot(&scanner, state);
+  struct Scanner restored = {0};
+  bash_scanner_deserialize(&restored, state, state_length);
+  assert_scanner_matches_snapshot(&restored, state, state_length);
+  clear_scanner(&restored);
+  lookahead_clear(&probe);
+  logical_clear(&input);
+  native_input_clear(&native);
+  clear_scanner(&scanner);
+}
+
+static void test_delimiter_match_values_preserve_decoding_and_structure(void) {
   const struct {
     const char *source;
     const char *expected;
   } cases[] = {
+    {"\"P$[ L$'a\\tb'R ]\"Z", "P$[ La\tbR ]Z"},
+    {"\"P$(printf $(( L${y#$'a\\0b'}R )) Q)\"Z", "P$(printf $(( L${y#a Q)Z"},
+    {"\"P$(( $(printf L${y:-$'a\\tb'}R Q) ))\"Z",
+      "P$(( $(printf L${y:-a\tb}R Q) ))Z"},
+    {"\"P${x:-L'${y:-$'a\\tb'}'R$'c\\td'}\"Z",
+      "P${x:-L'${y:-$'a\\tb'}'Rc\td}Z"},
+    {"\"P${|( printf A ); }Z\"", "P${|( printf A ); }Z"},
     {"\"${x:-$'\\\nab'}\"\n", "${x:-\nab}"},
     {"\"${x:-$'a\\\nb'}\"\n", "${x:-a\nb}"},
     {"$'\\\nab'\n", "\\\nab"},
@@ -474,54 +531,53 @@ static void test_delimiter_quote_removal_retains_quoted_newlines(void) {
     {"\"${x:-$\\\n'\\\nab'}\"\n", "${x:-\nab}"},
     {"'\\\nab'\n", "\\\nab"},
     {"\"a\\\nb\"\n", "ab"},
+    {"\"${x:-$'a\\0b'}\"Z\n", "${x:-a"},
+    {"\"$(printf ${x:-$'a\\0b'} tail)\"\n", "$(printf ${x:-a tail)"},
+    {"\"$(printf >f A)\"\n", "$(printf A > f)"},
+    {"\"$(printf A|&cat)\"\n", "$(printf A 2>&1 | cat)"},
+    {"\"${| :; }\"\n", "${|:; }"},
+    {"\"${ printf X; # comment\n}\"\n", "${ printf X\n }"},
+    {"\"${|printf X&}\"\n", "${|printf X & }"},
+    {"\"${|printf X&\n}\"\n", "${|printf X &\n }"},
+    {"\"${ cat <<E&\nb\nE\n}\"\n", "${ cat <<E &\nb\nE\n \n }"},
+    {"\"$(if :;then :;elif :;then :;else :;fi)\"\n",
+      "$(if :; then\n    :;\nelse\n    if :; then\n        :;\n    else\n        :;\n    fi;\nfi)"},
+    {"\"$(for x;do :;done)\"\n", "$(for x in $@;\ndo\n    :;\ndone)"},
+    {"\"$(for ((;;));do :;done)\"\n", "$(for ((1; 1; 1))\ndo\n    :;\ndone)"},
+    {"\"$(case x in esac)\"\n", "$(case x in \nesac)"},
+    {"\"$(cat {fd}>f)\"\n", "$(cat {fd}> f)"},
+    {"\"$(cat 0003>f)\"\n", "$(cat 3> f)"},
+    {"\"$(cat <&x)\"\n", "$(cat <&x)"},
+    {"\"$(cat <&-)\"\n", "$(cat 0>&-)"},
+    {"\"$([[ ! -f x && ( a || b ) ]])\"\n",
+      "$([[ ! -f x && ( -n a || -n b ) ]])"},
+    {"\"$(cat <<E\nbody\nE\n)\"\n", "$(cat <<E\nbody\nE\n)"},
+    {"\"$(cat <<E | cat\nbody\nE\n)\"\n", "$(cat <<E |\nbody\nE\n  cat)"},
+    {"\"$(cat <<E)\"\nbody\nE\n", "$(cat <<E\nbody\nE\n)"},
+    {"\"$(cat <<A)$(cat <<B)\"\nONE\nA\nTWO\nB\n",
+      "$(cat <<A\nONE\nA\n)$(cat <<B\nTWO\nB\n)"},
+    {"\"$(cat <<A $(cat <<B))\"\nONE\nB\nTWO\nA\n",
+      "$(cat $(cat <<B\nONE\nB\n) <<A\nTWO\nA\n)"},
+    {"\"$( ((cat <<E\n); :)\nbody\nE\n)\"\n",
+      "$( ( ( cat <<E\nbody\nE\n ); : ))"},
+    {"\"$( ((cat) <<E\nbody\nE\n) )\"\n", "$( ( ( cat ) <<E\nbody\nE\n ))"},
+    {"\"$()\"\n", "$()"},
+    {"\"$(a=([1 + 2]=x [x>(1+2)]=y))\"\n", "$(a=([1 + 2]=x [x>(1+2)]=y))"},
+    {"\"$(coproc p if :;then :;fi)\"\n", "$(coproc p if :; then\n    :;\nfi)"},
+    {"\"$(for x\nin a; { :; })\"\n", "$(for x in a;\ndo\n    :;\ndone)"},
+    {"\"$(! time -- ! :)\"\n", "$(time -p :)"},
   };
-  for (size_t index = 0; index < ARRAY_LENGTH(cases); index++) {
-    struct Scanner scanner = {0};
-    assert(scanner_source_ready(&scanner));
-    int32_t source[MOCK_INPUT_CAPACITY];
-    size_t length = strlen(cases[index].source);
-    assert(length <= ARRAY_LENGTH(source));
-    for (size_t offset = 0; offset < length; offset++)
-      source[offset] = (unsigned char)cases[index].source[offset];
-    struct MockLexer lexer;
-    init_mock_lexer(&lexer, source, length);
-    struct NativeInput native = {.lexer = &lexer.lexer};
-    struct LogicalLexer input;
-    assert(logical_init(&input, &native, &scanner.source));
-    struct LookaheadLexer probe;
-    assert(lookahead_init(&probe, &input.lexer));
-    assert(lookahead_append(&probe, 0));
-    struct HereDocument document;
-    assert(
-      read_here_document_delimiter(
-        &probe.lexer,
-        &scanner,
-        false,
-        &document,
-        false
-      ) == DELIMITER_READ_WORD
+  for (size_t index = 0; index < ARRAY_LENGTH(cases); index++)
+    assert_delimiter_match_value(
+      cases[index].source,
+      cases[index].expected,
+      NULL
     );
-    assert(document.quoted);
-    assert(document.delimiter_length == strlen(cases[index].expected));
-    assert(
-      memcmp(
-        document.delimiter,
-        cases[index].expected,
-        document.delimiter_length
-      ) == 0
-    );
-    assert(append_pending_document(&scanner, document));
-    char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-    unsigned state_length = snapshot(&scanner, state);
-    struct Scanner restored = {0};
-    bash_scanner_deserialize(&restored, state, state_length);
-    assert_scanner_matches_snapshot(&restored, state, state_length);
-    clear_scanner(&restored);
-    lookahead_clear(&probe);
-    logical_clear(&input);
-    native_input_clear(&native);
-    clear_scanner(&scanner);
-  }
+  assert_delimiter_match_value(
+    "\"$(cat <<B)\"\nONE\nA\nTWO\nB\n",
+    "$(cat <<B\nONE\nA\nTWO\nB\n)",
+    "A"
+  );
 }
 
 static void
@@ -562,14 +618,14 @@ test_delimiter_read_preserves_bytes_and_distinguishes_failures(void) {
     {"$'\\U000000e9'\n", 0, DELIMITER_READ_WORD, "\\u00E9"},
     {"$'\\uabcd0'\n", 0, DELIMITER_READ_WORD, "\\uABCD0"},
     {"$'\\ud7ff'\n", 0, DELIMITER_READ_WORD, "\\uD7FF"},
-    {"$'\\ud800'\n", 0, DELIMITER_READ_INVALID, NULL},
-    {"$'\\udfff'\n", 0, DELIMITER_READ_INVALID, NULL},
+    {"$'\\ud800'\n", 0, DELIMITER_READ_WORD, "\\uD800"},
+    {"$'\\udfff'\n", 0, DELIMITER_READ_WORD, "\\uDFFF"},
     {"$'\\ue000'\n", 0, DELIMITER_READ_WORD, "\\uE000"},
     {"$'\\uffff'\n", 0, DELIMITER_READ_WORD, "\\uFFFF"},
     {"$'\\U00010000'\n", 0, DELIMITER_READ_WORD, "\\U00010000"},
     {"$'\\U0010ffff'\n", 0, DELIMITER_READ_WORD, "\\U0010FFFF"},
-    {"$'\\U00110000'\n", 0, DELIMITER_READ_INVALID, NULL},
-    {"$'\\Uffffffff'\n", 0, DELIMITER_READ_INVALID, NULL},
+    {"$'\\U00110000'\n", 0, DELIMITER_READ_WORD, "\\U00110000"},
+    {"$'\\Uffffffff'\n", 0, DELIMITER_READ_WORD, "\\UFFFFFFFF"},
     {"$'\\x80'\n", 0, DELIMITER_READ_WORD, "\x80"},
     {"$'\\777'\n", 0, DELIMITER_READ_WORD, "\xff"},
     {"$'\\xc3'\n", 0, DELIMITER_READ_WORD, "\xc3"},
@@ -608,10 +664,10 @@ test_delimiter_read_preserves_bytes_and_distinguishes_failures(void) {
     {"\\", -1, DELIMITER_READ_WORD, "\\"},
     {"'E'\\", -1, DELIMITER_READ_WORD, "E\\"},
     {"E\\@", 'F', DELIMITER_READ_WORD, "EF"},
-    {"${\t :; }\n", 0, DELIMITER_READ_WORD, "${\t :; }"},
-    {"${| \t:; }\n", 0, DELIMITER_READ_WORD, "${| \t:; }"},
-    {"${\n\t:; }\n", 0, DELIMITER_READ_WORD, "${\n\t:; }"},
-    {"${| \t\n:; }\n", 0, DELIMITER_READ_WORD, "${| \t\n:; }"},
+    {"${\t :; }\n", 0, DELIMITER_READ_WORD, "${ :; }"},
+    {"${| \t:; }\n", 0, DELIMITER_READ_WORD, "${|:; }"},
+    {"${\n\t:; }\n", 0, DELIMITER_READ_WORD, "${ :; }"},
+    {"${| \t\n:; }\n", 0, DELIMITER_READ_WORD, "${|:; }"},
     {oversized, 'a', DELIMITER_READ_RESOURCE_FAILURE, NULL},
     {quoted_controls, 0, DELIMITER_READ_WORD, controls},
   };
@@ -684,48 +740,58 @@ test_delimiter_read_preserves_bytes_and_distinguishes_failures(void) {
 #ifdef TREE_SITTER_REUSE_ALLOCATOR
 static void
 test_delimiter_allocation_failures_preserve_the_failure_reason(void) {
-  const char *spelling = "'a'\"${x:-$'b'}\"`printf c`\n";
-  int32_t source[MOCK_INPUT_CAPACITY];
-  size_t length = strlen(spelling);
-  for (size_t offset = 0; offset < length; offset++)
-    source[offset] = (unsigned char)spelling[offset];
-  size_t allocation_count = 0;
-  for (size_t failure = 0; failure <= allocation_count; failure++) {
-    struct Scanner scanner = {0};
-    assert(scanner_source_ready(&scanner));
-    struct MockLexer lexer;
-    init_mock_lexer(&lexer, source, length);
-    struct NativeInput native = {.lexer = &lexer.lexer};
-    struct LogicalLexer input;
-    assert(logical_init(&input, &native, &scanner.source));
-    struct LookaheadLexer probe;
-    assert(lookahead_init(&probe, &input.lexer));
-    assert(lookahead_append(&probe, 0));
-    size_t first_allocation = reuse_allocation_calls;
-    if (failure != 0) reuse_fail_allocation_call = first_allocation + failure;
-    struct HereDocument document;
-    enum DelimiterReadResult result = read_here_document_delimiter(
-      &probe.lexer,
-      &scanner,
-      false,
-      &document,
-      false
-    );
-    reuse_fail_allocation_call = 0;
-    if (failure == 0) {
-      assert(result == DELIMITER_READ_WORD);
-      allocation_count = reuse_allocation_calls - first_allocation;
-      assert(allocation_count > 0);
-      clear_document(&document);
-    } else {
-      assert(reuse_allocation_calls >= first_allocation + failure);
-      assert(result == DELIMITER_READ_RESOURCE_FAILURE);
+  const char *spellings[] = {
+    "'a'\"${x:-$'b'}\"`printf c`\n",
+    "\"$(cat <<A $(cat <<B))\"\nONE\nB\nTWO\nA\n",
+    "\"$(if :; then x=(a b); else :; fi)\"\n",
+    "\"$(for ((;;)); do :; done)\"\n",
+    "\"$(time coproc { :; } 2>f)\"\n",
+    "\"$(function f() ( :; ))\"\n",
+  };
+  for (size_t fixture = 0; fixture < ARRAY_LENGTH(spellings); fixture++) {
+    const char *spelling = spellings[fixture];
+    int32_t source[MOCK_INPUT_CAPACITY];
+    size_t length = strlen(spelling);
+    for (size_t offset = 0; offset < length; offset++)
+      source[offset] = (unsigned char)spelling[offset];
+    size_t allocation_count = 0;
+    for (size_t failure = 0; failure <= allocation_count; failure++) {
+      struct Scanner scanner = {0};
+      assert(scanner_source_ready(&scanner));
+      struct MockLexer lexer;
+      init_mock_lexer(&lexer, source, length);
+      struct NativeInput native = {.lexer = &lexer.lexer};
+      struct LogicalLexer input;
+      assert(logical_init(&input, &native, &scanner.source));
+      struct LookaheadLexer probe;
+      assert(lookahead_init(&probe, &input.lexer));
+      assert(lookahead_append(&probe, 0));
+      size_t first_allocation = reuse_allocation_calls;
+      if (failure != 0) reuse_fail_allocation_call = first_allocation + failure;
+      struct HereDocument document;
+      enum DelimiterReadResult result = read_here_document_delimiter(
+        &probe.lexer,
+        &scanner,
+        false,
+        &document,
+        false
+      );
+      reuse_fail_allocation_call = 0;
+      if (failure == 0) {
+        assert(result == DELIMITER_READ_WORD);
+        allocation_count = reuse_allocation_calls - first_allocation;
+        assert(allocation_count > 0);
+        clear_document(&document);
+      } else {
+        assert(reuse_allocation_calls >= first_allocation + failure);
+        assert(result == DELIMITER_READ_RESOURCE_FAILURE);
+      }
+      lookahead_clear(&probe);
+      logical_clear(&input);
+      native_input_clear(&native);
+      clear_scanner(&scanner);
+      assert(reuse_live_allocations == 0);
     }
-    lookahead_clear(&probe);
-    logical_clear(&input);
-    native_input_clear(&native);
-    clear_scanner(&scanner);
-    assert(reuse_live_allocations == 0);
   }
 }
 #endif
@@ -1296,6 +1362,53 @@ static void test_arithmetic_field_extent_survives_nested_expansions(void) {
   }
 }
 
+static void
+test_arithmetic_field_remaining_targets_the_owner_below_parentheses(void) {
+  struct Scanner *scanner = bash_scanner_create();
+  assert(scanner != NULL && scanner_source_ready(scanner));
+  set_arithmetic_field_remaining(scanner, 7);
+  assert(scanner->context_count == 0);
+  assert(arithmetic_field_remaining(scanner) == 0);
+  assert(source_context_push(scanner, PUNCT_LEFT_PARENTHESIS));
+  set_arithmetic_field_remaining(scanner, 7);
+  assert(arithmetic_owner_opener(scanner) == TOKEN_COUNT);
+  assert(arithmetic_field_remaining(scanner) == 0);
+  assert(scanner->contexts[0].arithmetic_field_remaining == 0);
+  assert(source_context_pop(scanner));
+  assert(source_context_push(scanner, FOR_ARITHMETIC_OPEN));
+  assert(source_context_push(scanner, PUNCT_LEFT_PARENTHESIS));
+  assert(source_context_push(scanner, PUNCT_LEFT_PARENTHESIS));
+  set_arithmetic_field_remaining(scanner, 7);
+  assert(arithmetic_owner_opener(scanner) == FOR_ARITHMETIC_OPEN);
+  assert(arithmetic_field_remaining(scanner) == 7);
+  assert(scanner->contexts[0].arithmetic_field_remaining == 7);
+  assert(top_context(scanner)->arithmetic_field_remaining == 0);
+  bash_scanner_destroy(scanner);
+}
+
+static void test_nested_arithmetic_boundaries_survive_serialization(void) {
+  const enum TokenType openers[] =
+    {ARITHMETIC_EXPANSION_OPEN, ARITHMETIC_COMMAND_OPEN, FOR_ARITHMETIC_OPEN};
+  for (size_t index = 0; index < ARRAY_COUNT(openers); index++) {
+    struct Scanner *scanner = bash_scanner_create();
+    assert(scanner != NULL && scanner_source_ready(scanner));
+    assert(source_context_push(scanner, openers[index]));
+    top_context(scanner)->arithmetic_field_remaining = 257;
+    assert(source_context_push(scanner, openers[index]));
+    top_context(scanner)->arithmetic_field_remaining = 43;
+    char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
+    unsigned length = snapshot(scanner, state);
+    bash_scanner_deserialize(scanner, state, length);
+    assert(scanner->context_count == 2);
+    assert(arithmetic_field_remaining(scanner) == 43);
+    consume_context_remaining(scanner, 50);
+    assert(arithmetic_field_remaining(scanner) == 0);
+    assert(source_context_pop(scanner));
+    assert(arithmetic_field_remaining(scanner) == 207);
+    bash_scanner_destroy(scanner);
+  }
+}
+
 struct SourceTestInput {
   const int32_t *characters;
   size_t length;
@@ -1722,8 +1835,8 @@ static void test_snapshot_capacity_and_invalid_data_are_transactional(void) {
     assert(!source_snapshot_deserialize(&snapshot, encoded, prefix));
     assert(snapshot.stages[0].has_pending);
   }
-  const uint8_t invalid_stage_kind = 9;
-  const uint8_t invalid[] = {1, 0, invalid_stage_kind, 0};
+  const uint8_t invalid_stage_kind = 3;
+  const uint8_t invalid[] = {2, invalid_stage_kind};
   assert(!source_snapshot_deserialize(&snapshot, invalid, sizeof(invalid)));
   assert(snapshot.stages[0].has_pending);
   source_snapshot_clear(&snapshot);
@@ -2312,8 +2425,10 @@ static void test_local_lookahead_failures_leave_no_state_or_allocations(void) {
   } fixtures[] = {
     {"foo\\\nbar", VARIABLE_NAME_BEGIN, true},
     {"<(cat <<E\nbody\nE\n)name()", FNAME_TOKEN, true},
+    {"<( ((cat) <<E\nbody\nE\n) )name()", FNAME_TOKEN, true},
     {"x[$(printf 0)]=~", ASSIGNMENT_ARGUMENT_START, true},
     {":() { :; }", FNAME_TOKEN, true},
+    {"( ${x:-(1$((0))} + 2 )))", ARITHMETIC_SOURCE_LEFT_PARENTHESIS, true},
     {" E\n", HERE_END_BEGIN, false},
   };
   for (size_t fixture = 0; fixture < ARRAY_LENGTH(fixtures); fixture++) {
@@ -2325,6 +2440,8 @@ static void test_local_lookahead_failures_leave_no_state_or_allocations(void) {
         struct HereDocument document = make_document("E", false, false);
         assert(append_document(&scanner.pending, document));
       }
+      if (fixtures[fixture].token == ARITHMETIC_SOURCE_LEFT_PARENTHESIS)
+        assert(source_context_push(&scanner, ARITHMETIC_EXPANSION_OPEN));
       char before[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
       unsigned before_length = snapshot(&scanner, before);
       int32_t input[MOCK_INPUT_CAPACITY];
@@ -2378,7 +2495,7 @@ int main(void) {
   test_here_document_activation_preserves_queues_and_suspended_frames();
   test_pending_documents_preserve_state_up_to_serialization_capacity();
   test_pending_here_document_sequence_preserves_state();
-  test_delimiter_quote_removal_retains_quoted_newlines();
+  test_delimiter_match_values_preserve_decoding_and_structure();
   test_delimiter_read_preserves_bytes_and_distinguishes_failures();
   test_here_document_input_stops_before_nested_source_can_cross_its_end();
   test_here_document_end_restores_its_source_and_serialized_depth();
@@ -2395,6 +2512,8 @@ int main(void) {
   test_brace_word_extent_survives_nested_substitutions();
   test_assignment_head_extent_survives_nested_words();
   test_arithmetic_field_extent_survives_nested_expansions();
+  test_nested_arithmetic_boundaries_survive_serialization();
+  test_arithmetic_field_remaining_targets_the_owner_below_parentheses();
 #ifdef TREE_SITTER_REUSE_ALLOCATOR
   test_local_lookahead_failures_leave_no_state_or_allocations();
   test_delimiter_allocation_failures_preserve_the_failure_reason();

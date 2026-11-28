@@ -1,22 +1,20 @@
 # Parsing Policy
 
-`bash` parses source using [Bash 5.3](https://www.gnu.org/software/bash/manual/bash.html)
-default settings. To parse with
-`extglob` enabled, use `bash_extglob`. The selected grammar applies to the whole
-document.
+`bash` uses [Bash 5.3](https://www.gnu.org/software/bash/manual/bash.html)
+default settings. `bash_extglob` enables `extglob`.
+The selected grammar applies to the whole document.
 
-The following commands can affect how subsequent source is parsed. The parser
-recognizes these commands but does not apply their effects.
+These commands are parsed without changing how subsequent source is parsed.
 
-| Command            | Effects not applied                                 |
-| ------------------ | --------------------------------------------------- |
-| `alias`, `unalias` | Alias substitution or changes to alias definitions. |
-| `set`, `shopt`     | Changes to shell option settings.                   |
+| Command            | Effects not applied                 |
+| ------------------ | ----------------------------------- |
+| `alias`, `unalias` | Alias substitution and definitions. |
+| `set`, `shopt`     | Shell option changes.               |
 
 ## Type-Dependent Syntax
 
-Array subscripts preserve arithmetic candidates without deciding whether they
-represent an index or an associative array key.
+Array subscripts retain arithmetic candidates without distinguishing indices
+from associative array keys.
 
 ```bash
 ${items[1+2]}

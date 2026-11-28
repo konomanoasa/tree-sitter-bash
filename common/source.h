@@ -13,6 +13,7 @@
 
 enum SourceResult {
   SOURCE_CHARACTER,
+  SOURCE_OMITTED,
   SOURCE_END,
   SOURCE_FAILURE,
 };
@@ -123,12 +124,105 @@ static inline void source_snapshot_clear(struct SourceSnapshot *snapshot) {
   memset(snapshot, 0, sizeof(*snapshot));
 }
 
+static inline bool source_snapshot_copy(
+  struct SourceSnapshot *copy,
+  const struct SourceSnapshot *source
+) {
+  *copy = *source;
+  copy->stages = NULL;
+  if (source->stage_count == 0) return true;
+  copy->stages = ts_malloc(source->stage_count * sizeof(*copy->stages));
+  if (copy->stages == NULL) return false;
+  memcpy(
+    copy->stages,
+    source->stages,
+    source->stage_count * sizeof(*copy->stages)
+  );
+  return true;
+}
+
 static inline void source_cursor_clear(struct SourceCursor *cursor) {
   ts_free(cursor->initial);
   ts_free(cursor->raw);
   ts_free(cursor->logical);
   ts_free(cursor->removals);
   memset(cursor, 0, sizeof(*cursor));
+}
+
+static inline bool source_snapshot_keep_suffix(
+  struct SourceSnapshot *snapshot,
+  size_t prefix_count
+) {
+  if (prefix_count > snapshot->stage_count) return false;
+  snapshot->stage_count -= prefix_count;
+  if (snapshot->stage_count > 0)
+    memmove(
+      snapshot->stages,
+      snapshot->stages + prefix_count,
+      snapshot->stage_count * sizeof(*snapshot->stages)
+    );
+  return true;
+}
+
+static inline bool source_snapshot_resume_prefix(
+  struct SourceSnapshot *resume,
+  const struct SourceSnapshot *source,
+  size_t count
+) {
+  if (
+    resume->stage_count >= SOURCE_STATE_CAPACITY ||
+    count > source->stage_count ||
+    count > SOURCE_STATE_CAPACITY - 1 - resume->stage_count
+  )
+    return false;
+  size_t total = count + resume->stage_count;
+  /* realloc to zero bytes may free the storage the caller still owns. */
+  if (total > 0) {
+    struct SourceStage *stages =
+      ts_realloc(resume->stages, total * sizeof(*stages));
+    if (stages == NULL) return false;
+    resume->stages = stages;
+    if (resume->stage_count > 0)
+      memmove(stages + count, stages, resume->stage_count * sizeof(*stages));
+  }
+  resume->stage_count += count;
+  for (size_t index = 0; index < count; index++) {
+    struct SourceStage stage = source->stages[index];
+    if (stage.has_pending) {
+      if (
+        stage.pending.origin.start < INT64_MIN + source->raw_position ||
+        stage.pending.origin.end > source->raw_position
+      )
+        return false;
+      stage.pending.origin.start = resume->raw_position +
+        (stage.pending.origin.start - source->raw_position);
+      stage.pending.origin.end = resume->raw_position +
+        (stage.pending.origin.end - source->raw_position);
+      stage.pending.origin.character = resume->raw_position +
+        (stage.pending.origin.character - source->raw_position);
+    }
+    resume->stages[index] = stage;
+  }
+  return true;
+}
+
+static inline bool source_newline_at(
+  const struct SourceCursor *cursor,
+  size_t cut,
+  size_t stage_count
+) {
+  if (cut == 0 || cut > cursor->raw_count || cursor->raw[cut - 1] != '\n')
+    return false;
+  for (size_t index = 0; index < cursor->removal_count; index++) {
+    const struct SourceRemoval *removal = &cursor->removals[index];
+    if (
+      removal->kind == SOURCE_REMOVED_CONTINUATION &&
+      removal->stage < stage_count &&
+      removal->origin.end == (int64_t)cut
+    )
+      return false;
+  }
+  return true;
 }
 
 static inline bool source_cursor_init(
@@ -140,7 +234,7 @@ static inline bool source_cursor_init(
 ) {
   memset(cursor, 0, sizeof(*cursor));
   if (
-    count > (SOURCE_STATE_CAPACITY - 2) / 2 ||
+    count >= SOURCE_STATE_CAPACITY ||
     count > SIZE_MAX / (2 * sizeof(*stages)) ||
     (count > 0 && stages == NULL)
   ) {
@@ -550,8 +644,13 @@ static inline bool source_snapshot_serialize(
   }
   if (
     snapshot->raw_position < 0 ||
-    !source_write_unsigned(data, capacity, &position, snapshot->stage_count) ||
-    !source_write_unsigned(data, capacity, &position, snapshot->ended ? 1 : 0)
+    snapshot->stage_count > SIZE_MAX >> 1 ||
+    !source_write_unsigned(
+      data,
+      capacity,
+      &position,
+      (snapshot->stage_count << 1) | (snapshot->ended ? 1 : 0)
+    )
   ) {
     return false;
   }
@@ -565,8 +664,12 @@ static inline bool source_snapshot_serialize(
     if (
       stage->kind < SOURCE_REMOVE_CONTINUATIONS ||
       stage->kind > SOURCE_STRIP_LEADING_TABS ||
-      !source_write_unsigned(data, capacity, &position, stage->kind) ||
-      !source_write_unsigned(data, capacity, &position, flags)
+      !source_write_unsigned(
+        data,
+        capacity,
+        &position,
+        (flags << 2) | stage->kind
+      )
     ) {
       return false;
     }
@@ -611,19 +714,16 @@ static inline bool source_snapshot_deserialize(
   struct SourceSnapshot next = {0};
   size_t position = 0;
   uint64_t count;
-  uint64_t ended;
   if (
     length > SOURCE_STATE_CAPACITY ||
     !source_read_unsigned(data, length, &position, &count) ||
-    !source_read_unsigned(data, length, &position, &ended) ||
-    count > (length - position) / 2 ||
-    count > SIZE_MAX / sizeof(*next.stages) ||
-    ended > 1
+    (count >> 1) > length - position ||
+    (count >> 1) > SIZE_MAX / sizeof(*next.stages)
   ) {
     return false;
   }
-  next.stage_count = (size_t)count;
-  next.ended = ended != 0;
+  next.stage_count = (size_t)(count >> 1);
+  next.ended = (count & 1) != 0;
   if (next.stage_count > 0) {
     next.stages = ts_calloc(next.stage_count, sizeof(*next.stages));
     if (next.stages == NULL) {
@@ -632,20 +732,19 @@ static inline bool source_snapshot_deserialize(
   }
   bool valid = true;
   for (size_t index = 0; valid && index < next.stage_count; index += 1) {
-    uint64_t kind;
     uint64_t flags;
     if (
-      !source_read_unsigned(data, length, &position, &kind) ||
       !source_read_unsigned(data, length, &position, &flags) ||
-      kind > SOURCE_STRIP_LEADING_TABS ||
-      flags > 31 ||
-      ((flags & 16) != 0 && (flags & 8) == 0)
+      (flags & 3) > SOURCE_STRIP_LEADING_TABS ||
+      flags > 127 ||
+      ((flags & 64) != 0 && (flags & 32) == 0)
     ) {
       valid = false;
       break;
     }
     struct SourceStage *stage = &next.stages[index];
-    stage->kind = (enum SourceStageKind)kind;
+    stage->kind = (enum SourceStageKind)(flags & 3);
+    flags >>= 2;
     stage->disabled = (flags & 1) != 0;
     stage->quoted = (flags & 2) != 0;
     stage->at_line_start = (flags & 4) != 0;

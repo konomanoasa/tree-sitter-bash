@@ -198,7 +198,16 @@ for (const grammar of grammars) {
             types: [{ type: element, named: true }],
           },
         });
-        assert.equal(definition?.children, undefined);
+        assert.deepEqual(
+          definition?.children,
+          type === "case_list"
+            ? undefined
+            : {
+                multiple: true,
+                required: false,
+                types: [{ type: "here_document_sequence", named: true }],
+              },
+        );
         for (const [owner, ownerField] of owners) {
           const parent = definitions.find(
             (node) => node.type === owner && node.named,

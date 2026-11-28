@@ -104,8 +104,11 @@ const PATTERN_PRECEDENCE = {
   specialElement: 4,
 };
 
-const lexical = ($, begin) =>
-  seq(begin, repeat1(sourceToken($, begin, "lexical", "piece")));
+const lexical = ($, begin, fragments = $._fragmented_lexeme) =>
+  seq(
+    begin,
+    choice(repeat1(sourceToken($, begin, "lexical", "piece")), fragments),
+  );
 
 const lexeme = (begin) => ($) => lexical($, $[begin]);
 
@@ -240,7 +243,9 @@ const PHYSICAL_RULES = {
 const physicalSource = ($, token, decorate = (character) => character) =>
   seq(
     token,
-    repeat(sourceToken($, token, "physical", "prefix")),
+    repeat(
+      choice(sourceToken($, token, "physical", "prefix"), inheritedDocument($)),
+    ),
     decorate(sourceToken($, token, "physical", "character")),
   );
 const physical = ($, token, spelling, fieldName) => {
@@ -611,6 +616,7 @@ const separatorOperatorLayout = ($, operator) =>
 
 const newlineListElements = ($) => [
   $.here_document_sequence,
+  inheritedDocument($),
   $._layout_newline,
   $._blank_line,
   $._comment_line,
@@ -627,6 +633,9 @@ const boundaryLineComment = ($, comment) =>
 const trailingComment = ($) =>
   seq($._trailing_comment_boundary, optional($._horizontal_layout), $.comment);
 
+const inheritedDocument = ($) =>
+  alias($._inherited_here_document_sequence, $.here_document_sequence);
+
 const quotedDollarExpansionParts = ($) => [
   $.current_shell_substitution,
   $.reply_substitution,
@@ -642,13 +651,14 @@ const doubleQuotedPart = ($) =>
   choice(
     $.double_quote_text,
     $.double_quote_escape,
+    inheritedDocument($),
     ...quotedDollarExpansionParts($),
     alias($._double_quoted_backquote_substitution, $.backquote_substitution),
   );
 const singleQuoted = ($, opener) =>
   seq(
     physical($, opener, "'"),
-    optional($.single_quote_content),
+    repeat(choice($.single_quote_content, inheritedDocument($))),
     physical($, $._sq_close, "'"),
   );
 const doubleQuoted = ($) =>
@@ -657,7 +667,13 @@ const dollarSingleQuoted = ($, dollar) =>
   seq(
     physical($, dollar, "$"),
     physical($, $._dollar_sq_open, "'"),
-    repeat(choice($.dollar_single_quote_text, $.dollar_single_quote_escape)),
+    repeat(
+      choice(
+        $.dollar_single_quote_text,
+        $.dollar_single_quote_escape,
+        inheritedDocument($),
+      ),
+    ),
     physical($, $._dollar_sq_close, "'"),
   );
 const hereDocumentRedirect = ($, operator, end) =>
@@ -676,7 +692,12 @@ const hereDocumentEndSource = (begin, text) => seq(begin, repeat(text));
 const backquoteSubstitution = ($, start) =>
   seq(
     backquoteDelimiter($, start),
-    optional(field("body", $.backquote_substitution_body)),
+    optional(
+      choice(
+        field("body", $.backquote_substitution_body),
+        $.unexpanded_backquote_text,
+      ),
+    ),
     backquoteDelimiter($, $._backquote_end),
   );
 const closedCompoundList = ($) =>
@@ -793,7 +814,17 @@ const parameterExpansion = ($, body) =>
     1,
     choice(
       seq(dollarExpansionPrefix($), field("parameter", $._unbraced_parameter)),
-      seq(body, physical($, $._parameter_close, "}")),
+      seq(
+        choice(
+          body,
+          seq(
+            $._braced_parameter_start,
+            $._unexpanded_parameter_start,
+            optional($.unexpanded_parameter_source),
+          ),
+        ),
+        physical($, $._parameter_close, "}"),
+      ),
     ),
   );
 
@@ -1909,6 +1940,26 @@ export default function defineGrammar(name) {
           repeat1($._pattern_word_part),
           $._brace_word_end,
         ),
+      _fragmented_lexeme: ($) =>
+        seq(
+          $._fragmented_lexeme_begin,
+          repeat1(
+            choice(field("fragment", $.lexeme_fragment), inheritedDocument($)),
+          ),
+          $._fragmented_lexeme_end,
+        ),
+      _fragmented_layout: ($) =>
+        seq(
+          $._fragmented_lexeme_begin,
+          repeat1(choice($._layout_fragment, inheritedDocument($))),
+          $._fragmented_lexeme_end,
+        ),
+      _inherited_here_document_sequence: ($) =>
+        seq(
+          $._inherited_here_document_begin,
+          repeat1(field("document", $.here_document)),
+          $._here_document_sequence_end,
+        ),
       _here_document_sequence_header: ($) =>
         seq(
           $._here_document_sequence_begin,
@@ -2181,7 +2232,8 @@ export default function defineGrammar(name) {
           $._word_structured_part,
         ),
 
-      _word_structured_part: ($) => choice(...structuredSourceParts($)),
+      _word_structured_part: ($) =>
+        choice(...structuredSourceParts($), inheritedDocument($)),
 
       _plain_word: ($) =>
         wholeSource($, $._plain_word_begin, $._plain_word_lexeme, $.literal),
@@ -2529,6 +2581,19 @@ export default function defineGrammar(name) {
           field("operator", $.parameter_length_operator),
           bracedParameterSource($, $._length_parameter),
         ),
+      unexpanded_parameter_source: ($) =>
+        repeat1(
+          choice(
+            $.unexpanded_parameter_text,
+            $.process_substitution,
+            $.escaped_character,
+            ...quotedLiterals($),
+            ...quotedExpansionParts($),
+          ),
+        ),
+      unexpanded_parameter_text: lexeme("_unexpanded_parameter_text_begin"),
+      unexpanded_backquote_text: lexeme("_unexpanded_backquote_text_begin"),
+
       parameter_expansion: ($) =>
         parameterExpansion($, $._parameter_expansion_body),
       _parameter_expansion_body: ($) =>
@@ -2679,8 +2744,11 @@ export default function defineGrammar(name) {
       _double_quoted_parameter_word: ($) =>
         repeat1($._double_quoted_parameter_word_part),
 
+      _unexpanded_process_substitution: ($) =>
+        seq($._unexpanded_process_start, $.process_substitution),
       _double_quoted_parameter_word_part: ($) =>
         choice(
+          $._unexpanded_process_substitution,
           alias($._double_quoted_parameter_text, $.double_quote_text),
           alias($._double_quoted_parameter_escape, $.double_quote_escape),
           ...quotedLiterals($),
@@ -3209,7 +3277,13 @@ export default function defineGrammar(name) {
       ...arithmeticRules("arithmetic_candidate"),
 
       _arithmetic_layout: ($) =>
-        repeat1(choice(lexical($, $._arithmetic_blank_begin), $._newline)),
+        repeat1(
+          choice(
+            lexical($, $._arithmetic_blank_begin, $._fragmented_layout),
+            $._newline,
+            inheritedDocument($),
+          ),
+        ),
 
       _pattern_initial_right_bracket: lexeme(
         "_pattern_initial_right_bracket_begin",
@@ -3248,14 +3322,21 @@ export default function defineGrammar(name) {
       _redirect_separator: ($) => wordSeparator($, $._redirect_separator_begin),
 
       _free_trailing_layout: ($) =>
-        prec.right(1, choice($._closing_layout, trailingComment($))),
+        prec.right(
+          1,
+          choice(
+            seq($._closing_layout, optional(inheritedDocument($))),
+            trailingComment($),
+          ),
+        ),
 
       comment: ($) => $.comment_text,
       comment_text: lexeme("_comment_text_begin"),
 
       _comment_line_end: ($) => physical($, $._comment_line_end_begin, "\n"),
 
-      _pre_newline_blank: lexeme("_pre_newline_blank_begin"),
+      _pre_newline_blank: ($) =>
+        lexical($, $._pre_newline_blank_begin, $._fragmented_layout),
 
       here_document_line_end: lexeme("_here_document_line_end_begin"),
 
@@ -3266,9 +3347,9 @@ export default function defineGrammar(name) {
 
       _layout_newline: ($) => physical($, $._logical_newline_begin, "\n"),
 
-      _newline: lexeme("_newline_begin"),
+      _newline: ($) => lexical($, $._newline_begin, $._fragmented_layout),
 
-      _blank: lexeme("_logical_blank_begin"),
+      _blank: ($) => lexical($, $._logical_blank_begin, $._fragmented_layout),
     },
   });
 }

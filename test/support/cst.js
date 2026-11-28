@@ -110,4 +110,27 @@ function cstFingerprint(output) {
   return JSON.stringify({ structure, continuations });
 }
 
-export { cstFingerprint, namedStructure, nodeIdentity, parseCst, sourceNodes };
+function assertCommandsOutsideErrors(nodes, labels, output) {
+  const errors = nodes.filter((node) => node.type === "ERROR");
+  for (const label of labels) {
+    const command = nodes.find(
+      (node) => node.type === "simple_command" && node.text === `echo ${label}`,
+    );
+    assert.ok(command, output);
+    assert.ok(
+      errors.every(
+        (error) => error.end <= command.start || error.start >= command.end,
+      ),
+      output,
+    );
+  }
+}
+
+export {
+  assertCommandsOutsideErrors,
+  cstFingerprint,
+  namedStructure,
+  nodeIdentity,
+  parseCst,
+  sourceNodes,
+};
