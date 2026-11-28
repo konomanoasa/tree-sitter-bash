@@ -1,8 +1,9 @@
 ==================
 array compound append
-:language(bash_extglob)
 ==================
+[[ x == $(
 a=(one "two three" ${x} {a,b} @(x|y)); a+=(four)
+) ]]
 
 ------------------
 
@@ -14,49 +15,68 @@ a=(one "two three" ${x} {a,b} @(x|y)); a+=(four)
           (pipeline
             (pipe_sequence
               (command
-                (simple_command
-                  (assignment_word
-                    (variable_name)
-                    (array_assignment
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
                       (word
                         (literal))
-                      (word
-                        (double_quoted
-                          (double_quote_text)))
-                      (word
-                        (parameter_expansion
-                          (variable_name)))
-                      (word
-                        (brace_expansion
-                          (brace_alternative
-                            (literal))
-                          (brace_alternative
-                            (literal))))
-                      (word
-                        (extglob_pattern
-                          (extglob_operator)
-                          (extglob_alternative
-                            (literal))
-                          (extglob_alternative
-                            (literal)))))))))))
-        (separator_op)
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (assignment_word
-                    (variable_name)
-                    (assignment_append)
-                    (array_assignment
-                      (word
-                        (literal)))))))))))
+                      (conditional_match_operator)
+                      (conditional_pattern
+                        (command_substitution
+                          (command_substitution_body
+                            (linebreak
+                              (newline_list))
+                            (complete_commands
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (simple_command
+                                            (assignment_word
+                                              (variable_name)
+                                              (array_assignment
+                                                (word
+                                                  (literal))
+                                                (word
+                                                  (double_quoted
+                                                    (double_quote_text)))
+                                                (word
+                                                  (parameter_expansion
+                                                    (variable_name)))
+                                                (word
+                                                  (brace_expansion
+                                                    (brace_alternative
+                                                      (literal))
+                                                    (brace_alternative
+                                                      (literal))))
+                                                (word
+                                                  (extglob_pattern
+                                                    (extglob_operator)
+                                                    (extglob_alternative
+                                                      (literal))
+                                                    (extglob_alternative
+                                                      (literal)))))))))))
+                                  (separator_op)
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (simple_command
+                                            (assignment_word
+                                              (variable_name)
+                                              (assignment_append)
+                                              (array_assignment
+                                                (word
+                                                  (literal)))))))))))
+                              (newline_list))))))
+                    (conditional_close)))))))))
     (newline_list)))
 
 ==================
 array subscript assignments
-:language(bash_extglob)
-:language(bash)
 ==================
 a[x + y]=value a["key"]+=more
 
@@ -95,8 +115,6 @@ a[x + y]=value a["key"]+=more
 
 ==================
 array compound indexed elements
-:language(bash_extglob)
-:language(bash)
 ==================
 a=([0]=zero [i+1]+=one two)
 
@@ -136,8 +154,6 @@ a=([0]=zero [i+1]+=one two)
 
 ==================
 array ordinary bracket word
-:language(bash_extglob)
-:language(bash)
 ==================
 a=([x] [a-z] [0]=value)
 
@@ -176,8 +192,6 @@ a=([x] [a-z] [0]=value)
 
 ==================
 array multiline and comment
-:language(bash_extglob)
-:language(bash)
 ==================
 a=(
  one # comment
@@ -214,8 +228,6 @@ a=(
 
 ==================
 array empty
-:language(bash_extglob)
-:language(bash)
 ==================
 a=()
 
@@ -237,8 +249,6 @@ a=()
 
 ==================
 array process substitution
-:language(bash_extglob)
-:language(bash)
 ==================
 a=(<(printf x) $(printf y) ${ printf z; })
 
@@ -305,8 +315,6 @@ a=(<(printf x) $(printf y) ${ printf z; })
 
 ==================
 array compound assignment value braces literal
-:language(bash_extglob)
-:language(bash)
 ==================
 a=([0]=x{a,b} {a,b})
 
@@ -340,8 +348,6 @@ a=([0]=x{a,b} {a,b})
 
 ==================
 array spaces
-:language(bash_extglob)
-:language(bash)
 ==================
 echo ${a[ one two ]} $((a[ one two ]+1))
 
@@ -383,8 +389,6 @@ echo ${a[ one two ]} $((a[ one two ]+1))
 
 ==================
 subscript parentheses are type neutral source text
-:language(bash_extglob)
-:language(bash)
 ==================
 a[(]=x; a[)]+=y; declare -A a=([)(]=z [(key)]=v); a[(b[)c])]=w
 
@@ -473,8 +477,6 @@ a[(]=x; a[)]+=y; declare -A a=([)(]=z [(key)]=v); a[(b[)c])]=w
 
 ==================
 array words retain leading lexical brackets
-:language(bash_extglob)
-:language(bash)
 ==================
 
 a=([a b] [(] [)] [key]=value)
@@ -519,8 +521,6 @@ a=([a b] [(] [)] [key]=value)
 
 ==================
 extglob operators are plain inside leading bracket payloads
-:language(bash_extglob)
-:language(bash)
 ==================
 
 a=([@(x] [x@(y] [[:@(x{a,b}:]])
@@ -586,8 +586,6 @@ a[@(x] b
 
 ==================
 array words apply lexical brackets only at an unquoted start
-:language(bash_extglob)
-:language(bash)
 ==================
 
 a=([x][a b] \[a b] a[x y])
@@ -628,8 +626,6 @@ a=([x][a b] \[a b] a[x y])
 
 ==================
 Array subscript arithmetic candidates preserve precedence and source fallback
-:language(bash_extglob)
-:language(bash)
 ==================
 a[i=1,j?2:3]=value
 : "${a[++i**2]}" "${a[i+++1]}" "${a[[x]+1]}" "${a[)(x+)]}"
@@ -837,7 +833,6 @@ a[i=1,j?2:3]=value
 
 ==================
 array assignments preserve type neutral keys and element order
-:language(bash_extglob)
 :cst
 ==================
 declare -A a=(["日本語"]=one [x+y]+=two three)
@@ -894,7 +889,6 @@ declare -A a=(["日本語"]=one [x+y]+=two three)
 
 ==================
 array elements retain ordinary quoting and reserved spellings in nested contexts
-:language(bash_extglob)
 :cst
 ==================
 a=(for); : "$(a=(\( \)))"; coproc worker a=(for time "if")
@@ -985,7 +979,6 @@ a=(for); : "$(a=(\( \)))"; coproc worker a=(for time "if")
 
 ==================
 array words keep leading lexical brackets across whitespace and operators
-:language(bash_extglob)
 :cst
 ==================
 declare -A a=([a b] [a;b] [a|b] [a<b] [(] [)] [a
@@ -1069,7 +1062,6 @@ b])
 
 ==================
 array lexical brackets apply only at an unquoted element start
-:language(bash_extglob)
 :cst
 ==================
 a=([x][a b] "[a b]" \[a b] a[x y])
@@ -1119,7 +1111,6 @@ a=([x][a b] "[a b]" \[a b] a[x y])
 
 ==================
 array subscripts retain type-neutral source in both expansion contexts
-:language(bash_extglob)
 :cst
 ==================
 echo ${a[x+y]} $((a[x+y]+1))
@@ -1177,7 +1168,6 @@ echo ${a[x+y]} $((a[x+y]+1))
 
 ==================
 subscript parentheses distinguish unmatched source from arithmetic candidates
-:language(bash_extglob)
 :cst
 ==================
 a[(]=x; a[)]+=y; declare -A a=([)(]=z); echo "${a[(key)]}" $((a[(key)]+1))
@@ -1301,8 +1291,6 @@ a[(]=x; a[)]+=y; declare -A a=([)(]=z); echo "${a[(key)]}" $((a[(key)]+1))
 
 ==================
 nested substitutions and coprocess arguments retain unmatched subscript parentheses
-:language(bash_extglob)
-:language(bash)
 :cst
 ==================
 a[$(coproc worker b[ ) ]=x c=(1))]=y; echo $(a[(]=x)
@@ -1616,7 +1604,6 @@ incomplete arithmetic retains candidate tokens while blank subscripts have no ca
 
 ==================
 compound assignment boundaries reject "a=([)\n"
-:language(bash_extglob)
 :error
 ==================
 a=([)
@@ -1627,7 +1614,6 @@ a=([)
 
 ==================
 compound assignment boundaries reject "a=([x)\n"
-:language(bash_extglob)
 :error
 ==================
 a=([x)
@@ -1638,7 +1624,6 @@ a=([x)
 
 ==================
 compound assignment boundaries reject "declare -A a=([x)\n"
-:language(bash_extglob)
 :error
 ==================
 declare -A a=([x)
@@ -1649,7 +1634,6 @@ declare -A a=([x)
 
 ==================
 compound assignment boundaries reject "x=y >out b=(one)\n"
-:language(bash_extglob)
 :error
 ==================
 x=y >out b=(one)
@@ -1660,7 +1644,6 @@ x=y >out b=(one)
 
 ==================
 compound assignment boundaries reject "x=y>out b=(one)\n"
-:language(bash_extglob)
 :error
 ==================
 x=y>out b=(one)
@@ -1671,7 +1654,6 @@ x=y>out b=(one)
 
 ==================
 compound assignment boundaries reject "x=y >out c=z b=(one)\n"
-:language(bash_extglob)
 :error
 ==================
 x=y >out c=z b=(one)
@@ -1682,7 +1664,6 @@ x=y >out c=z b=(one)
 
 ==================
 compound assignment boundaries reject ">out x=y 2>err b=(one)\n"
-:language(bash_extglob)
 :error
 ==================
 >out x=y 2>err b=(one)
@@ -1693,7 +1674,6 @@ compound assignment boundaries reject ">out x=y 2>err b=(one)\n"
 
 ==================
 compound assignment boundaries reject "x=() >out declare b=(one)\n"
-:language(bash_extglob)
 :error
 ==================
 x=() >out declare b=(one)
@@ -1704,7 +1684,6 @@ x=() >out declare b=(one)
 
 ==================
 compound assignment boundaries reject "x=y >out declare a=x b+=(one)\n"
-:language(bash_extglob)
 :error
 ==================
 x=y >out declare a=x b+=(one)
@@ -1715,7 +1694,6 @@ x=y >out declare a=x b+=(one)
 
 ==================
 array missing close "a=(one two\n"
-:language(bash_extglob)
 :error
 ==================
 a=(one two
@@ -1726,7 +1704,6 @@ a=(one two
 
 ==================
 ordinary command array argument "echo a=(one two)\n"
-:language(bash_extglob)
 :error
 ==================
 echo a=(one two)

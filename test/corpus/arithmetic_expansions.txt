@@ -1,7 +1,5 @@
 ==================
 structured arithmetic retains precedence assignment and conditional
-:language(bash_extglob)
-:language(bash)
 ==================
 echo $((x = 1 + 2 * 3)) $((x ? y : z))
 
@@ -42,8 +40,6 @@ echo $((x = 1 + 2 * 3)) $((x ? y : z))
 
 ==================
 parentheses crossing parameter boundaries retain the parameter and arithmetic source
-:language(bash_extglob)
-:language(bash)
 ==================
 echo $(( ${x:-(1} + 2 )))
 
@@ -75,8 +71,6 @@ echo $(( ${x:-(1} + 2 )))
 
 ==================
 hexadecimal prefixes without digits are numbers
-:language(bash_extglob)
-:language(bash)
 ==================
 echo $((0x)) $((0X+1)) $[0x]
 
@@ -109,8 +103,6 @@ echo $((0x)) $((0X+1)) $[0x]
 
 ==================
 arithmetic source fragments stay together before expansion
-:language(bash_extglob)
-:language(bash)
 ==================
 echo $((0x$y)) $((12${suffix}))
 
@@ -143,8 +135,6 @@ echo $((0x$y)) $((12${suffix}))
 
 ==================
 arithmetic evaluation errors remain arithmetic source
-:language(bash_extglob)
-:language(bash)
 ==================
 echo $((0xg)) $((printf hi)) $(((x)=1)) $((1;2)) $((1/0))
 
@@ -193,8 +183,6 @@ echo $((0xg)) $((printf hi)) $(((x)=1)) $((1;2)) $((1/0))
 
 ==================
 hashes remain arithmetic source across expansion forms and newlines
-:language(bash_extglob)
-:language(bash)
 ==================
 echo $(( 1 # c )) $[ 1 # c ] $(( 1 # c
  + 2 )) $[ 1 # c
@@ -245,8 +233,6 @@ echo $(( 1 # c )) $[ 1 # c ] $(( 1 # c
 
 ==================
 comments in command substitutions inside arithmetic consume same-line closing delimiters
-:language(bash_extglob)
-:language(bash)
 :error
 ==================
 echo $(( 1 + $(printf 2 # c) ))
@@ -255,8 +241,6 @@ echo $(( 1 + $(printf 2 # c) ))
 
 ==================
 empty arithmetic and quoted arithmetic remain expansions
-:language(bash_extglob)
-:language(bash)
 ==================
 echo $(()) $(('1')) $(("2"))
 
@@ -289,8 +273,6 @@ echo $(()) $(('1')) $(("2"))
 
 ==================
 arithmetic operators
-:language(bash_extglob)
-:language(bash)
 ==================
 echo $((a=2**3**2,b++,--c,++d+e--)) $((-2**2))
 
@@ -351,8 +333,6 @@ echo $((a=2**3**2,b++,--c,++d+e--)) $((-2**2))
 
 ==================
 arithmetic bases
-:language(bash_extglob)
-:language(bash)
 ==================
 echo $((2#101+16#ff+36#Z+64#_+64#@+0xFF+077)) $((2#2)) $((65#1))
 
@@ -402,8 +382,6 @@ echo $((2#101+16#ff+36#Z+64#_+64#@+0xFF+077)) $((2#2)) $((65#1))
 
 ==================
 arithmetic array sources
-:language(bash_extglob)
-:language(bash)
 ==================
 echo $((arr[x+y]+=1)) $((++arr[$x])) $((arr[b[2]]++))
 
@@ -460,8 +438,6 @@ echo $((arr[x+y]+=1)) $((++arr[$x])) $((arr[b[2]]++))
 
 ==================
 nested braces in arithmetic substitution
-:language(bash_extglob)
-:language(bash)
 ==================
 echo $((1+${ { printf 2; }; }))
 
@@ -511,9 +487,10 @@ echo $((1+${ { printf 2; }; }))
 
 ==================
 extglob inside arithmetic substitution
-:language(bash_extglob)
 ==================
+[[ x == $(
 echo $((1+$(echo @(a|b))))
+) ]]
 
 ------------------
 
@@ -525,16 +502,18 @@ echo $((1+$(echo @(a|b))))
           (pipeline
             (pipe_sequence
               (command
-                (simple_command
-                  (word
-                    (literal))
-                  (word
-                    (arithmetic_expansion
-                      (arithmetic_binary_expression
-                        (arithmetic_number)
-                        (arithmetic_operator)
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_match_operator)
+                      (conditional_pattern
                         (command_substitution
                           (command_substitution_body
+                            (linebreak
+                              (newline_list))
                             (complete_commands
                               (complete_command
                                 (list
@@ -546,18 +525,35 @@ echo $((1+$(echo @(a|b))))
                                             (word
                                               (literal))
                                             (word
-                                              (extglob_pattern
-                                                (extglob_operator)
-                                                (extglob_alternative
-                                                  (literal))
-                                                (extglob_alternative
-                                                  (literal))))))))))))))))))))))))
+                                              (arithmetic_expansion
+                                                (arithmetic_binary_expression
+                                                  (arithmetic_number)
+                                                  (arithmetic_operator)
+                                                  (command_substitution
+                                                    (command_substitution_body
+                                                      (complete_commands
+                                                        (complete_command
+                                                          (list
+                                                            (and_or
+                                                              (pipeline
+                                                                (pipe_sequence
+                                                                  (command
+                                                                    (simple_command
+                                                                      (word
+                                                                        (literal))
+                                                                      (word
+                                                                        (extglob_pattern
+                                                                          (extglob_operator)
+                                                                          (extglob_alternative
+                                                                            (literal))
+                                                                          (extglob_alternative
+                                                                            (literal))))))))))))))))))))))))
+                              (newline_list))))))
+                    (conditional_close)))))))))
     (newline_list)))
 
 ==================
 nested arithmetic subscript substitution
-:language(bash_extglob)
-:language(bash)
 ==================
 echo $((a[${x}]+b[$(echo 1)]))
 
@@ -606,8 +602,6 @@ echo $((a[${x}]+b[$(echo 1)]))
 
 ==================
 arithmetic nested assignment
-:language(bash_extglob)
-:language(bash)
 ==================
 echo $((a ? b=1 : (c=2))) $((a=1,b=2,c))
 
@@ -658,8 +652,6 @@ echo $((a ? b=1 : (c=2))) $((a=1,b=2,c))
 
 ==================
 arithmetic delimiters precede crossing subscript spellings
-:language(bash_extglob)
-:language(bash)
 ==================
 echo $((a[(]+1))) $((a[)(]+1)); ((a[(]+1)); echo $((a[$((1+2))]+1))
 
@@ -765,8 +757,6 @@ echo $((a[(]+1))) $((a[)(]+1)); ((a[(]+1)); echo $((a[$((1+2))]+1))
 
 ==================
 arithmetic source retains ANSI-C and locale quotes around delimiters
-:language(bash_extglob)
-:language(bash)
 ==================
 echo $(( $'a\'b' + $"1" + $ ))
 for (($'a;b';$"c)d";$'e')); do :; done
@@ -834,8 +824,6 @@ for (($'a;b';$"c)d";$'e')); do :; done
 
 ==================
 bracket arithmetic shares expression precedence and permits an empty expression
-:language(bash_extglob)
-:language(bash)
 ==================
 : $[1+2*3] $[]
 
@@ -867,8 +855,6 @@ bracket arithmetic shares expression precedence and permits an empty expression
 
 ==================
 bracket arithmetic keeps unmatched parentheses and raw brackets as arithmetic source
-:language(bash_extglob)
-:language(bash)
 ==================
 : $[(1+2] $[1+2)] $[[1]]
 
@@ -909,8 +895,6 @@ bracket arithmetic keeps unmatched parentheses and raw brackets as arithmetic so
 
 ==================
 bracket and parenthesis arithmetic nest with array references
-:language(bash_extglob)
-:language(bash)
 ==================
 : $[a[1]+$((2*$[3]))]
 
@@ -946,8 +930,6 @@ bracket and parenthesis arithmetic nest with array references
 
 ==================
 bracket arithmetic subscripts keep unbalanced parentheses as source
-:language(bash_extglob)
-:language(bash)
 ==================
 
 : $[a[(]] $[a[1>(]+1] $[(b[)])]
@@ -1001,8 +983,6 @@ bracket arithmetic subscripts keep unbalanced parentheses as source
 
 ==================
 bracket arithmetic quotations protect closing brackets
-:language(bash_extglob)
-:language(bash)
 ==================
 : $["1]"+2] $[1\]+2] $[${x:-']'}]
 
@@ -1045,8 +1025,6 @@ bracket arithmetic quotations protect closing brackets
 
 ==================
 bracket arithmetic requires its closing bracket
-:language(bash_extglob)
-:language(bash)
 :error
 ==================
 : $[1+2
@@ -1057,8 +1035,6 @@ bracket arithmetic requires its closing bracket
 
 ==================
 bracket arithmetic cannot borrow a closing bracket from a quoted string
-:language(bash_extglob)
-:language(bash)
 :error
 ==================
 : $["1]"
@@ -1069,7 +1045,6 @@ bracket arithmetic cannot borrow a closing bracket from a quoted string
 
 ==================
 an unfinished numeric spelling is a single source fragment
-:language(bash_extglob)
 :cst
 ==================
 echo $((0x$y)) $((0xg))
@@ -1113,7 +1088,6 @@ echo $((0x$y)) $((0xg))
 
 ==================
 arithmetic source preserves ANSI-C and locale quotes without evaluating them
-:language(bash_extglob)
 :cst
 ==================
 echo $(( $'a\'日' + $"$x" ))
@@ -1159,7 +1133,6 @@ echo $(( $'a\'日' + $"$x" ))
 
 ==================
 a dollar separated from arithmetic quoting remains a source fragment
-:language(bash_extglob)
 :cst
 ==================
 echo $(( $
@@ -1198,8 +1171,6 @@ echo $(( $
 
 ==================
 an assignment in a conditional alternative stays arithmetic source
-:language(bash_extglob)
-:language(bash)
 ==================
 echo $((a ? b : c=2))
 

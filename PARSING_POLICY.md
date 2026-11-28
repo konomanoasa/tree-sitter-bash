@@ -1,8 +1,7 @@
 # Parsing Policy
 
 `bash` uses [Bash 5.3](https://www.gnu.org/software/bash/manual/bash.html)
-default settings. `bash_extglob` enables `extglob`.
-The selected grammar applies to the whole document.
+default settings throughout the document.
 
 These commands are parsed without changing how subsequent source is parsed.
 

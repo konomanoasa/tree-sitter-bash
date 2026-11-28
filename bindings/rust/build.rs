@@ -15,28 +15,10 @@ fn main() {
     println!("cargo::rerun-if-changed={}", Path::new(&headers).display());
   }
 
-  let grammars = [
-    ("src", "tree-sitter-bash"),
-    ("bash_extglob/src", "tree-sitter-bash-extglob"),
-  ];
-  for (directory, _) in grammars {
-    println!("cargo::rerun-if-changed={directory}");
-  }
-  for header in [
-    "common/arithmetic.h",
-    "common/input.h",
-    "common/scanner.h",
-    "common/source.h",
-  ] {
-    println!("cargo::rerun-if-changed={header}");
-  }
+  println!("cargo::rerun-if-changed=src");
 
-  for (directory, library) in grammars {
-    let directory = Path::new(directory);
-    build
-      .clone()
-      .include(directory)
-      .files([directory.join("parser.c"), directory.join("scanner.c")])
-      .compile(library);
-  }
+  build
+    .include("src")
+    .files(["src/parser.c", "src/scanner.c"])
+    .compile("tree-sitter-bash");
 }

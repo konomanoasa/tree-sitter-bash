@@ -1,7 +1,5 @@
 ==================
 command-name brackets stop before ordinary suffixes and arguments
-:language(bash_extglob)
-:language(bash)
 ==================
 a[x][ ] tail; a[] next; echo a[ ]; "a"[ ] tail
 
@@ -66,9 +64,10 @@ a[x][ ] tail; a[] next; echo a[ ]; "a"[ ] tail
 
 ==================
 command-name brackets nest through assignments redirects and extglobs
-:language(bash_extglob)
 ==================
+[[ x == $(
 a[$(>out x=y a[)] ) ] next; a[ ]@(x|y) arg
+) ]]
 
 ------------------
 
@@ -80,13 +79,18 @@ a[$(>out x=y a[)] ) ] next; a[ ]@(x|y) arg
           (pipeline
             (pipe_sequence
               (command
-                (simple_command
-                  (word
-                    (literal)
-                    (pattern_bracket_source
-                      (pattern_bracket_members_source
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_match_operator)
+                      (conditional_pattern
                         (command_substitution
                           (command_substitution_body
+                            (linebreak
+                              (newline_list))
                             (complete_commands
                               (complete_command
                                 (list
@@ -95,47 +99,61 @@ a[$(>out x=y a[)] ) ] next; a[ ]@(x|y) arg
                                       (pipe_sequence
                                         (command
                                           (simple_command
-                                            (io_redirect
-                                              (io_file
-                                                (word
-                                                  (literal))))
-                                            (assignment_word
-                                              (variable_name)
-                                              (assignment_value
-                                                (literal)))
                                             (word
                                               (literal)
                                               (pattern_bracket_source
                                                 (pattern_bracket_members_source
-                                                  (pattern_bracket_character_source))))))))))))))
-                        (pattern_bracket_character_source))))
-                  (word
-                    (literal)))))))
-        (separator_op)
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (word
-                    (literal)
-                    (pattern_bracket_source
-                      (pattern_bracket_members_source
-                        (pattern_bracket_character_source)))
-                    (extglob_pattern
-                      (extglob_operator)
-                      (extglob_alternative
-                        (literal))
-                      (extglob_alternative
-                        (literal))))
-                  (word
-                    (literal)))))))))
+                                                  (command_substitution
+                                                    (command_substitution_body
+                                                      (complete_commands
+                                                        (complete_command
+                                                          (list
+                                                            (and_or
+                                                              (pipeline
+                                                                (pipe_sequence
+                                                                  (command
+                                                                    (simple_command
+                                                                      (io_redirect
+                                                                        (io_file
+                                                                          (word
+                                                                            (literal))))
+                                                                      (assignment_word
+                                                                        (variable_name)
+                                                                        (assignment_value
+                                                                          (literal)))
+                                                                      (word
+                                                                        (literal)
+                                                                        (pattern_bracket_source
+                                                                          (pattern_bracket_members_source
+                                                                            (pattern_bracket_character_source))))))))))))))
+                                                  (pattern_bracket_character_source))))
+                                            (word
+                                              (literal)))))))
+                                  (separator_op)
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (simple_command
+                                            (word
+                                              (literal)
+                                              (pattern_bracket_source
+                                                (pattern_bracket_members_source
+                                                  (pattern_bracket_character_source)))
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (literal))
+                                                (extglob_alternative
+                                                  (literal))))
+                                            (word
+                                              (literal)))))))))
+                              (newline_list))))))
+                    (conditional_close)))))))))
     (newline_list)))
 
 ==================
 reserved word spellings glued to subscripts or plus signs are command words
-:language(bash_extglob)
-:language(bash)
 ==================
 time[[ a ]] fi+ if[x]=1
 in[b] then+=2
@@ -187,8 +205,6 @@ in[b] then+=2
 
 ==================
 quoted and expanded command names
-:language(bash_extglob)
-:language(bash)
 ==================
 "printf" value; ${runner} arg
 
@@ -223,8 +239,6 @@ quoted and expanded command names
 
 ==================
 reserved words remain words outside keyword positions
-:language(bash_extglob)
-:language(bash)
 ==================
 echo if then do done fi
 
@@ -255,8 +269,6 @@ echo if then do done fi
 
 ==================
 trailing backslash at end of input is a literal
-:language(bash_extglob)
-:language(bash)
 ==================
 echo a\
 ------------------
@@ -277,7 +289,6 @@ echo a\
 
 ==================
 conditional closing words remain words outside command position
-:language(bash_extglob)
 :cst
 ==================
 x=1 ]]; echo ]] >]]
@@ -321,7 +332,6 @@ x=1 ]]; echo ]] >]]
 
 ==================
 command-name subscript boundaries stop at the first lexical bracket pair
-:language(bash_extglob)
 :cst
 ==================
 a[x][ ] tail; a[] next; echo a[ ]; "a"[ ] tail; a\[ ] tail; 1a[ ] tail; a-b[ ] tail
@@ -435,8 +445,6 @@ a[x][ ] tail; a[] next; echo a[ ]; "a"[ ] tail; a\[ ] tail; 1a[ ] tail; a-b[ ] t
 
 ==================
 command-name subscripts retain whitespace and operators in one word
-:language(bash_extglob)
-:language(bash)
 :cst
 ==================
 a[ ] one; a[(x)] two; a[;|
@@ -521,7 +529,6 @@ a[ ] one; a[(x)] two; a[;|
 
 ==================
 nested command-name subscript bounds survive assignments and redirections
-:language(bash_extglob)
 :cst
 ==================
 a[$(>out x=y a[)] ) ] next
@@ -581,8 +588,6 @@ a[$(>out x=y a[)] ) ] next
 
 ==================
 eval and let compound-shaped arguments remain ordinary words
-:language(bash_extglob)
-:language(bash)
 ==================
 eval a=(one two) tail
 let n+=(1 + 2)
@@ -641,8 +646,6 @@ eval a[1]=(x y)
 
 ==================
 eval compound-shaped argument after a split subscript "eval x[1 2]=(1 2)\n"
-:language(bash_extglob)
-:language(bash)
 :error
 ==================
 eval x[1 2]=(1 2)
@@ -653,8 +656,6 @@ eval x[1 2]=(1 2)
 
 ==================
 eval compound-shaped argument retains quotes expansions comments and suffixes
-:language(bash_extglob)
-:language(bash)
 ==================
 eval a=("x $v" $(printf z) # c
  q)tail next
@@ -701,8 +702,6 @@ eval a=("x $v" $(printf z) # c
 
 ==================
 eval argument whitespace belongs to the single word
-:language(bash_extglob)
-:language(bash)
 :cst
 ==================
 eval a=(x y)
@@ -728,8 +727,6 @@ eval a=(x y)
 
 ==================
 quoting eval disables compound-shaped argument boundaries
-:language(bash_extglob)
-:language(bash)
 :error
 ==================
 "eval" a=(one two)
@@ -738,8 +735,6 @@ quoting eval disables compound-shaped argument boundaries
 
 ==================
 a redirect after let ends compound-shaped argument boundaries
-:language(bash_extglob)
-:language(bash)
 :error
 ==================
 let >out n=(1 + 2)
@@ -748,9 +743,10 @@ let >out n=(1 + 2)
 
 ==================
 eval arguments preserve whitespace and hashes inside extglobs
-:language(bash_extglob)
 ==================
+[[ x == $(
 eval a=(@( a#b | #c)) tail
+) ]]
 
 ------------------
 
@@ -762,26 +758,45 @@ eval a=(@( a#b | #c)) tail
           pipeline: (pipeline
             (pipe_sequence
               command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (literal)
-                    (extglob_pattern
-                      operator: (extglob_operator)
-                      alternative: (extglob_alternative
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
                         (literal))
-                      alternative: (extglob_alternative
-                        (literal)))
-                    (literal))
-                  argument: (word
-                    (literal)))))))))
+                      operator: (conditional_match_operator)
+                      right: (conditional_pattern
+                        (command_substitution
+                          body: (command_substitution_body
+                            (linebreak
+                              (newline_list))
+                            (complete_commands
+                              command: (complete_command
+                                body: (list
+                                  and_or: (and_or
+                                    pipeline: (pipeline
+                                      (pipe_sequence
+                                        command: (command
+                                          body: (simple_command
+                                            name: (word
+                                              (literal))
+                                            argument: (word
+                                              (literal)
+                                              (extglob_pattern
+                                                operator: (extglob_operator)
+                                                alternative: (extglob_alternative
+                                                  (literal))
+                                                alternative: (extglob_alternative
+                                                  (literal)))
+                                              (literal))
+                                            argument: (word
+                                              (literal)))))))))
+                              separator: (newline_list))))))
+                    (conditional_close)))))))))
     separator: (newline_list)))
 
 ==================
 eval arguments preserve brace alternatives across comments
-:language(bash_extglob)
-:language(bash)
 ==================
 eval a=({a, # {,(;
  b})

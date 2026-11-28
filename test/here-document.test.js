@@ -144,25 +144,31 @@ const delimiterCases = [
     name: "delimiter-combined-conditions",
     word: `@("\${x:-$'ab'}"|c)`,
     end: `@("\${x:-ab}"|c)`,
-    extglob: true,
+    requiresPatternContext: true,
+  },
+  {
+    name: "delimiter-extglob-crossing-parameter",
+    word: `@(\${x-)}`,
+    end: `@(\${x-)}`,
+    requiresPatternContext: true,
   },
   {
     name: "delimiter-extglob-command-spaces",
     word: "@($(printf  A)|q)",
     end: "@($(printf  A)|q)",
-    extglob: true,
+    requiresPatternContext: true,
   },
   {
     name: "delimiter-extglob-command-redirection",
     word: "@($(printf >f A)|q)",
     end: "@($(printf >f A)|q)",
-    extglob: true,
+    requiresPatternContext: true,
   },
   {
     name: "delimiter-extglob-quoted-suffix",
     word: '@($(printf  A)|q)""',
     end: "@($(printf  A)|q)",
-    extglob: true,
+    requiresPatternContext: true,
   },
   {
     name: "delimiter-extglob-enclosed-in-double-quotes",
@@ -173,13 +179,13 @@ const delimiterCases = [
     name: "delimiter-extglob-enclosing-double-quotes",
     word: '@("$(printf  A)"|q)',
     end: '@("$(printf A)"|q)',
-    extglob: true,
+    requiresPatternContext: true,
   },
   {
     name: "delimiter-extglob-enclosing-parameter",
     word: `@(\${x:-$(printf  A)}|q)`,
     end: `@(\${x:-$(printf  A)}|q)`,
-    extglob: true,
+    requiresPatternContext: true,
   },
   {
     name: "delimiter-extglob-enclosed-in-parameter",
@@ -190,19 +196,19 @@ const delimiterCases = [
     name: "delimiter-extglob-nested-command-quotes",
     word: '@($(printf  "$(printf  A)")|q)',
     end: '@($(printf  "$(printf A)")|q)',
-    extglob: true,
+    requiresPatternContext: true,
   },
   {
     name: "delimiter-extglob-nested-pattern-and-following-command",
     word: "@(@($(printf  A)|q)|r)$(printf  B)",
     end: "@(@($(printf  A)|q)|r)$(printf B)",
-    extglob: true,
+    requiresPatternContext: true,
   },
   {
     name: "delimiter-extglob-enclosed-in-command",
     word: "$(printf @($(printf  A)|q))",
     end: "$(printf @($(printf  A)|q))",
-    extglob: true,
+    requiresPatternContext: true,
   },
   {
     name: "delimiter-arithmetic-command-start",
@@ -244,6 +250,200 @@ for (const grammar of grammars) {
     });
     after(() => {
       parser?.close();
+    });
+    for (const [name, source, bodies] of [
+      [
+        "parameter closing parenthesis",
+        `: "$((cat) <<'E'\n\${x-)}\n)"\n`,
+        ["${x-"],
+      ],
+      [
+        "parameter opening parenthesis",
+        `: "$((cat) <<'E'\n\${x-(}\n)\n)"\n`,
+        [`\${x-(}\n)\n`],
+      ],
+      ["multibyte body", ': "$((cat) <<E\n日本語\n)"\n', ["日本語\n"]],
+      ["partial body line", ': "$((cat) <<E\nx)"\n', ["x"]],
+      ["plain body", ': "$((cat) <<E\nx\n)"\n', ["x\n"]],
+      ["operator body", ': "$((cat) <<E\n;\n)"\n', [";\n"]],
+      ["comment parentheses", ': "$((cat) <<E\n# )\n)"\n', ["# )\n"]],
+      [
+        "hash before an unmatched parenthesis",
+        ': "$((cat) <<E\n# (\n)"\n',
+        ["# (\n"],
+      ],
+      [
+        "hash before an unmatched quote",
+        ': "$((cat) <<E\n# "\n)"\n',
+        ['# "\n'],
+      ],
+      ["quoted body", ": \"$((cat) <<'E'\n$x\n)\"\n", ["$x\n"]],
+      [
+        "nested substitution",
+        ': "$(printf "%s" "$((cat) <<E\nx\n)")"\n',
+        ["x\n"],
+      ],
+      ["parameter value", `: "\${v:-$((cat) <<E\nx\n)}"\n`, ["x\n"]],
+      ["terminated body", ': "$((cat) <<E\nx\nE\n)"\n', ["x\n"]],
+      ["pending at close", ': "$((cat) <<E)"\n', []],
+      ["ordinary inherited body", ': "$(cat <<E)"\nx\nE\n', ["x\n"]],
+      ["multiple bodies", ': "$((cat) <<A <<B\nx\nA\ny\n)"\n', ["x\n", "y\n"]],
+    ]) {
+      test(`here-document ranges and following commands survive editing for ${name}`, () => {
+        const seed = `echo BEFORE\n${source}echo AFTER\n`;
+        const parsed = parser.parse(seed, { arguments: ["-c"] });
+        assert.equal(parsed.status, 0, parsed.output);
+        const nodes = sourceNodes(parsed.tree, seed);
+        assert.deepEqual(
+          nodes
+            .filter(
+              ({ type }) =>
+                type === "here_document_body" ||
+                type === "quoted_here_document_body",
+            )
+            .map(({ text }) => text),
+          bodies,
+        );
+        assertCommandsOutsideErrors(nodes, ["BEFORE", "AFTER"], parsed.output);
+        assertEditRoundTrip(parser, {
+          seed,
+          remove: "AFTER",
+          insert: "FINAL",
+          valid: true,
+        });
+        if (seed.includes("\nx\n"))
+          assertEditRoundTrip(parser, {
+            seed,
+            remove: "\nx\n",
+            insert: "\ny\n",
+            valid: true,
+          });
+      });
+    }
+    test("a substitution inside an outer document bounds only its own body", () => {
+      for (const ending of ["", "E\n"]) {
+        const candidate = `$((cat) <<E\nx\n${ending})`;
+        const seed = `cat <<OUT\n${candidate} tail\nOUT\necho AFTER\n`;
+        const parsed = parser.parse(seed, { arguments: ["-c"] });
+        assert.equal(parsed.status, 0, parsed.output);
+        const nodes = sourceNodes(parsed.tree, seed);
+        assert.deepEqual(
+          nodes
+            .filter((n) => n.type === "here_document_body")
+            .map((n) => n.text),
+          [`${candidate} tail\n`, "x\n"],
+        );
+        assert.deepEqual(
+          nodes
+            .filter((n) => n.type === "here_document_end_text")
+            .map((n) => n.text),
+          ending ? ["E", "OUT"] : ["OUT"],
+        );
+        assertEditRoundTrip(parser, {
+          seed,
+          remove: "x\n",
+          insert: "日本語\n",
+          valid: true,
+        });
+      }
+    });
+    test("an outer delimiter match uses the entire physical line", () => {
+      const seed = "cat <<OUT\n$((cat) <<E\nOUT) tail\nOUT\necho AFTER\n";
+      const parsed = parser.parse(seed, { arguments: ["-c"] });
+      assert.equal(parsed.status, 0, parsed.output);
+      const nodes = sourceNodes(parsed.tree, seed);
+      assert.deepEqual(
+        nodes.filter((n) => n.type === "here_document_body").map((n) => n.text),
+        ["$((cat) <<E\nOUT) tail\n", "OUT"],
+      );
+      assert.deepEqual(
+        nodes
+          .filter((n) => n.type === "here_document_end_text")
+          .map((n) => n.text),
+        ["OUT"],
+      );
+      assertEditRoundTrip(parser, {
+        seed,
+        remove: "OUT) tail",
+        insert: "E) tail",
+        valid: true,
+      });
+    });
+    test("a delimiter retains the source and fields on either side of a bounded parameter", () => {
+      for (const [contents, substitution, bodies, parameters] of [
+        ["$[1)]", "$[1)", ["$[1", ")\nBODY\n"], []],
+        [`\${x-)}`, `\${x-)`, [`\${x-`, ")\nBODY\n"], []],
+        [`\${x-`, `\${x-\n)`, [`\${x-\n`, "BODY\n"], []],
+        [
+          `\${x-\${y:-v}`,
+          `\${x-\${y:-v}\n)`,
+          [`\${x-\${y:-v}\n`, "BODY\n"],
+          ["y"],
+        ],
+        [
+          `\${p:-v}\${x-)}`,
+          `\${p:-v}\${x-)`,
+          [`\${p:-v}\${x-`, ")\nBODY\n"],
+          ["p"],
+        ],
+        [`x\nE\n\${x-)}`, `x\nE\n\${x-)`, ["x\n", ")\nBODY\n"], []],
+        [
+          `\${x-\nE\n\${y:-v}`,
+          `\${x-\nE\n\${y:-v}\n)`,
+          [`\${x-\n`, "BODY\n"],
+          ["y"],
+        ],
+        [
+          `\${x-$(printf  hi))}`,
+          `\${x-$(printf  hi))`,
+          [`\${x-$(printf  hi)`, ")\nBODY\n"],
+          [],
+        ],
+      ]) {
+        const head = "$((cat) <<E\n";
+        const seed = `cat <<${head}${contents}\n)\nBODY\n`;
+        const parsed = parser.parse(seed, { arguments: ["-c"] });
+        assert.equal(parsed.status, 0, parsed.output);
+        const nodes = sourceNodes(parsed.tree, seed);
+        assert.equal(
+          nodes.find((n) => n.type === "command_substitution")?.text,
+          head + substitution,
+        );
+        assert.deepEqual(
+          nodes
+            .filter((n) => n.type === "here_document_body")
+            .map((n) => n.text),
+          bodies,
+        );
+        assert.deepEqual(
+          nodes.filter((n) => n.field === "parameter").map((n) => n.text),
+          parameters,
+        );
+        if (contents.includes("$(printf"))
+          assert.ok(
+            nodes.some(
+              (n) =>
+                n.type === "command_substitution" && n.text === "$(printf  hi)",
+            ),
+          );
+      }
+      const seed = `cat <<$((cat) <<E\n\${x-v}\n)\nBODY\n`;
+      for (const insert of [`\${x-)}`, `\${x-`, `\${x-\${y:-v}`])
+        assertEditRoundTrip(parser, {
+          seed,
+          remove: `\${x-v}`,
+          insert,
+          valid: true,
+        });
+    });
+    test("an ambiguous substitution restores its bounded input after delimiter and closer edits", () => {
+      const seed = 'echo BEFORE\n: "$((cat) <<E\nx\nE\n)"\necho AFTER\n';
+      for (const [remove, insert, valid] of [
+        ["\nE\n", "\n", true],
+        ['\n)"', '\n"', false],
+        ["$((", "$( (", true],
+      ])
+        assertEditRoundTrip(parser, { seed, remove, insert, valid });
     });
     for (const { name, body, ends = [], following = true } of [
       {
@@ -787,7 +987,6 @@ for (const grammar of grammars) {
         }
       }
     });
-    const extglob = grammar.name === "bash_extglob";
     const nodes = (source) => parseNodes(parser, source);
     test("stripped tabs on a final line without a newline end an empty delimiter", () => {
       const seed = "cat <<-''\n\tx\n\t\t";
@@ -848,374 +1047,367 @@ for (const grammar of grammars) {
       }
     });
 
-    if (grammar.name === "bash_extglob") {
-      test("a joined here document delimiter retains its original spelling", () => {
-        const actual = nodes("cat <<EOF\nbody\nE\\\nOF\n");
-        assert.equal(
-          actual.find(({ type }) => type === "here_document_end_text")?.text,
-          "E\\\nOF",
-        );
-        assert.equal(
-          actual.find(({ type }) => type === "here_document_body")?.text,
-          "body\n",
-        );
-      });
+    test("a joined here document delimiter retains its original spelling", () => {
+      const actual = nodes("cat <<EOF\nbody\nE\\\nOF\n");
+      assert.equal(
+        actual.find(({ type }) => type === "here_document_end_text")?.text,
+        "E\\\nOF",
+      );
+      assert.equal(
+        actual.find(({ type }) => type === "here_document_body")?.text,
+        "body\n",
+      );
+    });
 
-      test("nested here document ends retain continued and Unicode source ranges", () => {
-        const source = "cat <<OUT\n$(cat <<IN\n日$x\nI\\\nN\n)\nOUT\n";
+    test("nested here document ends retain continued and Unicode source ranges", () => {
+      const source = "cat <<OUT\n$(cat <<IN\n日$x\nI\\\nN\n)\nOUT\n";
+      const actual = nodes(source);
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "here_document_end_text")
+          .map(({ text }) => text),
+        ["I\\\nN", "OUT"],
+      );
+      const start = Buffer.from(source).indexOf("日$x\n");
+      assert.ok(
+        actual.some(
+          ({ type, field, text, start: begin, end }) =>
+            type === "here_document_body" &&
+            field === "body" &&
+            text === "日$x\n" &&
+            begin === start &&
+            end === start + 6,
+        ),
+      );
+      const slash = Buffer.from(source).indexOf("\\");
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "line_continuation")
+          .map(({ start, end, text }) => [start, end, text]),
+        [[slash, slash + 1, "\\"]],
+      );
+    });
+
+    test("delimiter quoting changes only body expansion recognition", () => {
+      const unquoted = nodes("cat <<EOF\n$x\nEOF\n");
+      const quoted = nodes("cat <<'EOF'\n$x\nEOF\n");
+      assert.equal(
+        unquoted.find(({ type }) => type === "parameter_expansion")?.text,
+        "$x",
+      );
+      assert.equal(
+        quoted.filter(({ type }) => type === "parameter_expansion").length,
+        0,
+      );
+      assert.equal(
+        quoted.find(({ type }) => type === "quoted_here_document_text")?.text,
+        "$x",
+      );
+    });
+
+    test("here strings inside substitutions preserve surrounding arithmetic and braces", () => {
+      const source = ": $(( $(cat <<<1) + 2 )) {a,$(cat <<\\\n<x)}\n";
+      const actual = nodes(source);
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "arithmetic_binary_expression")
+          .map(({ text }) => text),
+        ["$(cat <<<1) + 2"],
+      );
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "brace_expansion")
+          .map(({ text }) => text),
+        ["{a,$(cat <<\\\n<x)}"],
+      );
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "here_string_operator")
+          .map(({ text }) => text),
+        ["<<<", "<<\\\n<"],
+      );
+      assert.ok(!actual.some(({ type }) => type === "here_document"));
+    });
+
+    test("here document delimiter: continued reply prefix preserves the source word", () => {
+      const word = `\${|\\\n \tprintf x; }`;
+      const delimiter = `\${|printf x; }`;
+      const source = `cat << ${word}\n$body\n${delimiter}\nprintf after\n`;
+      const actual = nodes(source);
+      assert.equal(actual.find(({ type }) => type === "here_end")?.text, word);
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "here_document_body")
+          .map(({ field, text }) => [field, text]),
+        [["body", "$body\n"]],
+      );
+      assert.equal(
+        actual.find(({ type }) => type === "here_document_end_text")?.text,
+        delimiter,
+      );
+      assert.ok(
+        actual.some(
+          ({ type, text }) =>
+            type === "parameter_expansion" && text === "$body",
+        ),
+      );
+      assert.ok(
+        actual.some(({ field, text }) => field === "name" && text === "printf"),
+      );
+    });
+
+    for (const source of [
+      '[[ x == $(cat << @("a b"|c)) ]]\n$body\n@(a b|c)\n',
+      'cat << ""$(printf "a b")\n$body\n$(printf "a b")\n',
+      `cat << '\${| :; }'\n$body\n\${|:; }\n`,
+    ]) {
+      test(`an altered delimiter spelling remains unterminated: ${JSON.stringify(source)}`, () => {
         const actual = nodes(source);
-        assert.deepEqual(
-          actual
-            .filter(({ type }) => type === "here_document_end_text")
-            .map(({ text }) => text),
-          ["I\\\nN", "OUT"],
-        );
-        const start = Buffer.from(source).indexOf("日$x\n");
-        assert.ok(
-          actual.some(
-            ({ type, field, text, start: begin, end }) =>
-              type === "here_document_body" &&
-              field === "body" &&
-              text === "日$x\n" &&
-              begin === start &&
-              end === start + 6,
-          ),
-        );
-        const slash = Buffer.from(source).indexOf("\\");
-        assert.deepEqual(
-          actual
-            .filter(({ type }) => type === "line_continuation")
-            .map(({ start, end, text }) => [start, end, text]),
-          [[slash, slash + 1, "\\"]],
-        );
+        assert.ok(!actual.some(({ type }) => type === "here_document_end"));
       });
+    }
 
-      test("delimiter quoting changes only body expansion recognition", () => {
-        const unquoted = nodes("cat <<EOF\n$x\nEOF\n");
-        const quoted = nodes("cat <<'EOF'\n$x\nEOF\n");
-        assert.equal(
-          unquoted.find(({ type }) => type === "parameter_expansion")?.text,
-          "$x",
-        );
-        assert.equal(
-          quoted.filter(({ type }) => type === "parameter_expansion").length,
-          0,
-        );
-        assert.equal(
-          quoted.find(({ type }) => type === "quoted_here_document_text")?.text,
-          "$x",
-        );
-      });
-
-      test("here strings inside substitutions preserve surrounding arithmetic and braces", () => {
-        const source = ": $(( $(cat <<<1) + 2 )) {a,$(cat <<\\\n<x)}\n";
-        const actual = nodes(source);
-        assert.deepEqual(
-          actual
-            .filter(({ type }) => type === "arithmetic_binary_expression")
-            .map(({ text }) => text),
-          ["$(cat <<<1) + 2"],
-        );
-        assert.deepEqual(
-          actual
-            .filter(({ type }) => type === "brace_expansion")
-            .map(({ text }) => text),
-          ["{a,$(cat <<\\\n<x)}"],
-        );
-        assert.deepEqual(
-          actual
-            .filter(({ type }) => type === "here_string_operator")
-            .map(({ text }) => text),
-          ["<<<", "<<\\\n<"],
-        );
-        assert.ok(!actual.some(({ type }) => type === "here_document"));
-      });
-
-      test("here document delimiter: continued reply prefix preserves the source word", () => {
-        const word = `\${|\\\n \tprintf x; }`;
-        const delimiter = `\${|printf x; }`;
-        const source = `cat << ${word}\n$body\n${delimiter}\nprintf after\n`;
-        const actual = nodes(source);
-        assert.equal(
-          actual.find(({ type }) => type === "here_end")?.text,
-          word,
-        );
-        assert.deepEqual(
-          actual
-            .filter(({ type }) => type === "here_document_body")
-            .map(({ field, text }) => [field, text]),
-          [["body", "$body\n"]],
-        );
-        assert.equal(
-          actual.find(({ type }) => type === "here_document_end_text")?.text,
-          delimiter,
-        );
-        assert.ok(
-          actual.some(
-            ({ type, text }) =>
-              type === "parameter_expansion" && text === "$body",
-          ),
-        );
-        assert.ok(
-          actual.some(
-            ({ field, text }) => field === "name" && text === "printf",
-          ),
-        );
-      });
-
-      for (const source of [
-        'cat << @("a b"|c)\n$body\n@(a b|c)\n',
-        'cat << ""$(printf "a b")\n$body\n$(printf "a b")\n',
-        `cat << '\${| :; }'\n$body\n\${|:; }\n`,
-      ]) {
-        test(`an altered delimiter spelling remains unterminated: ${JSON.stringify(source)}`, () => {
-          const actual = nodes(source);
-          assert.ok(!actual.some(({ type }) => type === "here_document_end"));
-        });
-      }
-
-      for (const entry of [
-        {
-          name: "quoting a here delimiter disables a backquote inside a parameter word",
-          seed: `cat <<E\n\${x:-"\`echo \\"1\\"\`"}\nE\n`,
-          remove: "<<E",
-          insert: "<<'E'",
-          valid: true,
-        },
-        {
-          name: "unquoting a here delimiter restores inherited backquote quoting",
-          seed: `cat <<'E'\n\${x:-"\`echo \\"1\\"\`"}\nE\n`,
-          remove: "<<'E'",
-          insert: "<<E",
-          valid: true,
-        },
-        {
-          name: "a locale assignment changes without changing a Unicode here delimiter",
-          seed: "LC_ALL=C\n: <<$'\\u00e9'\nbody\n\\u00E9\n",
-          remove: "LC_ALL=C",
-          insert: "LC_ALL=C.UTF-8",
-          valid: true,
-        },
-        {
-          name: "a here document at a conditional newline gains closing delimiters",
-          seed: `: {a,\${ cat <<E && [[\ntext\nE\nx == x ]]; }}\n`,
-          remove: "text",
-          insert: "]] }",
-          valid: true,
-        },
-        {
-          name: "an arithmetic substitution changes a here document to a here string",
-          seed: ": $(( $(cat <<E\n1\nE\n) + 2 ))\n",
-          remove: "<<E\n1\nE\n",
-          insert: "<<<1\n",
-          valid: true,
-        },
-        {
-          name: "bracket arithmetic retains a here document containing its closing bracket",
-          seed: ": $[ $(cat <<E\n]\nE\n) + 2 ]\n",
-          remove: "<<E\n]\nE\n",
-          insert: "<<<']'\n",
-          valid: true,
-        },
-        {
-          name: "quoting a here delimiter disables bracket arithmetic in its body",
-          seed: "cat <<E\n$[1+2]\nE\n",
-          remove: "<<E",
-          insert: "<<'E'",
-          valid: true,
-        },
-        {
-          name: "a bracket arithmetic delimiter changes spelling without evaluating its value",
-          seed: "cat <<$[1+2]\nbody\n$[1+2]\n",
-          remove: "<<$[1+2]",
-          insert: "<<$[1 + 2]",
-          valid: true,
-        },
-        {
-          name: "a brace delimiter gains a newline and becomes unterminated",
-          seed: `cat << \${ :; }\n$x\n\${ :; }\n`,
-          remove: `<< \${ `,
-          insert: `<< \${\n\t `,
-          valid: true,
-        },
-        {
-          name: "a reply delimiter normalizes layout without changing its terminator",
-          seed: `cat << \${| \t:; }\n$x\n\${|:; }\n`,
-          remove: `<< \${| \t`,
-          insert: `<< \${|`,
-          valid: true,
-        },
-        {
-          name: "a brace delimiter changes kind before its terminator",
-          seed: `cat << \${ :; }\n$x\n\${ :; }\n`,
-          remove: `<< \${ `,
-          insert: `<< \${| `,
-          valid: true,
-        },
-        {
-          name: "an inner reply delimiter gains a newline while an outer document is pending",
-          seed: `: <<OUT "$(cat << \${|:; }\n日$x\n\${|:; }\n)"\n$y\nOUT\n`,
-          remove: `<< \${|`,
-          insert: `<< \${|\n\t`,
-          valid: true,
-        },
-        {
-          name: "a process substitution delimiter becomes quoted",
-          seed: "cat << <(:)\n$x\n<(:)\n",
-          remove: "<< <(:)",
-          insert: '<< ""<(:)',
-          valid: true,
-        },
-        {
-          name: "a process substitution delimiter changes direction before its terminator",
-          seed: "cat << <(:)\n$x\n<(:)\n",
-          remove: "<< <",
-          insert: "<< >",
-          valid: true,
-        },
-        {
-          name: "an outer delimiter quote changes removal inside extglob",
-          seed: 'cat << @("a b"|c)\n$x\n@("a b"|c)\n',
-          remove: "<< ",
-          insert: '<< ""',
-          valid: true,
-        },
-        {
-          name: "an ANSI-C delimiter escape changes without changing its value",
-          seed: "cat << @($'a\\tb'|c)\n$x\n@('a\tb'|c)\n",
-          remove: "\\t",
-          insert: "\\x09",
-          valid: true,
-        },
-        {
-          name: "a locale quote prefix changes without changing delimiter spelling",
-          seed: 'cat << $(printf $"a b")\n$x\n$(printf "a b")\n',
-          remove: '$"',
-          insert: '"',
-          valid: true,
-        },
-        {
-          name: "a process substitution delimiter gains a continued terminator",
-          seed: "cat << <(printf 日本)\n$x\n<(printf 日本)\n",
-          remove: "$x\n<(printf 日本)",
-          insert: "$x\n<(printf 日\\\n本)",
-          valid: true,
-        },
-        {
-          name: "an inner process substitution delimiter changes quoting with an outer document pending",
-          seed: ': <<OUT "$(cat << <(:)\n$x\n<(:)\n)"\n$y\nOUT\n',
-          remove: "<< <(:)",
-          insert: '<< ""<(:)',
-          valid: true,
-        },
-        {
-          name: "locale quoted delimiter prefix is removed and restored",
-          seed: 'cat <<[$"x"]\n$x\n[x]\n',
-          remove: '$"',
-          insert: '"',
-          valid: true,
-        },
-        {
-          name: "here string becomes here document",
-          seed: "cat <<<EOF\nEOF\n",
-          remove: "<<<",
-          insert: "<<",
-          valid: true,
-        },
-        {
-          name: "extglob here document delimiter becomes quoted",
-          seed: "cat <<@(a|b)\n$x\n@(a|b)\n",
-          remove: "<<@(a|b)",
-          insert: "<<'@(a|b)'",
-          valid: true,
-        },
-        {
-          name: "here document current shell substitution changes kind",
-          seed: `cat <<EOF\n\${ printf hi; }\nEOF\n`,
-          remove: `\${ `,
-          insert: `\${| `,
-          valid: true,
-        },
-        {
-          name: "quoted delimiter changes expansion ownership",
-          seed: "cat <<EOF\n$x\nEOF\n",
-          remove: "<<EOF",
-          insert: "<<'EOF'",
-          valid: true,
-        },
-        {
-          name: "here document becomes input redirection",
-          seed: "cat <<EOF\nbody\nEOF\n",
-          remove: "<<",
-          insert: "<",
-          valid: true,
-        },
-        {
-          name: "here document end is lost then repaired",
-          seed: "cat <<EOF\nbody\nEOF\n",
-          remove: "body\nEOF",
-          insert: "body\nOTHER",
-          valid: true,
-        },
-        {
-          name: "joining a delimiter line",
-          seed: "cat <<EOF\nbody\nEOF\n",
-          remove: "body\nEOF",
-          insert: "body\nE\\\nOF",
-          valid: true,
-        },
-        {
-          name: "literal body becomes a substitution",
-          seed: "cat <<EOF\nbody\nEOF\n",
-          remove: "body",
-          insert: "$(echo $x)",
-          valid: true,
-        },
-        {
-          name: "nested here document delimiter changes",
-          seed: "cat <<EOF\n$(cat <<INNER\nx\nINNER\n)\nEOF\n",
-          remove: "INNER",
-          insert: "'INNER'",
-          valid: true,
-        },
-        {
-          name: "an inner quoted delimiter changes while an outer document is pending",
-          seed: ': <<OUT "$(cat <<IN\n$x\nIN\n)"\n$y\nOUT\n',
-          remove: "<<IN",
-          insert: "<<'IN'",
-          valid: true,
-        },
-        {
-          name: "a suspended outer here document loses its terminator",
-          seed: "cat <<OUT\n$(cat <<IN\n$x\nIN\n)\nOUT\n",
-          remove: ")\nOUT",
-          insert: ")\n",
-          valid: true,
-        },
-        {
-          name: "a backquote here document gains a continued terminator",
-          seed: "echo `cat <<EOF\n$x\nEOF\n`\n",
-          remove: "$x\nEOF",
-          insert: "$x\nE\\\\\nOF",
-          valid: true,
-        },
-        {
-          name: "tab stripping exposes a later delimiter line as a command",
-          seed: "cat <<EOF\n\tEOF\nEOF\n",
-          remove: "<<",
-          insert: "<<-",
-          valid: true,
-        },
-        {
-          name: "an empty delimiter becomes a quoted nonempty delimiter",
-          seed: "cat <<'' <<EOF\n$v\n\n$w\nEOF\n",
-          remove: "'' <<EOF\n$v\n",
-          insert: "'END' <<EOF\n$v\nEND",
-          valid: true,
-        },
-      ]) {
-        test(entry.name, () => assertEditRoundTrip(parser, entry));
-      }
+    for (const entry of [
+      {
+        name: "quoting a here delimiter disables a backquote inside a parameter word",
+        seed: `cat <<E\n\${x:-"\`echo \\"1\\"\`"}\nE\n`,
+        remove: "<<E",
+        insert: "<<'E'",
+        valid: true,
+      },
+      {
+        name: "unquoting a here delimiter restores inherited backquote quoting",
+        seed: `cat <<'E'\n\${x:-"\`echo \\"1\\"\`"}\nE\n`,
+        remove: "<<'E'",
+        insert: "<<E",
+        valid: true,
+      },
+      {
+        name: "a locale assignment changes without changing a Unicode here delimiter",
+        seed: "LC_ALL=C\n: <<$'\\u00e9'\nbody\n\\u00E9\n",
+        remove: "LC_ALL=C",
+        insert: "LC_ALL=C.UTF-8",
+        valid: true,
+      },
+      {
+        name: "a here document at a conditional newline gains closing delimiters",
+        seed: `: {a,\${ cat <<E && [[\ntext\nE\nx == x ]]; }}\n`,
+        remove: "text",
+        insert: "]] }",
+        valid: true,
+      },
+      {
+        name: "an arithmetic substitution changes a here document to a here string",
+        seed: ": $(( $(cat <<E\n1\nE\n) + 2 ))\n",
+        remove: "<<E\n1\nE\n",
+        insert: "<<<1\n",
+        valid: true,
+      },
+      {
+        name: "bracket arithmetic retains a here document containing its closing bracket",
+        seed: ": $[ $(cat <<E\n]\nE\n) + 2 ]\n",
+        remove: "<<E\n]\nE\n",
+        insert: "<<<']'\n",
+        valid: true,
+      },
+      {
+        name: "quoting a here delimiter disables bracket arithmetic in its body",
+        seed: "cat <<E\n$[1+2]\nE\n",
+        remove: "<<E",
+        insert: "<<'E'",
+        valid: true,
+      },
+      {
+        name: "a bracket arithmetic delimiter changes spelling without evaluating its value",
+        seed: "cat <<$[1+2]\nbody\n$[1+2]\n",
+        remove: "<<$[1+2]",
+        insert: "<<$[1 + 2]",
+        valid: true,
+      },
+      {
+        name: "a brace delimiter gains a newline and becomes unterminated",
+        seed: `cat << \${ :; }\n$x\n\${ :; }\n`,
+        remove: `<< \${ `,
+        insert: `<< \${\n\t `,
+        valid: true,
+      },
+      {
+        name: "a reply delimiter normalizes layout without changing its terminator",
+        seed: `cat << \${| \t:; }\n$x\n\${|:; }\n`,
+        remove: `<< \${| \t`,
+        insert: `<< \${|`,
+        valid: true,
+      },
+      {
+        name: "a brace delimiter changes kind before its terminator",
+        seed: `cat << \${ :; }\n$x\n\${ :; }\n`,
+        remove: `<< \${ `,
+        insert: `<< \${| `,
+        valid: true,
+      },
+      {
+        name: "an inner reply delimiter gains a newline while an outer document is pending",
+        seed: `: <<OUT "$(cat << \${|:; }\n日$x\n\${|:; }\n)"\n$y\nOUT\n`,
+        remove: `<< \${|`,
+        insert: `<< \${|\n\t`,
+        valid: true,
+      },
+      {
+        name: "a process substitution delimiter becomes quoted",
+        seed: "cat << <(:)\n$x\n<(:)\n",
+        remove: "<< <(:)",
+        insert: '<< ""<(:)',
+        valid: true,
+      },
+      {
+        name: "a process substitution delimiter changes direction before its terminator",
+        seed: "cat << <(:)\n$x\n<(:)\n",
+        remove: "<< <",
+        insert: "<< >",
+        valid: true,
+      },
+      {
+        name: "an outer delimiter quote changes removal inside extglob",
+        seed: '[[ x == $(cat << @("a b"|c)) ]]\n$x\n@("a b"|c)\n',
+        remove: "<< ",
+        insert: '<< ""',
+        valid: true,
+      },
+      {
+        name: "an ANSI-C delimiter escape changes without changing its value",
+        seed: "[[ x == $(cat << @($'a\\tb'|c)) ]]\n$x\n@('a\tb'|c)\n",
+        remove: "\\t",
+        insert: "\\x09",
+        valid: true,
+      },
+      {
+        name: "a locale quote prefix changes without changing delimiter spelling",
+        seed: 'cat << $(printf $"a b")\n$x\n$(printf "a b")\n',
+        remove: '$"',
+        insert: '"',
+        valid: true,
+      },
+      {
+        name: "a process substitution delimiter gains a continued terminator",
+        seed: "cat << <(printf 日本)\n$x\n<(printf 日本)\n",
+        remove: "$x\n<(printf 日本)",
+        insert: "$x\n<(printf 日\\\n本)",
+        valid: true,
+      },
+      {
+        name: "an inner process substitution delimiter changes quoting with an outer document pending",
+        seed: ': <<OUT "$(cat << <(:)\n$x\n<(:)\n)"\n$y\nOUT\n',
+        remove: "<< <(:)",
+        insert: '<< ""<(:)',
+        valid: true,
+      },
+      {
+        name: "locale quoted delimiter prefix is removed and restored",
+        seed: 'cat <<[$"x"]\n$x\n[x]\n',
+        remove: '$"',
+        insert: '"',
+        valid: true,
+      },
+      {
+        name: "here string becomes here document",
+        seed: "cat <<<EOF\nEOF\n",
+        remove: "<<<",
+        insert: "<<",
+        valid: true,
+      },
+      {
+        name: "extglob here document delimiter becomes quoted",
+        seed: "[[ x == $(cat <<@(a|b)) ]]\n$x\n@(a|b)\n",
+        remove: "<<@(a|b)",
+        insert: "<<'@(a|b)'",
+        valid: true,
+      },
+      {
+        name: "here document current shell substitution changes kind",
+        seed: `cat <<EOF\n\${ printf hi; }\nEOF\n`,
+        remove: `\${ `,
+        insert: `\${| `,
+        valid: true,
+      },
+      {
+        name: "quoted delimiter changes expansion ownership",
+        seed: "cat <<EOF\n$x\nEOF\n",
+        remove: "<<EOF",
+        insert: "<<'EOF'",
+        valid: true,
+      },
+      {
+        name: "here document becomes input redirection",
+        seed: "cat <<EOF\nbody\nEOF\n",
+        remove: "<<",
+        insert: "<",
+        valid: true,
+      },
+      {
+        name: "here document end is lost then repaired",
+        seed: "cat <<EOF\nbody\nEOF\n",
+        remove: "body\nEOF",
+        insert: "body\nOTHER",
+        valid: true,
+      },
+      {
+        name: "joining a delimiter line",
+        seed: "cat <<EOF\nbody\nEOF\n",
+        remove: "body\nEOF",
+        insert: "body\nE\\\nOF",
+        valid: true,
+      },
+      {
+        name: "literal body becomes a substitution",
+        seed: "cat <<EOF\nbody\nEOF\n",
+        remove: "body",
+        insert: "$(echo $x)",
+        valid: true,
+      },
+      {
+        name: "nested here document delimiter changes",
+        seed: "cat <<EOF\n$(cat <<INNER\nx\nINNER\n)\nEOF\n",
+        remove: "INNER",
+        insert: "'INNER'",
+        valid: true,
+      },
+      {
+        name: "an inner quoted delimiter changes while an outer document is pending",
+        seed: ': <<OUT "$(cat <<IN\n$x\nIN\n)"\n$y\nOUT\n',
+        remove: "<<IN",
+        insert: "<<'IN'",
+        valid: true,
+      },
+      {
+        name: "a suspended outer here document loses its terminator",
+        seed: "cat <<OUT\n$(cat <<IN\n$x\nIN\n)\nOUT\n",
+        remove: ")\nOUT",
+        insert: ")\n",
+        valid: true,
+      },
+      {
+        name: "a backquote here document gains a continued terminator",
+        seed: "echo `cat <<EOF\n$x\nEOF\n`\n",
+        remove: "$x\nEOF",
+        insert: "$x\nE\\\\\nOF",
+        valid: true,
+      },
+      {
+        name: "tab stripping exposes a later delimiter line as a command",
+        seed: "cat <<EOF\n\tEOF\nEOF\n",
+        remove: "<<",
+        insert: "<<-",
+        valid: true,
+      },
+      {
+        name: "an empty delimiter becomes a quoted nonempty delimiter",
+        seed: "cat <<'' <<EOF\n$v\n\n$w\nEOF\n",
+        remove: "'' <<EOF\n$v\n",
+        insert: "'END' <<EOF\n$v\nEND",
+        valid: true,
+      },
+    ]) {
+      test(entry.name, () => assertEditRoundTrip(parser, entry));
     }
 
     test("delimiter quote removal retains the newline in a parameter dollar quote", () => {
@@ -1716,11 +1908,12 @@ for (const grammar of grammars) {
     for (const entry of delimiterCases) {
       test(entry.name, () => {
         const end = entry.end;
-        const source = `: <<${entry.word}\n$body\n${end}\n`;
-        if (entry.extglob && !extglob) {
-          assert.equal(parser.parse(source, {}).status, 1);
-          return;
-        }
+        const redirect = `: <<${entry.word}\n$body\n${end}\n`;
+        if (entry.requiresPatternContext)
+          assert.equal(parser.parse(redirect, {}).status, 1);
+        const source = entry.requiresPatternContext
+          ? `[[ x == $(${redirect}) ]]\n`
+          : redirect;
         const nodes = parseNodes(parser, source);
         assert.deepEqual(
           nodes

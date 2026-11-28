@@ -1,7 +1,5 @@
 ==================
 basic parameter forms and patterns
-:language(bash_extglob)
-:language(bash)
 ==================
 echo $x ${x} ${x:-default} ${#x} ${x%%a*} "$@"
 
@@ -49,8 +47,6 @@ echo $x ${x} ${x:-default} ${#x} ${x%%a*} "$@"
 
 ==================
 extquote inside quoted parameter
-:language(bash_extglob)
-:language(bash)
 ==================
 echo "${x:-$'\u3042'}" "${x:-$"hello"}"
 
@@ -87,8 +83,6 @@ echo "${x:-$'\u3042'}" "${x:-$"hello"}"
 
 ==================
 indirection and enumeration
-:language(bash_extglob)
-:language(bash)
 ==================
 echo ${!ref} ${!prefix*} ${!prefix@} ${!arr[@]} ${!arr[*]} ${!ref@Q}
 
@@ -148,8 +142,6 @@ echo ${!ref} ${!prefix*} ${!prefix@} ${!arr[@]} ${!arr[*]} ${!ref@Q}
 
 ==================
 special parameter indirection preserves operators and targets
-:language(bash_extglob)
-:language(bash)
 :cst
 ==================
 : ${!!} "${!$}" ${!$:-x} ${!-}
@@ -206,8 +198,6 @@ special parameter indirection preserves operators and targets
 
 ==================
 parameter arrays and length
-:language(bash_extglob)
-:language(bash)
 ==================
 echo ${arr[x+y]} ${arr[$x]} ${arr["a ] b"]} ${arr[b[2]]} ${#arr[@]}
 
@@ -274,8 +264,6 @@ echo ${arr[x+y]} ${arr[$x]} ${arr["a ] b"]} ${arr[b[2]]} ${#arr[@]}
 
 ==================
 parameter value operators
-:language(bash_extglob)
-:language(bash)
 ==================
 echo ${x:-a} ${x:=a} ${x:+a} ${x:?a} ${x-a} ${x+a} ${x=a} ${x?a}
 
@@ -344,8 +332,6 @@ echo ${x:-a} ${x:=a} ${x:+a} ${x:?a} ${x-a} ${x+a} ${x=a} ${x?a}
 
 ==================
 substring operands
-:language(bash_extglob)
-:language(bash)
 ==================
 echo ${x:1:2} ${x: -2} ${x:(a?b:c):d} ${x:a?b:c:d} ${x:${n}:$((m+1))}
 
@@ -431,8 +417,6 @@ echo ${x:1:2} ${x: -2} ${x:(a?b:c):d} ${x:a?b:c:d} ${x:${n}:$((m+1))}
 
 ==================
 parameter replacement
-:language(bash_extglob)
-:language(bash)
 ==================
 echo ${x/a/b} ${x//a/b} ${x/#a/b} ${x/%a/b} ${x/a} ${x/a/} ${x//\//x} ${x/[a/]/b}
 
@@ -528,8 +512,6 @@ echo ${x/a/b} ${x//a/b} ${x/#a/b} ${x/%a/b} ${x/a} ${x/a/} ${x//\//x} ${x/[a/]/b
 
 ==================
 quoted replacement
-:language(bash_extglob)
-:language(bash)
 ==================
 echo "${x//a/'b c'}" "${x/a/$'\n'}" ${x/a/$(echo hi)}
 
@@ -597,8 +579,6 @@ echo "${x//a/'b c'}" "${x/a/$'\n'}" ${x/a/$(echo hi)}
 
 ==================
 case toggle operators and pattern boundaries
-:language(bash_extglob)
-:language(bash)
 :cst
 ==================
 : ${x~} "${x~~?}" ${x~~~}
@@ -653,8 +633,6 @@ case toggle operators and pattern boundaries
 
 ==================
 case conversion and transformations
-:language(bash_extglob)
-:language(bash)
 ==================
 echo ${x^} ${x^^[ab]} ${x,?} ${x,,} ${x@U} ${x@u} ${x@L} ${x@Q} ${x@E} ${x@P} ${x@A} ${x@K} ${x@a} ${x@k}
 
@@ -762,9 +740,10 @@ echo ${x^} ${x^^[ab]} ${x,?} ${x,,} ${x@U} ${x@u} ${x@L} ${x@Q} ${x@E} ${x@P} ${
 
 ==================
 extglob in parameter patterns
-:language(bash_extglob)
 ==================
+[[ x == $(
 echo ${x##@(a|b)} "${x%%!(a|b)}" ${x//@(a|b)/z}
+) ]]
 
 ------------------
 
@@ -776,52 +755,72 @@ echo ${x##@(a|b)} "${x%%!(a|b)}" ${x//@(a|b)/z}
           (pipeline
             (pipe_sequence
               (command
-                (simple_command
-                  (word
-                    (literal))
-                  (word
-                    (parameter_expansion
-                      (variable_name)
-                      (parameter_pattern_operator)
-                      (parameter_pattern
-                        (extglob_pattern
-                          (extglob_operator)
-                          (extglob_alternative
-                            (literal))
-                          (extglob_alternative
-                            (literal))))))
-                  (word
-                    (double_quoted
-                      (parameter_expansion
-                        (variable_name)
-                        (parameter_pattern_operator)
-                        (parameter_pattern
-                          (extglob_pattern
-                            (extglob_operator)
-                            (extglob_alternative
-                              (literal))
-                            (extglob_alternative
-                              (literal)))))))
-                  (word
-                    (parameter_expansion
-                      (variable_name)
-                      (parameter_replacement
-                        (parameter_replacement_operator)
-                        (parameter_pattern
-                          (extglob_pattern
-                            (extglob_operator)
-                            (extglob_alternative
-                              (literal))
-                            (extglob_alternative
-                              (literal))))
-                        (parameter_replacement_separator)
-                        (parameter_word
-                          (literal))))))))))))
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_match_operator)
+                      (conditional_pattern
+                        (command_substitution
+                          (command_substitution_body
+                            (linebreak
+                              (newline_list))
+                            (complete_commands
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (simple_command
+                                            (word
+                                              (literal))
+                                            (word
+                                              (parameter_expansion
+                                                (variable_name)
+                                                (parameter_pattern_operator)
+                                                (parameter_pattern
+                                                  (extglob_pattern
+                                                    (extglob_operator)
+                                                    (extglob_alternative
+                                                      (literal))
+                                                    (extglob_alternative
+                                                      (literal))))))
+                                            (word
+                                              (double_quoted
+                                                (parameter_expansion
+                                                  (variable_name)
+                                                  (parameter_pattern_operator)
+                                                  (parameter_pattern
+                                                    (extglob_pattern
+                                                      (extglob_operator)
+                                                      (extglob_alternative
+                                                        (literal))
+                                                      (extglob_alternative
+                                                        (literal)))))))
+                                            (word
+                                              (parameter_expansion
+                                                (variable_name)
+                                                (parameter_replacement
+                                                  (parameter_replacement_operator)
+                                                  (parameter_pattern
+                                                    (extglob_pattern
+                                                      (extglob_operator)
+                                                      (extglob_alternative
+                                                        (literal))
+                                                      (extglob_alternative
+                                                        (literal))))
+                                                  (parameter_replacement_separator)
+                                                  (parameter_word
+                                                    (literal))))))))))))
+                              (newline_list))))))
+                    (conditional_close)))))))))
     (newline_list)))
 
 ==================
 disabled parameter extglobs remain ordinary pattern source
-:language(bash)
 ==================
 echo ${x##@(a|b)} "${x%%!(a|b)}" ${x//@(a|b)/z}
 
@@ -865,7 +864,6 @@ echo ${x##@(a|b)} "${x%%!(a|b)}" ${x//@(a|b)/z}
 
 ==================
 disabled parameter extglobs preserve quotes expansions and special parameters
-:language(bash)
 ==================
 echo ${x:-@("$y"|$(printf Z))} ${x/a/@(b|c)} ${x:-$@(a|b)}
 
@@ -929,8 +927,6 @@ echo ${x:-@("$y"|$(printf Z))} ${x/a/@(b|c)} ${x:-$@(a|b)}
 
 ==================
 quoted parameter process source
-:language(bash_extglob)
-:language(bash)
 ==================
 echo "${x:-<(echo hi)}"
 
@@ -958,8 +954,6 @@ echo "${x:-<(echo hi)}"
 
 ==================
 quoted parameter extglob value
-:language(bash_extglob)
-:language(bash)
 ==================
 echo "${x:-@(a|b)}"
 
@@ -987,8 +981,6 @@ echo "${x:-@(a|b)}"
 
 ==================
 parameter process replacement
-:language(bash_extglob)
-:language(bash)
 ==================
 echo ${x/a/<(echo hi)}
 
@@ -1032,8 +1024,6 @@ echo ${x/a/<(echo hi)}
 
 ==================
 special exclamation parameter operators
-:language(bash_extglob)
-:language(bash)
 ==================
 echo ${!:-none} ${!-none} ${!+yes}
 
@@ -1072,8 +1062,6 @@ echo ${!:-none} ${!-none} ${!+yes}
 
 ==================
 replacement separators precede bracket and extglob patterns
-:language(bash_extglob)
-:language(bash)
 ==================
 echo ${x//[a/]/X} ${x//[a\/]/X} ${x/@(a/b)/X}
 
@@ -1127,9 +1115,10 @@ echo ${x//[a/]/X} ${x//[a\/]/X} ${x/@(a/b)/X}
 
 ==================
 parameter extglobs retain bracket members and partial brackets
-:language(bash_extglob)
 ==================
+[[ x == $(
 echo ${x/@(a[)]b)/X} ${x/@(a[)/X}
+) ]]
 
 ------------------
 
@@ -1141,45 +1130,65 @@ echo ${x/@(a[)]b)/X} ${x/@(a[)/X}
           (pipeline
             (pipe_sequence
               (command
-                (simple_command
-                  (word
-                    (literal))
-                  (word
-                    (parameter_expansion
-                      (variable_name)
-                      (parameter_replacement
-                        (parameter_replacement_operator)
-                        (parameter_pattern
-                          (extglob_pattern
-                            (extglob_operator)
-                            (extglob_alternative
-                              (literal)
-                              (pattern_bracket_source
-                                (pattern_bracket_members_source
-                                  (pattern_bracket_character_source)))
-                              (literal))))
-                        (parameter_replacement_separator)
-                        (parameter_word
-                          (literal)))))
-                  (word
-                    (parameter_expansion
-                      (variable_name)
-                      (parameter_replacement
-                        (parameter_replacement_operator)
-                        (parameter_pattern
-                          (extglob_pattern
-                            (extglob_operator)
-                            (extglob_alternative
-                              (literal)
-                              (literal))))
-                        (parameter_replacement_separator)
-                        (parameter_word
-                          (literal))))))))))))
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_match_operator)
+                      (conditional_pattern
+                        (command_substitution
+                          (command_substitution_body
+                            (linebreak
+                              (newline_list))
+                            (complete_commands
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (simple_command
+                                            (word
+                                              (literal))
+                                            (word
+                                              (parameter_expansion
+                                                (variable_name)
+                                                (parameter_replacement
+                                                  (parameter_replacement_operator)
+                                                  (parameter_pattern
+                                                    (extglob_pattern
+                                                      (extglob_operator)
+                                                      (extglob_alternative
+                                                        (literal)
+                                                        (pattern_bracket_source
+                                                          (pattern_bracket_members_source
+                                                            (pattern_bracket_character_source)))
+                                                        (literal))))
+                                                  (parameter_replacement_separator)
+                                                  (parameter_word
+                                                    (literal)))))
+                                            (word
+                                              (parameter_expansion
+                                                (variable_name)
+                                                (parameter_replacement
+                                                  (parameter_replacement_operator)
+                                                  (parameter_pattern
+                                                    (extglob_pattern
+                                                      (extglob_operator)
+                                                      (extglob_alternative
+                                                        (literal)
+                                                        (literal))))
+                                                  (parameter_replacement_separator)
+                                                  (parameter_word
+                                                    (literal))))))))))))
+                              (newline_list))))))
+                    (conditional_close)))))))))
     (newline_list)))
 
 ==================
 disabled parameter extglobs retain ordinary brackets
-:language(bash)
 ==================
 echo ${x/@(a[)]b)/X} ${x/@(a[)/X}
 
@@ -1224,8 +1233,6 @@ echo ${x/@(a[)]b)/X} ${x/@(a[)/X}
 
 ==================
 parameter array keys retain unmatched parentheses
-:language(bash_extglob)
-:language(bash)
 ==================
 echo ${a[(]} "${a[)]}" ${a[(key)]} after
 
@@ -1273,8 +1280,6 @@ echo ${a[(]} "${a[)]}" ${a[(key)]} after
 
 ==================
 substring separators across quotes nested expansions and source parentheses
-:language(bash_extglob)
-:language(bash)
 ==================
 : "${x:1?${n:-2}:$(printf 3):a["1:2"]}" ${x:(${y:1?2:3:4}):`printf 2`} ${x:a[1:2]}
 
@@ -1386,8 +1391,6 @@ substring separators across quotes nested expansions and source parentheses
 
 ==================
 substring arithmetic hierarchy and incomplete source lexemes
-:language(bash_extglob)
-:language(bash)
 ==================
 : "${s: (n > 0 ? 1 : 0):2}" ${s:0x$y:2+3*4} ${s:(x y)+08: a["1:2"] }
 
@@ -1468,8 +1471,6 @@ substring arithmetic hierarchy and incomplete source lexemes
 
 ==================
 quoted parameter single-quote boundaries
-:language(bash_extglob)
-:language(bash)
 ==================
 : "${x:-'"'}" "${x:-'a}b'}" "${x:-'${y}'}"
 : {a,"${x:-'"'}"}
@@ -1537,7 +1538,6 @@ quoted parameter single-quote boundaries
 
 ==================
 substring operands share arithmetic precedence and conditional fields
-:language(bash_extglob)
 :cst
 ==================
 : "${s: (n > 0 ? 1 : 0):2}"
@@ -1587,7 +1587,6 @@ substring operands share arithmetic precedence and conditional fields
 
 ==================
 parameter replacement and substring operands retain separate fields
-:language(bash_extglob)
 :cst
 ==================
 echo ${x//[a/]/日} ${x:(a?b:c):2}
@@ -1644,7 +1643,6 @@ echo ${x//[a/]/日} ${x:(a?b:c):2}
 
 ==================
 substring fields distinguish absent operands from whitespace source
-:language(bash_extglob)
 :cst
 ==================
 : ${x:} ${x::} ${x: 	: 
@@ -1697,8 +1695,6 @@ substring fields distinguish absent operands from whitespace source
 
 ==================
 substring operands retain source without requiring valid arithmetic
-:language(bash_extglob)
-:language(bash)
 :cst
 ==================
 : ${x:1?2} ${x:(1} ${x:1)} ${x:0:1:2}
@@ -1774,8 +1770,6 @@ substring operands retain source without requiring valid arithmetic
 
 ==================
 unterminated parameter extglobs remain source within their expansion
-:language(bash_extglob)
-:language(bash)
 :cst
 ==================
 echo ${x#@(a} ${x:-@(b} ${x/a/@(c}; echo next
@@ -1840,8 +1834,6 @@ echo ${x#@(a} ${x:-@(b} ${x/a/@(c}; echo next
 
 ==================
 array and substring sources preserve Bash dollar quotes
-:language(bash_extglob)
-:language(bash)
 :cst
 ==================
 a[$"key"]=x; echo "${a[$"key"]}" ${x:$'1':$"2"}
@@ -1929,8 +1921,6 @@ a[$"key"]=x; echo "${a[$"key"]}" ${x:$'1':$"2"}
 
 ==================
 nested parameter operators preserve each enclosing word boundary
-:language(bash_extglob)
-:language(bash)
 :cst
 ==================
 : ${x:-${y:0:1}:suffix} ${x:-${y/a/b}/suffix} ${x/${y:-a\/b}/"${z:-c}d"}
@@ -2028,7 +2018,6 @@ nested parameter operators preserve each enclosing word boundary
 
 ==================
 substring source keeps incomplete lexemes and each operand's known structure
-:language(bash_extglob)
 :cst
 ==================
 : ${s:0x$y:2+3*4} ${s:(x y)+08: a["1:2"] }
@@ -2104,7 +2093,6 @@ substring source keeps incomplete lexemes and each operand's known structure
 
 ==================
 substring boundaries resume outside quoted and nested expansion sources
-:language(bash_extglob)
 :cst
 ==================
 : "${x:1?${n:-2}:$(printf 3):a["1:2"]}" ${x:(${y:1?2:3:4}):`printf 2`}
@@ -2228,8 +2216,6 @@ substring boundaries resume outside quoted and nested expansion sources
 
 ==================
 name enumeration prefixes keep stars and end at operators
-:language(bash_extglob)
-:language(bash)
 :cst
 ==================
 : ${!x*y*} ${!x*!x@} ${!x[a:b]*} ${!x~*} ${!x[1]:-*} ${!-*}
@@ -2313,8 +2299,6 @@ name enumeration prefixes keep stars and end at operators
 
 ==================
 name enumeration prefixes protect operators only inside closed subscripts
-:language(bash_extglob)
-:language(bash)
 ==================
 : ${!x\:[a:b]!*} ${!x[*}
 
@@ -2349,8 +2333,6 @@ name enumeration prefixes protect operators only inside closed subscripts
 
 ==================
 name enumeration keeps an unclosed prefix subscript before a later bracket
-:language(bash_extglob)
-:language(bash)
 ==================
 : ${!x[*} ] ${!y[a:b]*}
 
@@ -2385,8 +2367,6 @@ name enumeration keeps an unclosed prefix subscript before a later bracket
 
 ==================
 name enumeration operators after non-name prefix characters or unclosed subscripts are indirections "${!x.y:-*} ${!x!x-*} ${!xy[:-*}"
-:language(bash_extglob)
-:language(bash)
 :error
 ==================
 : ${!x.y:-*} ${!x!x-*} ${!xy[:-*}
@@ -2395,8 +2375,6 @@ name enumeration operators after non-name prefix characters or unclosed subscrip
 
 ==================
 name enumeration leaves the backslash before its final operator in the prefix
-:language(bash_extglob)
-:language(bash)
 :cst
 ==================
 : ${!x\*} "${!x\@}"
@@ -2440,8 +2418,6 @@ name enumeration leaves the backslash before its final operator in the prefix
 
 ==================
 name enumeration retains nested expansions rejected by Bash
-:language(bash_extglob)
-:language(bash)
 ==================
 : ${!x${y}*} ${!x$(printf '}')*}
 
@@ -2491,8 +2467,6 @@ name enumeration retains nested expansions rejected by Bash
 
 ==================
 special parameters followed by brackets are operators not length operands
-:language(bash_extglob)
-:language(bash)
 ==================
 : ${##[1]} ${#-[1]/a/b} ${#?[@]:-x} ${#_[1]}
 
@@ -2547,8 +2521,6 @@ special parameters followed by brackets are operators not length operands
 
 ==================
 replacement references respect local quotes and nested expansion ownership
-:language(bash_extglob)
-:language(bash)
 ==================
 echo "${x/a/pre&&\&'&'"&"$'&'}" ${x/&/${y:-&}${z/b/&}}
 

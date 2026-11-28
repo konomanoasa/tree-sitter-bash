@@ -196,6 +196,41 @@ for (const grammar of grammars) {
       });
     }
 
+    test("an unfinished parameter in a pattern leaves the next comment and command outside the error", () => {
+      const source = `[[ z == @(\${x-) ]]\n# }\necho AFTER\n`;
+      const parsed = parser.parse(source, { arguments: ["-c"] });
+      const nodes = sourceNodes(parsed.tree, source);
+      assert.equal(parsed.status, 1, parsed.output);
+      assert.deepEqual(
+        nodes.filter(({ type }) => type === "ERROR").map(({ text }) => text),
+        ["$"],
+      );
+      assert.deepEqual(
+        nodes.filter(({ type }) => type === "comment").map(({ text }) => text),
+        ["# }"],
+      );
+      assertCommandsOutsideErrors(nodes, ["AFTER"], parsed.output);
+    });
+
+    test("an unfinished parameter in an extglob delimiter preserves the end line", () => {
+      const delimiter = `@(\${x-)`;
+      const source = `[[ ok || z == $(cat <<${delimiter}\nbody\n${delimiter}\n) ]]\necho AFTER\n`;
+      const parsed = parser.parse(source, { arguments: ["-c"] });
+      const nodes = sourceNodes(parsed.tree, source);
+      assert.equal(parsed.status, 1, parsed.output);
+      assert.deepEqual(
+        nodes.filter(({ type }) => type === "ERROR").map(({ text }) => text),
+        ["$"],
+      );
+      assert.deepEqual(
+        nodes
+          .filter(({ type }) => type === "here_document_end_text")
+          .map(({ text }) => text),
+        [delimiter],
+      );
+      assertCommandsOutsideErrors(nodes, ["AFTER"], parsed.output);
+    });
+
     test("a parameter error with pending nested documents preserves later commands", () => {
       const source = `echo BEFORE\n: "$(cat <<OUT $(cat <<IN; echo \${x!value}))"\ninner\nIN\nouter\nOUT\necho AFTER\necho FINAL\n`;
       const parsed = parser.parse(source, { arguments: ["-c"] });
@@ -252,6 +287,32 @@ for (const grammar of grammars) {
         ),
         parsed.output,
       );
+    });
+
+    test("an expansion cut by a substitution fallback close recovers at its dollar sign", () => {
+      for (const contents of [
+        `\${x-)}`,
+        `\${x-`,
+        `x\nE\n\${x-)}`,
+        "$[1)]",
+        "x\nE\n$[1)]",
+      ]) {
+        const seed = `echo BEFORE\n: "$((cat) <<E\n${contents}\n)"\necho AFTER\n`;
+        const parsed = parser.parse(seed, { arguments: ["-c"] });
+        assert.equal(parsed.status, 1, parsed.output);
+        const nodes = sourceNodes(parsed.tree, seed);
+        assert.deepEqual(
+          nodes.filter((n) => n.type === "ERROR").map((n) => n.text),
+          ["$"],
+        );
+        assertCommandsOutsideErrors(nodes, ["BEFORE", "AFTER"], parsed.output);
+      }
+      assertEditRoundTrip(parser, {
+        seed: `echo BEFORE\n: "$((cat) <<E\n\${x-v}\n)"\necho AFTER\n`,
+        remove: `\${x-v}`,
+        insert: `\${x-)}`,
+        valid: false,
+      });
     });
 
     for (const [name, body, end] of [
@@ -799,81 +860,79 @@ for (const grammar of grammars) {
       });
     }
 
-    if (grammar.name === "bash_extglob") {
-      for (const entry of [
-        {
-          name: "a for brace body loses its required separator",
-          seed: "for x; { :; }\n",
-          remove: ";",
-          insert: "",
-          valid: false,
-        },
-        {
-          name: "conditional closing delimiter is repaired",
-          seed: "[[ x ]]\n",
-          remove: "]]",
-          insert: "",
-          valid: false,
-        },
-        {
-          name: "arithmetic command loses a close",
-          seed: "((x+1))\n",
-          remove: "))",
-          insert: ")",
-          valid: false,
-        },
-        {
-          name: "arithmetic for loses semicolon",
-          seed: "for ((i=0;i<2;i++)) do :; done\n",
-          remove: "i<2;",
-          insert: "i<2",
-          valid: false,
-        },
-        {
-          name: "array close is repaired",
-          seed: "a=(one [2]=two)\n",
-          remove: ")",
-          insert: "",
-          valid: false,
-        },
-        {
-          name: "loop keyword is lost then repaired",
-          seed: "for x in a; do echo $x; done\n",
-          remove: "done",
-          insert: "don",
-          valid: false,
-        },
-        {
-          name: "a here string within a brace loses its operand then is repaired",
-          seed: ": {a,$(cat <<<x)}\n",
-          remove: "<<<x",
-          insert: "<<<",
-          valid: false,
-        },
-        {
-          name: "locale quoted delimiter closing quote is repaired",
-          seed: 'cat <<$"EOF"\n$x\nEOF\n',
-          remove: 'EOF"',
-          insert: "EOF",
-          valid: false,
-        },
-        {
-          name: "delimiter nested quote boundary is lost then repaired",
-          seed: 'cat <<"$(echo "a b")"\nbody\n$(echo a b)\n',
-          remove: ')"',
-          insert: '"',
-          valid: false,
-        },
-        {
-          name: "an inner terminator is removed while an outer document is pending",
-          seed: ': <<OUT "$(cat <<IN\n$x\nIN\n)"\n$y\nOUT\n',
-          remove: "$x\nIN",
-          insert: "$x\n",
-          valid: false,
-        },
-      ]) {
-        test(entry.name, () => assertEditRoundTrip(parser, entry));
-      }
+    for (const entry of [
+      {
+        name: "a for brace body loses its required separator",
+        seed: "for x; { :; }\n",
+        remove: ";",
+        insert: "",
+        valid: false,
+      },
+      {
+        name: "conditional closing delimiter is repaired",
+        seed: "[[ x ]]\n",
+        remove: "]]",
+        insert: "",
+        valid: false,
+      },
+      {
+        name: "arithmetic command loses a close",
+        seed: "((x+1))\n",
+        remove: "))",
+        insert: ")",
+        valid: false,
+      },
+      {
+        name: "arithmetic for loses semicolon",
+        seed: "for ((i=0;i<2;i++)) do :; done\n",
+        remove: "i<2;",
+        insert: "i<2",
+        valid: false,
+      },
+      {
+        name: "array close is repaired",
+        seed: "a=(one [2]=two)\n",
+        remove: ")",
+        insert: "",
+        valid: false,
+      },
+      {
+        name: "loop keyword is lost then repaired",
+        seed: "for x in a; do echo $x; done\n",
+        remove: "done",
+        insert: "don",
+        valid: false,
+      },
+      {
+        name: "a here string within a brace loses its operand then is repaired",
+        seed: ": {a,$(cat <<<x)}\n",
+        remove: "<<<x",
+        insert: "<<<",
+        valid: false,
+      },
+      {
+        name: "locale quoted delimiter closing quote is repaired",
+        seed: 'cat <<$"EOF"\n$x\nEOF\n',
+        remove: 'EOF"',
+        insert: "EOF",
+        valid: false,
+      },
+      {
+        name: "delimiter nested quote boundary is lost then repaired",
+        seed: 'cat <<"$(echo "a b")"\nbody\n$(echo a b)\n',
+        remove: ')"',
+        insert: '"',
+        valid: false,
+      },
+      {
+        name: "an inner terminator is removed while an outer document is pending",
+        seed: ': <<OUT "$(cat <<IN\n$x\nIN\n)"\n$y\nOUT\n',
+        remove: "$x\nIN",
+        insert: "$x\n",
+        valid: false,
+      },
+    ]) {
+      test(entry.name, () => assertEditRoundTrip(parser, entry));
     }
   });
 }

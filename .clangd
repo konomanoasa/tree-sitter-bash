@@ -22,58 +22,22 @@ CompileFlags:
 
 ---
 If:
-  PathMatch:
-    - .*\.h
-    - test/[^/]*\.c
+  PathMatch: src/scanner\.c
 CompileFlags:
   Add:
     - -Wno-unused-function
 
 ---
 If:
-  PathMatch:
-    - src/.*
-    - bash_extglob/src/.*
-CompileFlags:
-  Add:
-    - -I.
-
----
-If:
-  PathMatch:
-    - common/.*\.h
-    - test/[^/]*\.c
-CompileFlags:
-  Add:
-    - -I../src
-
----
-If:
-  PathMatch: common/scanner\.h
-CompileFlags:
-  Add:
-    - -DBASH_EXTGLOB=0
-
----
-If:
-  PathMatch: test/scanner\.test\.c
-CompileFlags:
-  Add:
-    - -DSCANNER_TEST_ENTRY="../src/scanner.c"
-
----
-If:
-  PathMatch:
-    - src/scanner\.c
-    - bash_extglob/src/scanner\.c
+  PathMatch: src/(input|arithmetic)\.h
 CompileFlags:
   Add:
     - -Wno-unused-function
 
 ---
 If:
-  PathMatch: bindings/python/.*\.c
+  PathMatch: bindings/node/.*\.cc
 CompileFlags:
-  CompilationDatabase: None
+  CompilationDatabase: build/Release
   Add:
-    - -I../../src
+    - -std=c++17

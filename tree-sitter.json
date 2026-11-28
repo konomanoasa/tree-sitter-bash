@@ -10,38 +10,18 @@
       "injection-regex": "^bash$",
       "highlights": "queries/highlights.scm",
       "external-files": [
-        "common/arithmetic.h",
-        "common/input.h",
-        "common/scanner.h",
-        "common/source.h",
-        "common/tokens.json",
-        "src/tokens.h"
-      ]
-    },
-    {
-      "name": "bash_extglob",
-      "title": "Bash (extglob enabled)",
-      "scope": "source.bash_extglob",
-      "path": "bash_extglob",
-      "file-types": ["bash_extglob"],
-      "injection-regex": "^bash_extglob$",
-      "highlights": "queries/highlights.scm",
-      "external-files": [
-        "bash_extglob/src/tokens.h",
-        "common/arithmetic.h",
-        "common/input.h",
-        "common/scanner.h",
-        "common/source.h",
-        "common/tokens.json",
-        "src/parser.c",
-        "src/tree_sitter/parser.h"
+        "src/arithmetic.h",
+        "src/input.h",
+        "src/source.h",
+        "src/tokens.h",
+        "src/tokens.json"
       ]
     }
   ],
   "metadata": {
     "version": "0.9.0",
     "license": "MIT",
-    "description": "Tree-sitter grammars for Bash.",
+    "description": "Tree-sitter grammar for Bash.",
     "links": {
       "repository": "https://github.com/konomanoasa/tree-sitter-bash"
     }
@@ -49,7 +29,7 @@
   "bindings": {
     "c": false,
     "go": false,
-    "node": false,
+    "node": true,
     "python": true,
     "rust": true,
     "swift": false

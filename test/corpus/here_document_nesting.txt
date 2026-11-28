@@ -1,7 +1,5 @@
 ==================
 here document inside current shell substitution
-:language(bash_extglob)
-:language(bash)
 ==================
 echo ${ cat <<EOF
 x
@@ -51,8 +49,6 @@ EOF
 
 ==================
 here document inside process substitution
-:language(bash_extglob)
-:language(bash)
 ==================
 cat <(cat <<EOF
 x
@@ -103,8 +99,6 @@ EOF
 
 ==================
 here document inside brace alternatives
-:language(bash_extglob)
-:language(bash)
 ==================
 echo {$(cat <<EOF
 x
@@ -159,8 +153,6 @@ EOF
 
 ==================
 Array words and conditional here documents protect embedded closing delimiters
-:language(bash_extglob)
-:language(bash)
 ==================
 : {a,$(a=(x # ) }
 y [)] [)]=z))}
@@ -279,8 +271,6 @@ x == x ]]; }}
 
 ==================
 tab stripping and queued documents retain order
-:language(bash_extglob)
-:language(bash)
 ==================
 cat <<-ONE <<'TWO'
 	$x
@@ -331,8 +321,6 @@ TWO
 
 ==================
 substitution owns its inner here document
-:language(bash_extglob)
-:language(bash)
 ==================
 cat <<OUTER
 $(cat <<INNER
@@ -397,8 +385,6 @@ OUTER
 
 ==================
 an active outer document resumes after a quoted backquote here document
-:language(bash_extglob)
-:language(bash)
 ==================
 cat <<OUT
 `cat <<-'IN'
@@ -463,8 +449,6 @@ OUT
 
 ==================
 nested here document queues preserve body and delimiter source order
-:language(bash_extglob)
-:language(bash)
 :cst
 ==================
 : <<OUT "$(cat <<ONE <<'TWO'
@@ -574,7 +558,6 @@ LAST
 
 ==================
 brace lookahead skips inner here documents while an outer one is pending
-:language(bash_extglob)
 :cst
 ==================
 : <<OUT {a,<(cat <<'INNER'
@@ -658,7 +641,6 @@ OUT
 
 ==================
 arithmetic shifts and subshell here documents retain distinct lookahead contexts
-:language(bash_extglob)
 :cst
 ==================
 : {a,$( ((1 << 2))
@@ -811,7 +793,6 @@ E
 
 ==================
 conditional newlines drain pending here documents before closing substitutions
-:language(bash_extglob)
 :cst
 ==================
 : {a,${ cat <<E && [[
@@ -975,8 +956,6 @@ EOF acceptance does not complete unfinished shell constructs ": ${| cat <<E; if;
 
 ==================
 pending document crosses a substitution into a parameter name
-:language(bash_extglob)
-:language(bash)
 ==================
 : "$(cat <<E)" ${foo\
 body
@@ -1032,8 +1011,6 @@ bar}
 
 ==================
 pending document crosses a substitution into quoted text
-:language(bash_extglob)
-:language(bash)
 ==================
 : "$(cat <<E)" "foo
 body
@@ -1089,8 +1066,6 @@ bar"
 
 ==================
 pending document crosses a substitution before physical EOF
-:language(bash_extglob)
-:language(bash)
 ==================
 : "$(cat <<E)" $foo\
 body
@@ -1139,8 +1114,6 @@ body
 
 ==================
 function-name lookahead rejects two unfinished substitutions
-:language(bash_extglob)
-:language(bash)
 :error
 ==================
 $(cat <<A)$(cat <<B)na\
@@ -1154,8 +1127,6 @@ me() { :; }
 
 ==================
 pending document crosses a substitution into continued whitespace
-:language(bash_extglob)
-:language(bash)
 ==================
 : "$(cat <<E)" \
 body
@@ -1208,8 +1179,6 @@ E
 
 ==================
 pending document crosses a substitution into backquotes
-:language(bash_extglob)
-:language(bash)
 ==================
 : "$(cat <<E)" `: \
 \$HOME
@@ -1276,8 +1245,6 @@ E
 
 ==================
 pending document crosses a substitution into arithmetic layout
-:language(bash_extglob)
-:language(bash)
 ==================
 : "$(cat <<E)" $((1 +
 body
@@ -1333,8 +1300,6 @@ E
 
 ==================
 pending document crosses a substitution before a blank line
-:language(bash_extglob)
-:language(bash)
 ==================
 : "$(cat <<E)" foo\
 body
@@ -1387,8 +1352,6 @@ E
 
 ==================
 pending document crosses a substitution before a list terminator
-:language(bash_extglob)
-:language(bash)
 ==================
 : "$(cat <<E)";\
 body
@@ -1439,8 +1402,6 @@ E
 
 ==================
 pending document crosses a substitution before trailing layout
-:language(bash_extglob)
-:language(bash)
 ==================
 : "$(cat <<E)" \
 body
@@ -1489,8 +1450,6 @@ E
 
 ==================
 function-name lookahead rejects adjacent unfinished substitutions
-:language(bash_extglob)
-:language(bash)
 :error
 ==================
 $(cat <<A)$(cat <<B)\
@@ -1504,8 +1463,6 @@ me() { :; }
 
 ==================
 a body substitution keeps its unfinished document in its own input
-:language(bash_extglob)
-:language(bash)
 ==================
 cat <<A
 $(cat <<B) x
@@ -1559,11 +1516,12 @@ A
 
 ==================
 an extglob substitution does not inherit its unfinished document
-:language(bash_extglob)
 ==================
+[[ x == $(
 : @($(cat <<E))
 x
 E
+) ]]
 
 ------------------
 
@@ -1575,15 +1533,18 @@ E
           pipeline: (pipeline
             (pipe_sequence
               command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (extglob_pattern
-                      operator: (extglob_operator)
-                      alternative: (extglob_alternative
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
+                        (literal))
+                      operator: (conditional_match_operator)
+                      right: (conditional_pattern
                         (command_substitution
                           body: (command_substitution_body
+                            (linebreak
+                              (newline_list))
                             (complete_commands
                               command: (complete_command
                                 body: (list
@@ -1594,41 +1555,60 @@ E
                                           body: (simple_command
                                             name: (word
                                               (literal))
-                                            redirect: (io_redirect
-                                              body: (io_here
-                                                operator: (dless)
-                                                end: (here_end
-                                                  word: (word
-                                                    (literal)))))))))))))))))))))))))
-    separator: (newline_list)
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal)))))))))
-    separator: (newline_list)
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal)))))))))
+                                            argument: (word
+                                              (extglob_pattern
+                                                operator: (extglob_operator)
+                                                alternative: (extglob_alternative
+                                                  (command_substitution
+                                                    body: (command_substitution_body
+                                                      (complete_commands
+                                                        command: (complete_command
+                                                          body: (list
+                                                            and_or: (and_or
+                                                              pipeline: (pipeline
+                                                                (pipe_sequence
+                                                                  command: (command
+                                                                    body: (simple_command
+                                                                      name: (word
+                                                                        (literal))
+                                                                      redirect: (io_redirect
+                                                                        body: (io_here
+                                                                          operator: (dless)
+                                                                          end: (here_end
+                                                                            word: (word
+                                                                              (literal)))))))))))))))))))))))))
+                              separator: (newline_list)
+                              command: (complete_command
+                                body: (list
+                                  and_or: (and_or
+                                    pipeline: (pipeline
+                                      (pipe_sequence
+                                        command: (command
+                                          body: (simple_command
+                                            name: (word
+                                              (literal)))))))))
+                              separator: (newline_list)
+                              command: (complete_command
+                                body: (list
+                                  and_or: (and_or
+                                    pipeline: (pipeline
+                                      (pipe_sequence
+                                        command: (command
+                                          body: (simple_command
+                                            name: (word
+                                              (literal)))))))))
+                              separator: (newline_list))))))
+                    (conditional_close)))))))))
     separator: (newline_list)))
 
 ==================
 quoting an extglob substitution restores pending document inheritance
-:language(bash_extglob)
 ==================
+[[ x == $(
 : @("$(cat <<E)")
 x
 E
+) ]]
 
 ------------------
 
@@ -1640,70 +1620,18 @@ E
           pipeline: (pipeline
             (pipe_sequence
               command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (extglob_pattern
-                      operator: (extglob_operator)
-                      alternative: (extglob_alternative
-                        (double_quoted
-                          (command_substitution
-                            body: (command_substitution_body
-                              (complete_commands
-                                command: (complete_command
-                                  body: (list
-                                    and_or: (and_or
-                                      pipeline: (pipeline
-                                        (pipe_sequence
-                                          command: (command
-                                            body: (simple_command
-                                              name: (word
-                                                (literal))
-                                              redirect: (io_redirect
-                                                body: (io_here
-                                                  operator: (dless)
-                                                  end: (here_end
-                                                    word: (word
-                                                      (literal))))))))))))))))))))))))))
-    separator: (newline_list
-      (here_document_sequence
-        line_end: (here_document_line_end)
-        document: (here_document
-          body: (here_document_body
-            (here_document_text))
-          end: (here_document_end
-            (here_document_end_text)))))))
-
-==================
-brace alternatives retain inherited documents at their source position
-:language(bash_extglob)
-==================
-: @({a,$(cat <<E)})
-x
-E
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (literal)
-                    (brace_expansion
-                      alternative: (brace_alternative
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
                         (literal))
-                      alternative: (brace_alternative
+                      operator: (conditional_match_operator)
+                      right: (conditional_pattern
                         (command_substitution
                           body: (command_substitution_body
+                            (linebreak
+                              (newline_list))
                             (complete_commands
                               command: (complete_command
                                 body: (list
@@ -1714,39 +1642,132 @@ E
                                           body: (simple_command
                                             name: (word
                                               (literal))
-                                            redirect: (io_redirect
-                                              body: (io_here
-                                                operator: (dless)
-                                                end: (here_end
-                                                  word: (word
-                                                    (literal)))))))))))))))))
-                    (literal)))))))))
-    separator: (newline_list)
+                                            argument: (word
+                                              (extglob_pattern
+                                                operator: (extglob_operator)
+                                                alternative: (extglob_alternative
+                                                  (double_quoted
+                                                    (command_substitution
+                                                      body: (command_substitution_body
+                                                        (complete_commands
+                                                          command: (complete_command
+                                                            body: (list
+                                                              and_or: (and_or
+                                                                pipeline: (pipeline
+                                                                  (pipe_sequence
+                                                                    command: (command
+                                                                      body: (simple_command
+                                                                        name: (word
+                                                                          (literal))
+                                                                        redirect: (io_redirect
+                                                                          body: (io_here
+                                                                            operator: (dless)
+                                                                            end: (here_end
+                                                                              word: (word
+                                                                                (literal))))))))))))))))))))))))))
+                              separator: (newline_list
+                                (here_document_sequence
+                                  line_end: (here_document_line_end)
+                                  document: (here_document
+                                    body: (here_document_body
+                                      (here_document_text))
+                                    end: (here_document_end
+                                      (here_document_end_text))))))))))
+                    (conditional_close)))))))))
+    separator: (newline_list)))
+
+==================
+brace alternatives retain inherited documents at their source position
+==================
+[[ x == $(
+: @({a,$(cat <<E)})
+x
+E
+) ]]
+
+------------------
+
+(program
+  commands: (complete_commands
     command: (complete_command
       body: (list
         and_or: (and_or
           pipeline: (pipeline
             (pipe_sequence
               command: (command
-                body: (simple_command
-                  name: (word
-                    (literal)))))))))
-    separator: (newline_list)
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal)))))))))
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
+                        (literal))
+                      operator: (conditional_match_operator)
+                      right: (conditional_pattern
+                        (command_substitution
+                          body: (command_substitution_body
+                            (linebreak
+                              (newline_list))
+                            (complete_commands
+                              command: (complete_command
+                                body: (list
+                                  and_or: (and_or
+                                    pipeline: (pipeline
+                                      (pipe_sequence
+                                        command: (command
+                                          body: (simple_command
+                                            name: (word
+                                              (literal))
+                                            argument: (word
+                                              (literal)
+                                              (brace_expansion
+                                                alternative: (brace_alternative
+                                                  (literal))
+                                                alternative: (brace_alternative
+                                                  (command_substitution
+                                                    body: (command_substitution_body
+                                                      (complete_commands
+                                                        command: (complete_command
+                                                          body: (list
+                                                            and_or: (and_or
+                                                              pipeline: (pipeline
+                                                                (pipe_sequence
+                                                                  command: (command
+                                                                    body: (simple_command
+                                                                      name: (word
+                                                                        (literal))
+                                                                      redirect: (io_redirect
+                                                                        body: (io_here
+                                                                          operator: (dless)
+                                                                          end: (here_end
+                                                                            word: (word
+                                                                              (literal)))))))))))))))))
+                                              (literal)))))))))
+                              separator: (newline_list)
+                              command: (complete_command
+                                body: (list
+                                  and_or: (and_or
+                                    pipeline: (pipeline
+                                      (pipe_sequence
+                                        command: (command
+                                          body: (simple_command
+                                            name: (word
+                                              (literal)))))))))
+                              separator: (newline_list)
+                              command: (complete_command
+                                body: (list
+                                  and_or: (and_or
+                                    pipeline: (pipeline
+                                      (pipe_sequence
+                                        command: (command
+                                          body: (simple_command
+                                            name: (word
+                                              (literal)))))))))
+                              separator: (newline_list))))))
+                    (conditional_close)))))))))
     separator: (newline_list)))
 
 ==================
 regex groups keep unfinished documents inside substitutions
-:language(bash_extglob)
-:language(bash)
 ==================
 [[ x =~ ($(cat <<E)) ]]
 x
@@ -1817,8 +1838,6 @@ E
 
 ==================
 conditional patterns keep unfinished documents inside substitutions
-:language(bash_extglob)
-:language(bash)
 ==================
 [[ x == @($(cat <<E)) ]]
 x
@@ -1888,11 +1907,12 @@ E
 
 ==================
 parameter patterns inherit documents from closed substitutions
-:language(bash_extglob)
 ==================
+[[ x == $(
 : ${u#@($(cat <<E))}
 x
 E
+) ]]
 
 ------------------
 
@@ -1904,47 +1924,67 @@ E
           pipeline: (pipeline
             (pipe_sequence
               command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (parameter_expansion
-                      parameter: (variable_name)
-                      operator: (parameter_pattern_operator)
-                      pattern: (parameter_pattern
-                        (extglob_pattern
-                          operator: (extglob_operator)
-                          alternative: (extglob_alternative
-                            (command_substitution
-                              body: (command_substitution_body
-                                (complete_commands
-                                  command: (complete_command
-                                    body: (list
-                                      and_or: (and_or
-                                        pipeline: (pipeline
-                                          (pipe_sequence
-                                            command: (command
-                                              body: (simple_command
-                                                name: (word
-                                                  (literal))
-                                                redirect: (io_redirect
-                                                  body: (io_here
-                                                    operator: (dless)
-                                                    end: (here_end
-                                                      word: (word
-                                                        (literal)))))))))))))))))))))))))))
-    separator: (newline_list
-      (here_document_sequence
-        line_end: (here_document_line_end)
-        document: (here_document
-          body: (here_document_body
-            (here_document_text))
-          end: (here_document_end
-            (here_document_end_text)))))))
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
+                        (literal))
+                      operator: (conditional_match_operator)
+                      right: (conditional_pattern
+                        (command_substitution
+                          body: (command_substitution_body
+                            (linebreak
+                              (newline_list))
+                            (complete_commands
+                              command: (complete_command
+                                body: (list
+                                  and_or: (and_or
+                                    pipeline: (pipeline
+                                      (pipe_sequence
+                                        command: (command
+                                          body: (simple_command
+                                            name: (word
+                                              (literal))
+                                            argument: (word
+                                              (parameter_expansion
+                                                parameter: (variable_name)
+                                                operator: (parameter_pattern_operator)
+                                                pattern: (parameter_pattern
+                                                  (extglob_pattern
+                                                    operator: (extglob_operator)
+                                                    alternative: (extglob_alternative
+                                                      (command_substitution
+                                                        body: (command_substitution_body
+                                                          (complete_commands
+                                                            command: (complete_command
+                                                              body: (list
+                                                                and_or: (and_or
+                                                                  pipeline: (pipeline
+                                                                    (pipe_sequence
+                                                                      command: (command
+                                                                        body: (simple_command
+                                                                          name: (word
+                                                                            (literal))
+                                                                          redirect: (io_redirect
+                                                                            body: (io_here
+                                                                              operator: (dless)
+                                                                              end: (here_end
+                                                                                word: (word
+                                                                                  (literal)))))))))))))))))))))))))))
+                              separator: (newline_list
+                                (here_document_sequence
+                                  line_end: (here_document_line_end)
+                                  document: (here_document
+                                    body: (here_document_body
+                                      (here_document_text))
+                                    end: (here_document_end
+                                      (here_document_end_text))))))))))
+                    (conditional_close)))))))))
+    separator: (newline_list)))
 
 ==================
 plain parameter pattern source inherits documents from closed substitutions
-:language(bash)
 ==================
 : ${u#@($(cat <<E))}
 x
@@ -1999,8 +2039,6 @@ E
 
 ==================
 backquote continuation preserves its separate input owner
-:language(bash_extglob)
-:language(bash)
 ==================
 : `: $(cat <<E) \
  x`
@@ -2079,8 +2117,6 @@ E
 
 ==================
 a pending backquote document ends at its own input boundary
-:language(bash_extglob)
-:language(bash)
 ==================
 x=`cat <<EOF\\`
 ------------------
@@ -2118,8 +2154,6 @@ x=`cat <<EOF\\`
 
 ==================
 a backquote closer ends an unfinished document without an end node
-:language(bash_extglob)
-:language(bash)
 ==================
 : `cat <<IN
 body
@@ -2180,8 +2214,6 @@ echo AFTER
 
 ==================
 an outer document end preserves an unfinished nested backquote document
-:language(bash_extglob)
-:language(bash)
 ==================
 cat <<OUT
 `cat <<IN
@@ -2242,8 +2274,6 @@ OUT
 
 ==================
 a backquote closer ends its own delimiter input line
-:language(bash_extglob)
-:language(bash)
 ==================
 : `cat <<E
 body
@@ -2293,8 +2323,6 @@ E`
 
 ==================
 a document inside a delimiter inherits outer source
-:language(bash_extglob)
-:language(bash)
 ==================
 : <<$(cat <<E)
 body
@@ -2348,8 +2376,6 @@ E
 
 ==================
 arithmetic command fallback reads a body before the outer subshell closes
-:language(bash_extglob)
-:language(bash)
 ==================
 ((cat) <<E
 BODY
@@ -2402,3 +2428,71 @@ E
                                 end: (here_document_end
                                   (here_document_end_text))))))))))))))))
     separator: (newline_list)))
+
+==================
+a substitution fallback ends its body inside the outer delimiter word
+==================
+cat <<$((cat) <<E
+${x-)}
+)
+BODY
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  redirect: (io_redirect
+                    body: (io_here
+                      operator: (dless)
+                      end: (here_end
+                        word: (word
+                          (command_substitution
+                            body: (command_substitution_body
+                              (complete_commands
+                                command: (complete_command
+                                  body: (list
+                                    and_or: (and_or
+                                      pipeline: (pipeline
+                                        (pipe_sequence
+                                          command: (command
+                                            body: (compound_command
+                                              (subshell
+                                                body: (compound_list
+                                                  body: (term
+                                                    and_or: (and_or
+                                                      pipeline: (pipeline
+                                                        (pipe_sequence
+                                                          command: (command
+                                                            body: (simple_command
+                                                              name: (word
+                                                                (literal)))))))))))
+                                            redirects: (redirect_list
+                                              redirect: (io_redirect
+                                                body: (io_here
+                                                  operator: (dless)
+                                                  end: (here_end
+                                                    word: (word
+                                                      (literal))))))))))))
+                                separator: (newline_list
+                                  (here_document_sequence
+                                    line_end: (here_document_line_end)
+                                    document: (here_document
+                                      body: (here_document_body
+                                        (here_document_text))))))))
+                          (literal))))))))))))
+    separator: (newline_list
+      (here_document_sequence
+        line_end: (here_document_line_end)
+        document: (here_document
+          body: (here_document_body
+            (here_document_text)
+            (here_document_text)))))))

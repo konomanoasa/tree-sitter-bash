@@ -4,18 +4,14 @@
 [![crates.io](https://img.shields.io/crates/v/konomanoasa-tree-sitter-bash)](https://crates.io/crates/konomanoasa-tree-sitter-bash)
 [![npm](https://img.shields.io/npm/v/@konomanoasa/tree-sitter-bash)](https://www.npmjs.com/package/@konomanoasa/tree-sitter-bash)
 
-[Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammars for
-GNU Bourne Again SHell 5.3.
+[Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for
+GNU Bourne Again SHell 5.3 with its default settings.
 
 ## Installation
 
 ```sh
 npm install @konomanoasa/tree-sitter-bash
 ```
-
-## Parsing Option
-
-For Bash parsing with `extglob` enabled, use `bash_extglob`.
 
 ## Parsing Policy
 
@@ -24,8 +20,7 @@ For Bash parsing with `extglob` enabled, use `bash_extglob`.
 ## Development
 
 ```sh
-npm install
-npm run build
+npm ci
 npm test
 ```
 

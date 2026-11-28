@@ -12,38 +12,32 @@ const cases = [
   {
     name: "ordinary argument",
     source: ": @(a|b)",
-    extglob: true,
-    pattern: "@(a|b)",
+    error: true,
   },
   {
     name: "assignment value",
     source: "x=@(a|b)",
-    extglob: true,
-    pattern: "@(a|b)",
+    error: true,
   },
   {
     name: "case pattern",
     source: "case a in @(a|b)) :;; esac",
-    extglob: true,
-    pattern: "@(a|b)",
+    error: true,
   },
   {
     name: "case selector",
     source: "case @(a|b) in a) :;; esac",
-    extglob: true,
-    pattern: "@(a|b)",
+    error: true,
   },
   {
     name: "conditional left operand",
     source: "[[ @(a|b) == a ]]",
-    extglob: true,
-    pattern: "@(a|b)",
+    error: true,
   },
   {
     name: "conditional unary operand",
     source: "[[ -n @(a|b) ]]",
-    extglob: true,
-    pattern: "@(a|b)",
+    error: true,
   },
   {
     name: "conditional match operand",
@@ -68,26 +62,22 @@ const cases = [
   {
     name: "parameter value",
     source: `: \${x:-@(a|b)}`,
-    pattern: "@(a|b)",
-    patternRequiresExtglob: true,
+    pattern: null,
   },
   {
     name: "parameter removal",
     source: `: \${x#@(a|b)}`,
-    pattern: "@(a|b)",
-    patternRequiresExtglob: true,
+    pattern: null,
   },
   {
     name: "parameter replacement",
     source: `: \${x/@(a|b)/v}`,
-    pattern: "@(a|b)",
-    patternRequiresExtglob: true,
+    pattern: null,
   },
   {
     name: "parameter replacement value",
     source: `: \${x/a/@(a|b)}`,
-    pattern: "@(a|b)",
-    patternRequiresExtglob: true,
+    pattern: null,
   },
   {
     name: "parameter value in conditional match operand",
@@ -97,8 +87,7 @@ const cases = [
   {
     name: "parameter value in conditional left operand",
     source: `[[ \${x:-@(a|b)} == a ]]`,
-    pattern: "@(a|b)",
-    patternRequiresExtglob: true,
+    pattern: null,
   },
   {
     name: "subscript stays unresolved",
@@ -108,7 +97,6 @@ const cases = [
   {
     name: "adjacent function parentheses",
     source: "@() { :; }",
-    extglob: false,
     pattern: null,
   },
   {
@@ -119,26 +107,22 @@ const cases = [
   {
     name: "command substitution",
     source: ": $(: @(a|b))",
-    extglob: true,
-    pattern: "@(a|b)",
+    error: true,
   },
   {
     name: "quoted command substitution",
     source: ': "$(: @(a|b))"',
-    extglob: true,
-    pattern: "@(a|b)",
+    error: true,
   },
   {
     name: "current shell substitution",
     source: `: \${ : @(a|b); }`,
-    extglob: true,
-    pattern: "@(a|b)",
+    error: true,
   },
   {
     name: "process substitution",
     source: ": <(: @(a|b))",
-    extglob: true,
-    pattern: "@(a|b)",
+    error: true,
   },
   {
     name: "conditional RHS command substitution",
@@ -163,14 +147,12 @@ const cases = [
   {
     name: "regex does not enable nested extglob",
     source: "[[ a =~ $(: @(a|b)) ]]",
-    extglob: true,
-    pattern: "@(a|b)",
+    error: true,
   },
   {
     name: "conditional pattern condition ends with its word",
     source: "[[ a == @(a|b) ]]; : @(a|b)",
-    extglob: true,
-    pattern: "@(a|b)",
+    error: true,
   },
   {
     name: "conditional left word does not consume the enclosing pattern condition",
@@ -180,8 +162,7 @@ const cases = [
   {
     name: "here delimiter",
     source: ": <<@(a|b)\nbody\n@(a|b)\n",
-    extglob: true,
-    pattern: "@(a|b)",
+    error: true,
   },
   {
     name: "here delimiter in conditional RHS",
@@ -191,9 +172,7 @@ const cases = [
   {
     name: "brace and extglob source",
     source: ": {a,@(b|c)}",
-    extglob: true,
-    pattern: "@(b|c)",
-    brace: true,
+    error: true,
   },
   {
     name: "brace lookahead preserves a conditional RHS delimiter",
@@ -210,7 +189,6 @@ const cases = [
   {
     name: "brace lookahead preserves disabled extglob function syntax",
     source: ": {x,$(@() { :; }; @)}",
-    extglob: false,
     pattern: null,
     brace: true,
   },
@@ -225,8 +203,31 @@ for (const grammar of grammars) {
     after(() => {
       parser?.close();
     });
-    const extglob = grammar.name === "bash_extglob";
     const nodes = (source) => parseNodes(parser, source);
+    test("a crossed extglob preserves the command and process substitution containing a case arm", () => {
+      const body = "case x in x) printf x;; esac";
+      for (const [open, kind] of [
+        ["$(", "command_substitution"],
+        ["<(", "process_substitution"],
+      ]) {
+        const word = `${open}${body})`;
+        for (const prefix of ["", "@("]) {
+          const source = `[[ z == ${prefix}${word} ]]\n`;
+          assert.deepEqual(
+            nodes(source)
+              .filter(({ type }) =>
+                [kind, "case_clause", "extglob_pattern"].includes(type),
+              )
+              .map(({ type, text }) => [type, text]),
+            [
+              [kind, word],
+              ["case_clause", body],
+            ],
+            source,
+          );
+        }
+      }
+    });
     test("source option commands do not change brace pattern or replacement classification", () => {
       const source = `echo {a,b} *.txt "\${x/a/&}"\n`;
       const kinds = [
@@ -679,7 +680,6 @@ for (const grammar of grammars) {
         ["a=(x=~)\n", "x=", "x={a,b}", true],
         ["a=(x=~)\necho AFTER\n", ")", "", false],
         ["a=([0]=~)\necho AFTER\n", "~", '"', false],
-        ...(extglob ? [["a=(x=~)\n", "~", "@(a|b):~", true]] : []),
       ]) {
         assertEditRoundTrip(parser, { seed, remove, insert, valid });
       }
@@ -726,16 +726,6 @@ for (const grammar of grammars) {
           type: "parameter_expansion",
           status: 0,
         },
-        ...(extglob
-          ? [
-              {
-                prefix: ": @($'\\",
-                suffix: "')\n",
-                type: "extglob_pattern",
-                status: 0,
-              },
-            ]
-          : []),
       ]) {
         const source = Buffer.concat([
           Buffer.from(prefix),
@@ -758,13 +748,6 @@ for (const grammar of grammars) {
         { insert: "a$[1+2]d", type: "arithmetic_expansion", text: "$[1+2]" },
         { insert: "~user", type: "tilde_expansion", text: "~user" },
       ];
-      if (extglob) {
-        replacements.push({
-          insert: "a@(b|c)d",
-          type: "extglob_pattern",
-          text: "@(b|c)",
-        });
-      }
       for (const seed of ["aaaa\n", "echo aaaa\n"]) {
         for (const { insert, type, text } of replacements) {
           assert.deepEqual(
@@ -1194,1684 +1177,1694 @@ for (const grammar of grammars) {
       }
     });
 
-    if (grammar.name === "bash_extglob") {
-      test("a line continuation at the end of input becomes a trailing backslash", () => {
-        assertEditRoundTrip(parser, {
-          seed: "echo a\\\nb\n",
-          remove: "\nb\n",
-          insert: "",
-          valid: true,
-        });
+    test("a line continuation at the end of input becomes a trailing backslash", () => {
+      assertEditRoundTrip(parser, {
+        seed: "echo a\\\nb\n",
+        remove: "\nb\n",
+        insert: "",
+        valid: true,
       });
+    });
 
-      for (const { name, prefixes, source, types, expected } of [
-        {
-          name: "array types and values leave subscript interpretation unresolved",
-          prefixes: [
-            "declare -a a\n",
-            "declare -A a\n",
-            "declare -i a\n",
-            "declare -n a=other\n",
-            "a=other\n",
-          ],
-          source: `: "\${a[x+1]}" $((a[x+1]))\n`,
-          types: [
-            "array_reference",
-            "arithmetic_array_reference",
-            "arithmetic_candidate_binary_expression",
-          ],
-          expected: [
-            ["array_reference", "a[x+1]"],
-            ["arithmetic_candidate_binary_expression", "x+1"],
-            ["arithmetic_array_reference", "a[x+1]"],
-            ["arithmetic_candidate_binary_expression", "x+1"],
-          ],
-        },
-        {
-          name: "replacement settings preserve ampersand source and quoting",
-          prefixes: [
-            "shopt -s patsub_replacement\n",
-            "shopt -u patsub_replacement\n",
-          ],
-          source: `: "\${x/a/&}" "\${x/a/\\&}" "\${x/a/"&"}"\n`,
-          types: ["parameter_word", "escaped_character", "double_quote_text"],
-          expected: [
-            ["parameter_word", "&"],
-            ["parameter_word", "\\&"],
-            ["escaped_character", "\\&"],
-            ["parameter_word", '"&"'],
-            ["double_quote_text", "&"],
-          ],
-        },
-        {
-          name: "expansion settings retain brace and pattern candidates",
-          prefixes: [
-            "set -B +f; shopt -s globstar nocaseglob globasciiranges\n",
-            "set +B -f; shopt -u globstar nocaseglob globasciiranges\n",
-          ],
-          source: ": {a,b} **/[a-z]\n",
-          types: [
-            "brace_expansion",
-            "pattern_star_source",
-            "pattern_bracket_source",
-          ],
-          expected: [
-            ["brace_expansion", "{a,b}"],
-            ["pattern_star_source", "*"],
-            ["pattern_star_source", "*"],
-            ["pattern_bracket_source", "[a-z]"],
-          ],
-        },
-        {
-          name: "translation settings retain untranslated locale quote source",
-          prefixes: [
-            "shopt -s noexpand_translation\n",
-            "shopt -u noexpand_translation\n",
-          ],
-          source: ': $"$x"\n',
-          types: ["locale_quoted", "parameter_expansion"],
-          expected: [
-            ["locale_quoted", '$"$x"'],
-            ["parameter_expansion", "$x"],
-          ],
-        },
-        {
-          name: "extglob syntax follows the fixed enabled parsing condition",
-          prefixes: ["shopt -s extglob\n", "shopt -u extglob\n"],
-          source: ": @(a|b)\n",
-          types: ["extglob_pattern", "extglob_alternative"],
-          expected: [
-            ["extglob_pattern", "@(a|b)"],
-            ["extglob_alternative", "a"],
-            ["extglob_alternative", "b"],
-          ],
-        },
-        {
-          name: "extquote boundaries follow the fixed enabled parsing condition",
-          prefixes: ["shopt -s extquote\n", "shopt -u extquote\n"],
-          source: `: "\${x:-$'}'}" "\${x:-$"$v"}"\n`,
-          types: ["dollar_single_quoted", "locale_quoted"],
-          expected: [
-            ["dollar_single_quoted", "$'}'"],
-            ["locale_quoted", '$"$v"'],
-          ],
-        },
-        {
-          name: "keyword settings do not resolve argument words into assignments",
-          prefixes: ["set -k\n", "set +k\n"],
-          source: ": x=$value\n",
-          types: ["word", "assignment_word", "parameter_expansion"],
-          expected: [
-            ["word", ":"],
-            ["word", "x=$value"],
-            ["parameter_expansion", "$value"],
-          ],
-        },
+    for (const { name, prefixes, source, types, expected } of [
+      {
+        name: "array types and values leave subscript interpretation unresolved",
+        prefixes: [
+          "declare -a a\n",
+          "declare -A a\n",
+          "declare -i a\n",
+          "declare -n a=other\n",
+          "a=other\n",
+        ],
+        source: `: "\${a[x+1]}" $((a[x+1]))\n`,
+        types: [
+          "array_reference",
+          "arithmetic_array_reference",
+          "arithmetic_candidate_binary_expression",
+        ],
+        expected: [
+          ["array_reference", "a[x+1]"],
+          ["arithmetic_candidate_binary_expression", "x+1"],
+          ["arithmetic_array_reference", "a[x+1]"],
+          ["arithmetic_candidate_binary_expression", "x+1"],
+        ],
+      },
+      {
+        name: "replacement settings preserve ampersand source and quoting",
+        prefixes: [
+          "shopt -s patsub_replacement\n",
+          "shopt -u patsub_replacement\n",
+        ],
+        source: `: "\${x/a/&}" "\${x/a/\\&}" "\${x/a/"&"}"\n`,
+        types: ["parameter_word", "escaped_character", "double_quote_text"],
+        expected: [
+          ["parameter_word", "&"],
+          ["parameter_word", "\\&"],
+          ["escaped_character", "\\&"],
+          ["parameter_word", '"&"'],
+          ["double_quote_text", "&"],
+        ],
+      },
+      {
+        name: "expansion settings retain brace and pattern candidates",
+        prefixes: [
+          "set -B +f; shopt -s globstar nocaseglob globasciiranges\n",
+          "set +B -f; shopt -u globstar nocaseglob globasciiranges\n",
+        ],
+        source: ": {a,b} **/[a-z]\n",
+        types: [
+          "brace_expansion",
+          "pattern_star_source",
+          "pattern_bracket_source",
+        ],
+        expected: [
+          ["brace_expansion", "{a,b}"],
+          ["pattern_star_source", "*"],
+          ["pattern_star_source", "*"],
+          ["pattern_bracket_source", "[a-z]"],
+        ],
+      },
+      {
+        name: "translation settings retain untranslated locale quote source",
+        prefixes: [
+          "shopt -s noexpand_translation\n",
+          "shopt -u noexpand_translation\n",
+        ],
+        source: ': $"$x"\n',
+        types: ["locale_quoted", "parameter_expansion"],
+        expected: [
+          ["locale_quoted", '$"$x"'],
+          ["parameter_expansion", "$x"],
+        ],
+      },
+      {
+        name: "conditional match operands recognize extglob after either setting command",
+        prefixes: ["shopt -s extglob\n", "shopt -u extglob\n"],
+        source: "[[ x == @(a|b) ]]\n",
+        types: ["extglob_pattern", "extglob_alternative"],
+        expected: [
+          ["extglob_pattern", "@(a|b)"],
+          ["extglob_alternative", "a"],
+          ["extglob_alternative", "b"],
+        ],
+      },
+      {
+        name: "extquote boundaries follow the fixed enabled parsing condition",
+        prefixes: ["shopt -s extquote\n", "shopt -u extquote\n"],
+        source: `: "\${x:-$'}'}" "\${x:-$"$v"}"\n`,
+        types: ["dollar_single_quoted", "locale_quoted"],
+        expected: [
+          ["dollar_single_quoted", "$'}'"],
+          ["locale_quoted", '$"$v"'],
+        ],
+      },
+      {
+        name: "keyword settings do not resolve argument words into assignments",
+        prefixes: ["set -k\n", "set +k\n"],
+        source: ": x=$value\n",
+        types: ["word", "assignment_word", "parameter_expansion"],
+        expected: [
+          ["word", ":"],
+          ["word", "x=$value"],
+          ["parameter_expansion", "$value"],
+        ],
+      },
+    ]) {
+      test(name, () => {
+        let previous;
+        for (const prefix of prefixes) {
+          const offset = Buffer.byteLength(prefix);
+          const actual = nodes(prefix + source)
+            .filter(({ start }) => start >= offset)
+            .map(({ start, end, ...node }) => ({
+              ...node,
+              start: start - offset,
+              end: end - offset,
+            }));
+          assert.deepEqual(
+            actual
+              .filter(({ type }) => types.includes(type))
+              .map(({ type, text }) => [type, text]),
+            expected,
+            prefix,
+          );
+          if (previous !== undefined)
+            assert.deepEqual(actual, previous, prefix);
+          previous = actual;
+        }
+      });
+    }
+
+    test("ERE groups and alternatives extend a word starting with closing brackets", () => {
+      for (const expression of [
+        "]](a)",
+        "]]\\\n(a)",
+        "]]()",
+        "]]|x",
+        "]]||x",
       ]) {
-        test(name, () => {
-          let previous;
-          for (const prefix of prefixes) {
-            const offset = Buffer.byteLength(prefix);
-            const actual = nodes(prefix + source)
-              .filter(({ start }) => start >= offset)
-              .map(({ start, end, ...node }) => ({
-                ...node,
-                start: start - offset,
-                end: end - offset,
-              }));
-            assert.deepEqual(
-              actual
-                .filter(({ type }) => types.includes(type))
-                .map(({ type, text }) => [type, text]),
-              expected,
-              prefix,
-            );
-            if (previous !== undefined)
-              assert.deepEqual(actual, previous, prefix);
-            previous = actual;
-          }
-        });
-      }
-
-      test("ERE groups and alternatives extend a word starting with closing brackets", () => {
-        for (const expression of [
-          "]](a)",
-          "]]\\\n(a)",
-          "]]()",
-          "]]|x",
-          "]]||x",
-        ]) {
-          const actual = nodes(`[[ x =~ ${expression} ]]\n`);
-          assert.deepEqual(
-            actual
-              .filter(({ type }) => type === "regex_operand")
-              .map(({ text }) => text),
-            [expression],
-          );
-        }
-      });
-
-      test("arithmetic source retains every operator without imposing precedence", () => {
-        const expression =
-          "0x$y + - ! ~ = += -= *= /= %= <<= >>= &= ^= |= ? : || && | ^ & == != <= >= < > << >> * / % ** , ++ --";
-        for (const source of [
-          `echo $((${expression}))\n`,
-          `((${expression}))\n`,
-          `for ((${expression};0;)); do :; done\n`,
-        ]) {
-          const actual = nodes(source);
-          assert.deepEqual(
-            actual
-              .filter(({ type }) => type === "arithmetic_operator")
-              .map(({ text }) => text),
-            [
-              "+",
-              "-",
-              "!",
-              "~",
-              "=",
-              "+=",
-              "-=",
-              "*=",
-              "/=",
-              "%=",
-              "<<=",
-              ">>=",
-              "&=",
-              "^=",
-              "|=",
-              "?",
-              ":",
-              "||",
-              "&&",
-              "|",
-              "^",
-              "&",
-              "==",
-              "!=",
-              "<=",
-              ">=",
-              "<",
-              ">",
-              "<<",
-              ">>",
-              "*",
-              "/",
-              "%",
-              "**",
-              ",",
-              "++",
-              "--",
-            ],
-          );
-          assert.equal(
-            actual.filter(({ type }) => type === "arithmetic_source_expression")
-              .length,
-            1,
-          );
-          assert.equal(
-            actual.filter(({ type }) => type === "arithmetic_binary_expression")
-              .length,
-            0,
-          );
-        }
-      });
-
-      test("arithmetic source uses the longest operator across line continuations", () => {
-        const actual = nodes(
-          "echo $((0x$y +++ --- **= <<<= +\\\n= &\\\n& >\\\n>\\\n=))\n",
+        const actual = nodes(`[[ x =~ ${expression} ]]\n`);
+        assert.deepEqual(
+          actual
+            .filter(({ type }) => type === "regex_operand")
+            .map(({ text }) => text),
+          [expression],
         );
+      }
+    });
+
+    test("arithmetic source retains every operator without imposing precedence", () => {
+      const expression =
+        "0x$y + - ! ~ = += -= *= /= %= <<= >>= &= ^= |= ? : || && | ^ & == != <= >= < > << >> * / % ** , ++ --";
+      for (const source of [
+        `echo $((${expression}))\n`,
+        `((${expression}))\n`,
+        `for ((${expression};0;)); do :; done\n`,
+      ]) {
+        const actual = nodes(source);
         assert.deepEqual(
           actual
             .filter(({ type }) => type === "arithmetic_operator")
             .map(({ text }) => text),
           [
-            "++",
             "+",
-            "--",
             "-",
-            "**",
+            "!",
+            "~",
             "=",
-            "<<",
+            "+=",
+            "-=",
+            "*=",
+            "/=",
+            "%=",
+            "<<=",
+            ">>=",
+            "&=",
+            "^=",
+            "|=",
+            "?",
+            ":",
+            "||",
+            "&&",
+            "|",
+            "^",
+            "&",
+            "==",
+            "!=",
             "<=",
-            "+\\\n=",
-            "&\\\n&",
-            ">\\\n>\\\n=",
+            ">=",
+            "<",
+            ">",
+            "<<",
+            ">>",
+            "*",
+            "/",
+            "%",
+            "**",
+            ",",
+            "++",
+            "--",
           ],
         );
+        assert.equal(
+          actual.filter(({ type }) => type === "arithmetic_source_expression")
+            .length,
+          1,
+        );
+        assert.equal(
+          actual.filter(({ type }) => type === "arithmetic_binary_expression")
+            .length,
+          0,
+        );
+      }
+    });
+
+    test("arithmetic source uses the longest operator across line continuations", () => {
+      const actual = nodes(
+        "echo $((0x$y +++ --- **= <<<= +\\\n= &\\\n& >\\\n>\\\n=))\n",
+      );
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "arithmetic_operator")
+          .map(({ text }) => text),
+        [
+          "++",
+          "+",
+          "--",
+          "-",
+          "**",
+          "=",
+          "<<",
+          "<=",
+          "+\\\n=",
+          "&\\\n&",
+          ">\\\n>\\\n=",
+        ],
+      );
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "line_continuation")
+          .map(({ text }) => text),
+        ["\\", "\\", "\\", "\\"],
+      );
+    });
+
+    test("continued arithmetic quote prefixes preserve Unicode source ranges", () => {
+      const source = "echo $(( $\\\n'日' + $\\\n\"本\" ))\n";
+      const actual = nodes(source);
+      assert.deepEqual(
+        actual
+          .filter(({ type }) =>
+            ["dollar_single_quoted", "locale_quoted"].includes(type),
+          )
+          .map(({ text }) => text),
+        ["$\\\n'日'", '$\\\n"本"'],
+      );
+      const first = Buffer.from(source).indexOf("\\"),
+        second = Buffer.from(source).lastIndexOf("\\");
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "line_continuation")
+          .map(({ start, end, text }) => [start, end, text]),
+        [
+          [first, first + 1, "\\"],
+          [second, second + 1, "\\"],
+        ],
+      );
+    });
+
+    for (const { name, body, cases } of [
+      { name: "timed case", body: "time case x in x) :;; esac", cases: 1 },
+      {
+        name: "timing options",
+        body: "time -p -- case x in x) :;; esac",
+        cases: 1,
+      },
+      {
+        name: "unnamed coprocess",
+        body: "coproc case x in x) :;; esac",
+        cases: 1,
+      },
+      {
+        name: "quoted coprocess name",
+        body: 'coproc "worker" case x in x) :;; esac',
+        cases: 1,
+      },
+      {
+        name: "function without parentheses",
+        body: "function f { case x in x) :;; esac; }",
+        cases: 1,
+      },
+      {
+        name: "reserved spelling in a function name",
+        body: "function case { case x in x) :;; esac; }",
+        cases: 1,
+      },
+      { name: "array element", body: "a=(case)", cases: 0 },
+      {
+        name: "declaration array element",
+        body: "declare a=(case)",
+        cases: 0,
+      },
+      { name: "array comment", body: "a=(x # ) }\ny)", cases: 0 },
+      { name: "array bracket word", body: "a=([)])", cases: 0 },
+      { name: "array element subscript", body: "a=([)]=x)", cases: 0 },
+      {
+        name: "process substitution in an array",
+        body: "a=(<(case x in x) :;; esac))",
+        cases: 1,
+      },
+      { name: "assignment prefix", body: "a=1 case", cases: 0 },
+      { name: "redirect prefix", body: ">out case", cases: 0 },
+      {
+        name: "coprocess redirect",
+        body: "coproc worker >out case",
+        cases: 0,
+      },
+      {
+        name: "coprocess assignment",
+        body: "coproc worker x=y case",
+        cases: 0,
+      },
+      { name: "timed assignment subscript", body: "time a[)]=1 :", cases: 0 },
+      {
+        name: "coprocess assignment subscript",
+        body: "coproc worker a[)]=x",
+        cases: 0,
+      },
+      { name: "command after a pipe", body: ": | time case", cases: 0 },
+      {
+        name: "simple coprocess arguments",
+        body: "coproc worker time case",
+        cases: 0,
+      },
+      {
+        name: "ordinary command arguments",
+        body: ": time -p case",
+        cases: 0,
+      },
+      { name: "extglob leading hash", body: "[[ x == @(#|a) ]]", cases: 0 },
+      { name: "extglob alternative hash", body: "[[ x == @(a|#) ]]", cases: 0 },
+      {
+        name: "extglob case pattern",
+        body: "[[ x == $(case x in @(a|#)) :;; esac) ]]",
+        cases: 1,
+      },
+      {
+        name: "process substitution command",
+        body: "<(printf x) case",
+        cases: 0,
+      },
+      {
+        name: "process substitution argument",
+        body: ": <(printf x) case",
+        cases: 0,
+      },
+      { name: "combined redirection", body: ": &>out case", cases: 0 },
+      {
+        name: "combined append redirection",
+        body: ": &>>out case",
+        cases: 0,
+      },
+      {
+        name: "command after a combined pipe",
+        body: ": |& time case",
+        cases: 0,
+      },
+    ]) {
+      test(`substitution lookahead preserves brace structure around ${name}`, () => {
+        const word = `{a,$(${body})}`;
+        const actual = nodes(`: ${word}\n`);
         assert.deepEqual(
           actual
-            .filter(({ type }) => type === "line_continuation")
+            .filter(({ type }) => type === "brace_expansion")
             .map(({ text }) => text),
-          ["\\", "\\", "\\", "\\"],
+          [word],
+        );
+        assert.equal(
+          actual.filter(({ type }) => type === "case_clause").length,
+          cases,
         );
       });
+    }
 
-      test("continued arithmetic quote prefixes preserve Unicode source ranges", () => {
-        const source = "echo $(( $\\\n'日' + $\\\n\"本\" ))\n";
-        const actual = nodes(source);
-        assert.deepEqual(
-          actual
-            .filter(({ type }) =>
-              ["dollar_single_quoted", "locale_quoted"].includes(type),
-            )
-            .map(({ text }) => text),
-          ["$\\\n'日'", '$\\\n"本"'],
+    for (const prefix of ["time ", "coproc ", "coproc worker ", ": | "]) {
+      test(`braced substitution tracks group closing braces after ${prefix.trim()}`, () => {
+        const words = [" ", "| "].map(
+          (opener) => `{a,\${${opener}${prefix}{ :; }; }}`,
         );
-        const first = Buffer.from(source).indexOf("\\"),
-          second = Buffer.from(source).lastIndexOf("\\");
+        const actual = nodes(
+          `${words.map((word) => `: ${word}`).join("\n")}\n`,
+        );
         assert.deepEqual(
           actual
-            .filter(({ type }) => type === "line_continuation")
-            .map(({ start, end, text }) => [start, end, text]),
-          [
-            [first, first + 1, "\\"],
-            [second, second + 1, "\\"],
-          ],
+            .filter(({ type }) => type === "brace_expansion")
+            .map(({ text }) => text),
+          words,
+        );
+        assert.deepEqual(
+          actual
+            .filter(({ type }) => type === "brace_group")
+            .map(({ text }) => text),
+          ["{ :; }", "{ :; }"],
         );
       });
+    }
 
-      for (const { name, body, cases } of [
-        { name: "timed case", body: "time case x in x) :;; esac", cases: 1 },
-        {
-          name: "timing options",
-          body: "time -p -- case x in x) :;; esac",
-          cases: 1,
-        },
-        {
-          name: "unnamed coprocess",
-          body: "coproc case x in x) :;; esac",
-          cases: 1,
-        },
-        {
-          name: "quoted coprocess name",
-          body: 'coproc "worker" case x in x) :;; esac',
-          cases: 1,
-        },
-        {
-          name: "function without parentheses",
-          body: "function f { case x in x) :;; esac; }",
-          cases: 1,
-        },
-        {
-          name: "reserved spelling in a function name",
-          body: "function case { case x in x) :;; esac; }",
-          cases: 1,
-        },
-        { name: "array element", body: "a=(case)", cases: 0 },
-        {
-          name: "declaration array element",
-          body: "declare a=(case)",
-          cases: 0,
-        },
-        { name: "array comment", body: "a=(x # ) }\ny)", cases: 0 },
-        { name: "array bracket word", body: "a=([)])", cases: 0 },
-        { name: "array element subscript", body: "a=([)]=x)", cases: 0 },
-        {
-          name: "process substitution in an array",
-          body: "a=(<(case x in x) :;; esac))",
-          cases: 1,
-        },
-        { name: "assignment prefix", body: "a=1 case", cases: 0 },
-        { name: "redirect prefix", body: ">out case", cases: 0 },
-        {
-          name: "coprocess redirect",
-          body: "coproc worker >out case",
-          cases: 0,
-        },
-        {
-          name: "coprocess assignment",
-          body: "coproc worker x=y case",
-          cases: 0,
-        },
-        { name: "timed assignment subscript", body: "time a[)]=1 :", cases: 0 },
-        {
-          name: "coprocess assignment subscript",
-          body: "coproc worker a[)]=x",
-          cases: 0,
-        },
-        { name: "command after a pipe", body: ": | time case", cases: 0 },
-        {
-          name: "simple coprocess arguments",
-          body: "coproc worker time case",
-          cases: 0,
-        },
-        {
-          name: "ordinary command arguments",
-          body: ": time -p case",
-          cases: 0,
-        },
-        { name: "extglob leading hash", body: ": @(#|a)", cases: 0 },
-        { name: "extglob alternative hash", body: ": @(a|#)", cases: 0 },
-        {
-          name: "extglob case pattern",
-          body: "case x in @(a|#)) :;; esac",
-          cases: 1,
-        },
-        {
-          name: "process substitution command",
-          body: "<(printf x) case",
-          cases: 0,
-        },
-        {
-          name: "process substitution argument",
-          body: ": <(printf x) case",
-          cases: 0,
-        },
-        { name: "combined redirection", body: ": &>out case", cases: 0 },
-        {
-          name: "combined append redirection",
-          body: ": &>>out case",
-          cases: 0,
-        },
-        {
-          name: "command after a combined pipe",
-          body: ": |& time case",
-          cases: 0,
-        },
-      ]) {
-        test(`substitution lookahead preserves brace structure around ${name}`, () => {
-          const word = `{a,$(${body})}`;
-          const actual = nodes(`: ${word}\n`);
-          assert.deepEqual(
-            actual
-              .filter(({ type }) => type === "brace_expansion")
-              .map(({ text }) => text),
-            [word],
-          );
-          assert.equal(
-            actual.filter(({ type }) => type === "case_clause").length,
-            cases,
-          );
-        });
-      }
+    for (const condition of [
+      "x == }",
+      "x < y && -n }",
+      "( x == } )",
+      'x == "]]"',
+      "x == ]]suffix",
+      "x == <(case x in x) :;; esac)",
+      "x =~ (]]|})",
+      "x =~ (} ]] )",
+      "( # ) ]]\nx == } )",
+    ]) {
+      test(`conditional lookahead retains enclosing braces for ${condition}`, () => {
+        const word = `{a,\${ [[ ${condition} ]]; }}`;
+        const actual = nodes(`: ${word}\n`);
+        assert.deepEqual(
+          actual
+            .filter(({ type }) => type === "brace_expansion")
+            .map(({ text }) => text),
+          [word],
+        );
+        assert.deepEqual(
+          actual
+            .filter(({ type }) => type === "conditional_command")
+            .map(({ text }) => text),
+          [`[[ ${condition} ]]`],
+        );
+      });
+    }
 
-      for (const prefix of ["time ", "coproc ", "coproc worker ", ": | "]) {
-        test(`braced substitution tracks group closing braces after ${prefix.trim()}`, () => {
-          const words = [" ", "| "].map(
-            (opener) => `{a,\${${opener}${prefix}{ :; }; }}`,
-          );
-          const actual = nodes(
-            `${words.map((word) => `: ${word}`).join("\n")}\n`,
-          );
-          assert.deepEqual(
-            actual
-              .filter(({ type }) => type === "brace_expansion")
-              .map(({ text }) => text),
-            words,
-          );
-          assert.deepEqual(
-            actual
-              .filter(({ type }) => type === "brace_group")
-              .map(({ text }) => text),
-            ["{ :; }", "{ :; }"],
-          );
-        });
-      }
+    for (const parameter of [
+      "x[0]#'\"'",
+      "!x#'\"'",
+      "x/'\"'",
+      "x/y/'\"'",
+      "x^'\"'",
+      "x,'\"'",
+      "x['\"']#'}'",
+      "x[\\}]#'\"'",
+      "#x['\"']",
+    ]) {
+      test(`quoted parameter lookahead preserves braces around ${parameter}`, () => {
+        const expansion = `\${${parameter}}`;
+        const word = `{a,"${expansion}"}`;
+        const actual = nodes(`: ${word}\n`);
+        assert.deepEqual(
+          actual
+            .filter(({ type }) => type === "brace_expansion")
+            .map(({ text }) => text),
+          [word],
+        );
+        assert.deepEqual(
+          actual
+            .filter(({ type }) => type === "parameter_expansion")
+            .map(({ text }) => text),
+          [expansion],
+        );
+      });
+    }
 
-      for (const condition of [
-        "x == }",
-        "x < y && -n }",
-        "( x == } )",
-        'x == "]]"',
-        "x == ]]suffix",
-        "x == <(case x in x) :;; esac)",
-        "x =~ (]]|})",
-        "x =~ (} ]] )",
-        "( # ) ]]\nx == } )",
-      ]) {
-        test(`conditional lookahead retains enclosing braces for ${condition}`, () => {
-          const word = `{a,\${ [[ ${condition} ]]; }}`;
-          const actual = nodes(`: ${word}\n`);
-          assert.deepEqual(
-            actual
-              .filter(({ type }) => type === "brace_expansion")
-              .map(({ text }) => text),
-            [word],
-          );
-          assert.deepEqual(
-            actual
-              .filter(({ type }) => type === "conditional_command")
-              .map(({ text }) => text),
-            [`[[ ${condition} ]]`],
-          );
-        });
-      }
-
-      for (const parameter of [
-        "x[0]#'\"'",
-        "!x#'\"'",
-        "x/'\"'",
-        "x/y/'\"'",
-        "x^'\"'",
-        "x,'\"'",
-        "x['\"']#'}'",
-        "x[\\}]#'\"'",
-        "#x['\"']",
-      ]) {
-        test(`quoted parameter lookahead preserves braces around ${parameter}`, () => {
-          const expansion = `\${${parameter}}`;
-          const word = `{a,"${expansion}"}`;
-          const actual = nodes(`: ${word}\n`);
-          assert.deepEqual(
-            actual
-              .filter(({ type }) => type === "brace_expansion")
-              .map(({ text }) => text),
-            [word],
-          );
-          assert.deepEqual(
-            actual
-              .filter(({ type }) => type === "parameter_expansion")
-              .map(({ text }) => text),
-            [expansion],
-          );
-        });
-      }
-
-      for (const [source, expected] of [
+    for (const [source, expected] of [
+      [
+        "1?2:3:4",
         [
-          "1?2:3:4",
-          [
-            ["offset", "1?2:3"],
-            ["length", "4"],
-          ],
+          ["offset", "1?2:3"],
+          ["length", "4"],
         ],
+      ],
+      [
+        "1?0?2:3:4:2",
         [
-          "1?0?2:3:4:2",
-          [
-            ["offset", "1?0?2:3:4"],
-            ["length", "2"],
-          ],
+          ["offset", "1?0?2:3:4"],
+          ["length", "2"],
         ],
+      ],
+      [
+        "1?(2?3:4):5:2",
         [
-          "1?(2?3:4):5:2",
-          [
-            ["offset", "1?(2?3:4):5"],
-            ["length", "2"],
-          ],
+          ["offset", "1?(2?3:4):5"],
+          ["length", "2"],
         ],
+      ],
+      [
+        "(1?2):3",
         [
-          "(1?2):3",
-          [
-            ["offset", "(1?2)"],
-            ["length", "3"],
-          ],
+          ["offset", "(1?2)"],
+          ["length", "3"],
         ],
+      ],
+      [
+        "a[1:2]",
         [
-          "a[1:2]",
-          [
-            ["offset", "a[1"],
-            ["length", "2]"],
-          ],
+          ["offset", "a[1"],
+          ["length", "2]"],
         ],
+      ],
+      [
+        "a[(1:2)]:3",
         [
-          "a[(1:2)]:3",
-          [
-            ["offset", "a[(1:2)]"],
-            ["length", "3"],
-          ],
+          ["offset", "a[(1:2)]"],
+          ["length", "3"],
         ],
+      ],
+      [
+        'a["1:2"]:3',
         [
-          'a["1:2"]:3',
-          [
-            ["offset", 'a["1:2"]'],
-            ["length", "3"],
-          ],
+          ["offset", 'a["1:2"]'],
+          ["length", "3"],
         ],
+      ],
+      [
+        "1\\:2:3",
         [
-          "1\\:2:3",
-          [
-            ["offset", "1\\:2"],
-            ["length", "3"],
-          ],
+          ["offset", "1\\:2"],
+          ["length", "3"],
         ],
-        [":1:2", [["length", "1:2"]]],
-        ["1?2:3", [["offset", "1?2:3"]]],
-      ]) {
-        test(`substring source boundaries follow literal spelling in ${source}`, () => {
-          const actual = nodes(`: \${x:${source}}\n`);
-          assert.deepEqual(
-            actual
-              .filter(({ field }) => field === "offset" || field === "length")
-              .map(({ field, text }) => [field, text]),
-            expected,
-          );
-        });
-      }
-
-      test("substring source preserves continued Unicode ranges around its separator", () => {
-        const source = `: "\${x:(1?\${n:-2}:3)\\\n:\\\n\${y:-日\\\n本:5}}"\n`;
-        const actual = nodes(source);
+      ],
+      [":1:2", [["length", "1:2"]]],
+      ["1?2:3", [["offset", "1?2:3"]]],
+    ]) {
+      test(`substring source boundaries follow literal spelling in ${source}`, () => {
+        const actual = nodes(`: \${x:${source}}\n`);
         assert.deepEqual(
           actual
             .filter(({ field }) => field === "offset" || field === "length")
-            .map(({ field, text, start, end }) => [field, text, start, end]),
-          [
-            ["offset", `(1?\${n:-2}:3)\\\n`, 7, 22],
-            ["length", `\${y:-日\\\n本:5}`, 25, 41],
-          ],
-        );
-        assert.deepEqual(
-          actual
-            .filter(({ type }) => type === "line_continuation")
-            .map(({ start, end, text }) => [start, end, text]),
-          [
-            [20, 21, "\\"],
-            [23, 24, "\\"],
-            [33, 34, "\\"],
-          ],
-        );
-        assert.equal(
-          actual.find(({ type }) => type === "double_quote_text")?.text,
-          "2",
-        );
-        assert.ok(
-          actual.some(
-            ({ type, text }) =>
-              type === "double_quote_text" && text === "日\\\n本:5",
-          ),
+            .map(({ field, text }) => [field, text]),
+          expected,
         );
       });
+    }
 
-      test("subscripts keep nested brackets quotes expansions and physical source ranges", () => {
-        const source = `a[(日\\\n本[)]"("\${p}$(printf ")"))]=x\n`;
-        const actual = nodes(source);
-        assert.deepEqual(
-          actual
-            .filter(({ type }) => type === "subscript_text")
-            .map(({ text }) => text),
-          ["日", "本", ")"],
-        );
-        assert.deepEqual(
-          actual
-            .filter(({ type }) =>
-              [
-                "double_quoted",
-                "parameter_expansion",
-                "command_substitution",
-              ].includes(type),
-            )
-            .map(({ type, text }) => [type, text]),
-          [
-            ["double_quoted", '"("'],
-            ["parameter_expansion", `\${p}`],
-            ["command_substitution", '$(printf ")")'],
-            ["double_quoted", '")"'],
-          ],
-        );
-        const subscript = actual.find(({ type }) => type === "array_subscript");
-        assert.ok(subscript);
-        assert.equal(subscript.start, 1);
-        assert.equal(
-          subscript.end,
-          Buffer.byteLength(source.slice(0, source.indexOf("=x"))),
-        );
-        assert.deepEqual(
-          actual
-            .filter(({ type }) => type === "line_continuation")
-            .map(({ text }) => text),
-          ["\\"],
-        );
-      });
+    test("substring source preserves continued Unicode ranges around its separator", () => {
+      const source = `: "\${x:(1?\${n:-2}:3)\\\n:\\\n\${y:-日\\\n本:5}}"\n`;
+      const actual = nodes(source);
+      assert.deepEqual(
+        actual
+          .filter(({ field }) => field === "offset" || field === "length")
+          .map(({ field, text, start, end }) => [field, text, start, end]),
+        [
+          ["offset", `(1?\${n:-2}:3)\\\n`, 7, 22],
+          ["length", `\${y:-日\\\n本:5}`, 25, 41],
+        ],
+      );
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "line_continuation")
+          .map(({ start, end, text }) => [start, end, text]),
+        [
+          [20, 21, "\\"],
+          [23, 24, "\\"],
+          [33, 34, "\\"],
+        ],
+      );
+      assert.equal(
+        actual.find(({ type }) => type === "double_quote_text")?.text,
+        "2",
+      );
+      assert.ok(
+        actual.some(
+          ({ type, text }) =>
+            type === "double_quote_text" && text === "日\\\n本:5",
+        ),
+      );
+    });
 
-      test("arithmetic boundaries take precedence over crossing subscript spellings", () => {
-        const actual = nodes(
-          "echo $((a[(]+1))) $((a[)(]+1)); ((a[(]+1)); echo $((a[$((1+2))]+1))\n",
-        );
-        assert.deepEqual(
-          actual
-            .filter(({ type }) => type === "arithmetic_source_expression")
-            .map(({ text }) => text),
-          ["a[(]+1)"],
-        );
-        assert.deepEqual(
-          actual
-            .filter(({ type }) => type === "command_substitution")
-            .map(({ text }) => text),
-          ["$((a[)(]+1))"],
-        );
-        assert.deepEqual(
-          actual
-            .filter(({ type }) => type === "subshell")
-            .map(({ text }) => text),
-          ["(a[)(]+1)", "((a[(]+1))", "(a[(]+1)"],
-        );
-        assert.deepEqual(
-          actual
-            .filter(({ type }) => type === "arithmetic_array_reference")
-            .map(({ text }) => text),
-          ["a[$((1+2))]"],
-        );
-        for (const source of [
-          "echo $((a[(]+1))\n",
-          "echo $((a[)]+1))\n",
-          "((a[(((]+1))\n",
-          "for ((i=a[(];;)); do :; done\n",
-          "declare a[)]=x\n",
-          "a[(=x\n",
-        ])
-          assert.equal(parser.parse(source, {}).status, 1, source);
-      });
-
-      for (const [pattern, expectedPattern, replacement] of [
-        ["[a/]/X", "[a", "]/X"],
-        ["[a\\/]/X", "[a\\/]", "X"],
-        ['[a"/"]/X', '[a"/"]', "X"],
-        [`[a\${p:-/}]/X`, `[a\${p:-/}]`, "X"],
-        ["@(a/b)/X", "@(a", "b)/X"],
-        ["@(a[)]b)/X", "@(a[)]b)", "X"],
-        ["@(a[)/X", "@(a[)", "X"],
-      ]) {
-        test(`parameter replacement respects source boundaries in ${pattern}`, () => {
-          const actual = nodes(`echo \${x/${pattern}}; echo next\n`);
-          assert.deepEqual(
-            actual
-              .filter(
-                ({ field }) => field === "pattern" || field === "replacement",
-              )
-              .map(({ field, text }) => [field, text]),
+    test("subscripts keep nested brackets quotes expansions and physical source ranges", () => {
+      const source = `a[(日\\\n本[)]"("\${p}$(printf ")"))]=x\n`;
+      const actual = nodes(source);
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "subscript_text")
+          .map(({ text }) => text),
+        ["日", "本", ")"],
+      );
+      assert.deepEqual(
+        actual
+          .filter(({ type }) =>
             [
-              ["pattern", expectedPattern],
-              ["replacement", replacement],
-            ],
-          );
-        });
-      }
+              "double_quoted",
+              "parameter_expansion",
+              "command_substitution",
+            ].includes(type),
+          )
+          .map(({ type, text }) => [type, text]),
+        [
+          ["double_quoted", '"("'],
+          ["parameter_expansion", `\${p}`],
+          ["command_substitution", '$(printf ")")'],
+          ["double_quoted", '")"'],
+        ],
+      );
+      const subscript = actual.find(({ type }) => type === "array_subscript");
+      assert.ok(subscript);
+      assert.equal(subscript.start, 1);
+      assert.equal(
+        subscript.end,
+        Buffer.byteLength(source.slice(0, source.indexOf("=x"))),
+      );
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "line_continuation")
+          .map(({ text }) => text),
+        ["\\"],
+      );
+    });
 
-      test("brace alternatives retain process substitutions across continuations", () => {
-        const source = ": pre{日,<\\\n(printf 'x,}'),>(:)}post\n";
-        const actual = nodes(source);
-        assert.equal(
-          actual.find(({ type }) => type === "brace_expansion")?.text,
-          "{日,<\\\n(printf 'x,}'),>(:)}",
-        );
+    test("arithmetic boundaries take precedence over crossing subscript spellings", () => {
+      const actual = nodes(
+        "echo $((a[(]+1))) $((a[)(]+1)); ((a[(]+1)); echo $((a[$((1+2))]+1))\n",
+      );
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "arithmetic_source_expression")
+          .map(({ text }) => text),
+        ["a[(]+1)"],
+      );
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "command_substitution")
+          .map(({ text }) => text),
+        ["$((a[)(]+1))"],
+      );
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "subshell")
+          .map(({ text }) => text),
+        ["(a[)(]+1)", "((a[(]+1))", "(a[(]+1)"],
+      );
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "arithmetic_array_reference")
+          .map(({ text }) => text),
+        ["a[$((1+2))]"],
+      );
+      for (const source of [
+        "echo $((a[(]+1))\n",
+        "echo $((a[)]+1))\n",
+        "((a[(((]+1))\n",
+        "for ((i=a[(];;)); do :; done\n",
+        "declare a[)]=x\n",
+        "a[(=x\n",
+      ])
+        assert.equal(parser.parse(source, {}).status, 1, source);
+    });
+
+    for (const [pattern, expectedPattern, replacement] of [
+      ["[a/]/X", "[a", "]/X"],
+      ["[a\\/]/X", "[a\\/]", "X"],
+      ['[a"/"]/X', '[a"/"]', "X"],
+      [`[a\${p:-/}]/X`, `[a\${p:-/}]`, "X"],
+      ["@(a/b)/X", "@(a", "b)/X"],
+      ["@(a[)]b)/X", "@(a[)]b)", "X"],
+      ["@(a[)/X", "@(a[)", "X"],
+    ]) {
+      test(`parameter replacement respects source boundaries in ${pattern}`, () => {
+        const actual = nodes(`echo \${x/${pattern}}; echo next\n`);
         assert.deepEqual(
           actual
-            .filter(({ type }) => type === "brace_alternative")
+            .filter(
+              ({ field }) => field === "pattern" || field === "replacement",
+            )
             .map(({ field, text }) => [field, text]),
           [
-            ["alternative", "日"],
-            ["alternative", "<\\\n(printf 'x,}')"],
-            ["alternative", ">(:)"],
+            ["pattern", expectedPattern],
+            ["replacement", replacement],
           ],
         );
-        const continuation = Buffer.from(source).indexOf("\\");
-        assert.deepEqual(
-          actual
-            .filter(({ type }) => type === "line_continuation")
-            .map(({ start, end, text }) => [start, end, text]),
-          [[continuation, continuation + 1, "\\"]],
+      });
+    }
+
+    test("brace alternatives retain process substitutions across continuations", () => {
+      const source = ": pre{日,<\\\n(printf 'x,}'),>(:)}post\n";
+      const actual = nodes(source);
+      assert.equal(
+        actual.find(({ type }) => type === "brace_expansion")?.text,
+        "{日,<\\\n(printf 'x,}'),>(:)}",
+      );
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "brace_alternative")
+          .map(({ field, text }) => [field, text]),
+        [
+          ["alternative", "日"],
+          ["alternative", "<\\\n(printf 'x,}')"],
+          ["alternative", ">(:)"],
+        ],
+      );
+      const continuation = Buffer.from(source).indexOf("\\");
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "line_continuation")
+          .map(({ start, end, text }) => [start, end, text]),
+        [[continuation, continuation + 1, "\\"]],
+      );
+    });
+
+    test("process substitution contents do not complete surrounding brace candidates", () => {
+      for (const source of [
+        ": {<(printf 'a,b}')}\n",
+        ": {<(:)},x\n",
+        ": {a,<(:)\n",
+        ": {a,<out}\n",
+        ': "{a,<(:)}"\n',
+      ]) {
+        assert.ok(
+          !nodes(source).some(({ type }) => type === "brace_expansion"),
+          source,
         );
-      });
+      }
+    });
 
-      test("process substitution contents do not complete surrounding brace candidates", () => {
-        for (const source of [
-          ": {<(printf 'a,b}')}\n",
-          ": {<(:)},x\n",
-          ": {a,<(:)\n",
-          ": {a,<out}\n",
-          ': "{a,<(:)}"\n',
-        ]) {
-          assert.ok(
-            !nodes(source).some(({ type }) => type === "brace_expansion"),
-            source,
-          );
-        }
-      });
+    test("ERE line continuations retain count, class name and delimiter ranges", () => {
+      const actual = nodes("[[ x =~ [[:di\\\ngit:]]{1\\\n2,3}?\\\n$ ]]\n");
+      assert.equal(
+        actual.find(({ type }) => type === "class_name")?.text,
+        "di\\\ngit",
+      );
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "duplication_count")
+          .map(({ text }) => text),
+        ["1\\\n2", "3"],
+      );
+      assert.equal(
+        actual.filter(({ type }) => type === "line_continuation").length,
+        3,
+      );
+      assert.ok(
+        actual
+          .filter(({ type }) => type === "line_continuation")
+          .every(({ text }) => text === "\\"),
+      );
+    });
 
-      test("ERE line continuations retain count, class name and delimiter ranges", () => {
-        const actual = nodes("[[ x =~ [[:di\\\ngit:]]{1\\\n2,3}?\\\n$ ]]\n");
+    for (const [name, pattern] of [
+      ["unclosed bracket", "[a-z"],
+      ["unclosed interval", "a{2"],
+      ["empty alternative", "a|"],
+      ["adjacent alternatives", "a||b"],
+      ["shared range endpoint", "[a-c-e]"],
+      ["class as range endpoint", "[[:alpha:]-z]"],
+      ["bracket ending a lexical group", "([a)]b"],
+      ["bracket starting a lexical group", "[a(]b)"],
+      ["empty collating symbol", "[[..]]"],
+      ["empty character class", "[[:]]"],
+    ]) {
+      test(`ERE ${name} stays shell source and ends before the next command`, () => {
+        const actual = nodes(`[[ x =~ ${pattern} ]]; echo next\n`);
         assert.equal(
-          actual.find(({ type }) => type === "class_name")?.text,
-          "di\\\ngit",
+          actual.find(({ type }) => type === "regex_operand")?.text,
+          pattern,
         );
         assert.deepEqual(
           actual
-            .filter(({ type }) => type === "duplication_count")
+            .filter(({ type, field }) => type === "word" && field === "name")
             .map(({ text }) => text),
-          ["1\\\n2", "3"],
+          ["echo"],
+        );
+      });
+    }
+
+    for (const endpoint of [
+      `\${p}`,
+      '"z"',
+      "'z'",
+      "\\z",
+      "$(echo z)",
+      "<(echo z)",
+      "$'z'",
+      '$"z"',
+    ]) {
+      test(`ERE range boundaries retain ${endpoint} without inventing a collating element`, () => {
+        const actual = nodes(`[[ s =~ [a-${endpoint}b-c] ]]; echo next\n`);
+        assert.deepEqual(
+          actual
+            .filter(({ type }) => type === "range_expression")
+            .map(({ text }) => text),
+          ["b-c"],
+        );
+        assert.deepEqual(
+          actual
+            .filter(({ type }) => type === "regex_source_fragment")
+            .map(({ text }) => text),
+          ["-"],
         );
         assert.equal(
-          actual.filter(({ type }) => type === "line_continuation").length,
-          3,
+          actual.find(({ type }) => type === "bracket_expression")?.text,
+          `[a-${endpoint}b-c]`,
         );
         assert.ok(
-          actual
-            .filter(({ type }) => type === "line_continuation")
-            .every(({ text }) => text === "\\"),
+          actual.some(({ field, text }) => field === "name" && text === "echo"),
         );
       });
+    }
 
-      for (const [name, pattern] of [
-        ["unclosed bracket", "[a-z"],
-        ["unclosed interval", "a{2"],
-        ["empty alternative", "a|"],
-        ["adjacent alternatives", "a||b"],
-        ["shared range endpoint", "[a-c-e]"],
-        ["class as range endpoint", "[[:alpha:]-z]"],
-        ["bracket ending a lexical group", "([a)]b"],
-        ["bracket starting a lexical group", "[a(]b)"],
-        ["empty collating symbol", "[[..]]"],
-        ["empty character class", "[[:]]"],
-      ]) {
-        test(`ERE ${name} stays shell source and ends before the next command`, () => {
-          const actual = nodes(`[[ x =~ ${pattern} ]]; echo next\n`);
-          assert.equal(
-            actual.find(({ type }) => type === "regex_operand")?.text,
-            pattern,
-          );
-          assert.deepEqual(
-            actual
-              .filter(({ type, field }) => type === "word" && field === "name")
-              .map(({ text }) => text),
-            ["echo"],
-          );
-        });
-      }
+    for (const [name, pattern, singles, multiples, meta, fragments] of [
+      [
+        "Unicode payloads count code points",
+        "[[.é.][=日=][.é日.]]",
+        ["é", "日"],
+        ["é日"],
+        [],
+        [],
+      ],
+      [
+        "collating meta characters retain their classification",
+        "[[.-.][.].][.^.]]",
+        ["^"],
+        [],
+        ["-", "]"],
+        [],
+      ],
+      [
+        "equivalence meta characters remain unclassified source",
+        "[[=-=][=]=]]",
+        [],
+        [],
+        [],
+        ["-", "]"],
+      ],
+      [
+        "nonmatching compound terminators remain payload",
+        "[[.=].][=.]=]]",
+        [],
+        ["=]", ".]"],
+        [],
+        [],
+      ],
+    ]) {
+      test(`ERE ${name}`, () => {
+        const actual = nodes(`[[ x =~ ${pattern} ]]; echo next\n`);
+        const texts = (type) =>
+          actual.filter((node) => node.type === type).map(({ text }) => text);
+        assert.deepEqual(texts("collating_element_single"), singles);
+        assert.deepEqual(texts("collating_element_multi"), multiples);
+        assert.deepEqual(texts("meta_character"), meta);
+        assert.deepEqual(texts("regex_source_fragment"), fragments);
+        assert.deepEqual(
+          actual
+            .filter(({ field, type }) => field === "name" && type === "word")
+            .map(({ text }) => text),
+          ["echo"],
+        );
+      });
+    }
 
-      for (const endpoint of [
-        `\${p}`,
-        '"z"',
-        "'z'",
-        "\\z",
-        "$(echo z)",
-        "<(echo z)",
-        "$'z'",
-        '$"z"',
-      ]) {
-        test(`ERE range boundaries retain ${endpoint} without inventing a collating element`, () => {
-          const actual = nodes(`[[ s =~ [a-${endpoint}b-c] ]]; echo next\n`);
-          assert.deepEqual(
-            actual
-              .filter(({ type }) => type === "range_expression")
-              .map(({ text }) => text),
-            ["b-c"],
-          );
-          assert.deepEqual(
-            actual
-              .filter(({ type }) => type === "regex_source_fragment")
-              .map(({ text }) => text),
-            ["-"],
-          );
-          assert.equal(
-            actual.find(({ type }) => type === "bracket_expression")?.text,
-            `[a-${endpoint}b-c]`,
-          );
-          assert.ok(
-            actual.some(
-              ({ field, text }) => field === "name" && text === "echo",
-            ),
-          );
-        });
-      }
-
-      for (const [name, pattern, singles, multiples, meta, fragments] of [
-        [
-          "Unicode payloads count code points",
-          "[[.é.][=日=][.é日.]]",
-          ["é", "日"],
-          ["é日"],
-          [],
-          [],
-        ],
-        [
-          "collating meta characters retain their classification",
-          "[[.-.][.].][.^.]]",
-          ["^"],
-          [],
-          ["-", "]"],
-          [],
-        ],
-        [
-          "equivalence meta characters remain unclassified source",
-          "[[=-=][=]=]]",
-          [],
-          [],
-          [],
-          ["-", "]"],
-        ],
-        [
-          "nonmatching compound terminators remain payload",
-          "[[.=].][=.]=]]",
-          [],
-          ["=]", ".]"],
-          [],
-          [],
-        ],
-      ]) {
-        test(`ERE ${name}`, () => {
-          const actual = nodes(`[[ x =~ ${pattern} ]]; echo next\n`);
-          const texts = (type) =>
-            actual.filter((node) => node.type === type).map(({ text }) => text);
-          assert.deepEqual(texts("collating_element_single"), singles);
-          assert.deepEqual(texts("collating_element_multi"), multiples);
-          assert.deepEqual(texts("meta_character"), meta);
-          assert.deepEqual(texts("regex_source_fragment"), fragments);
-          assert.deepEqual(
-            actual
-              .filter(({ field, type }) => field === "name" && type === "word")
-              .map(({ text }) => text),
-            ["echo"],
-          );
-        });
-      }
-
-      for (const entry of [
-        {
-          name: "a setting command disables extglob without changing parse conditions",
-          seed: "shopt -s extglob\n: @(a|b)\n",
-          remove: "-s",
-          insert: "-u",
-          valid: true,
-        },
-        {
-          name: "a setting command disables extquote without changing quote boundaries",
-          seed: `shopt -s extquote\n: "\${x:-$'}'}"\n`,
-          remove: "-s",
-          insert: "-u",
-          valid: true,
-        },
-        {
-          name: "a quoted pattern parameter gains an array subscript",
-          seed: `: {a,"\${x#'"'}"}\n`,
-          remove: "${x#",
-          insert: "${x[0]#",
-          valid: true,
-        },
-        {
-          name: "a quoted parameter changes pattern removal to replacement",
-          seed: `: {a,"\${x#'"'}"}\n`,
-          remove: "${x#",
-          insert: "${x/y/",
-          valid: true,
-        },
-        {
-          name: "a conditional regex group gains conditional closing characters",
-          seed: `: {a,\${ [[ x =~ (a|b) ]]; }}\n`,
-          remove: "a|b",
-          insert: "]]|}",
-          valid: true,
-        },
-        {
-          name: "a group inside a braced substitution gains timing",
-          seed: `: {a,\${ { :; }; }}\n`,
-          remove: "${ {",
-          insert: "${ time {",
-          valid: true,
-        },
-        {
-          name: "an extglob gains a literal hash in a brace substitution",
-          seed: ": {a,$(: @(a|b))}\n",
-          remove: "a|b",
-          insert: "a|#",
-          valid: true,
-        },
-        {
-          name: "a process substitution argument changes direction inside a brace",
-          seed: ": {a,$(: <(:) case)}\n",
-          remove: "<(",
-          insert: ">(",
-          valid: true,
-        },
-        {
-          name: "an arithmetic shift followed by a newline preserves the enclosing brace",
-          seed: ": {a,$( ((1 << 2)); : )}\n",
-          remove: "; ",
-          insert: "\n",
-          valid: true,
-        },
-        {
-          name: "a nested extglob gains a brace within a previously brace-free word",
-          seed: ": @(@(x)|y)\n",
-          remove: "x",
-          insert: "{a,b}",
-          valid: true,
-        },
-        {
-          name: "an escaped bracket comma becomes a brace separator",
-          seed: ": {a,[日\\,本]}\n",
-          remove: "\\,",
-          insert: ",",
-          valid: true,
-        },
-        {
-          name: "an extglob crossing a brace gains a protected comma",
-          seed: ": {@(a,b)} tail\n",
-          remove: ",",
-          insert: "\\,",
-          valid: true,
-        },
-        {
-          name: "a brace crossing an extglob becomes nested",
-          seed: ": @({a,b),c}\n",
-          remove: "),c}",
-          insert: ",c})",
-          valid: true,
-        },
-        {
-          name: "a nested brace loses its closing delimiter",
-          seed: ": [{a,b}]\n",
-          remove: "}",
-          insert: "",
-          valid: true,
-        },
-        {
-          name: "a brace within an extglob gains a continued opener",
-          seed: ": @({日,本 c})\n",
-          remove: "@(",
-          insert: "@\\\n(",
-          valid: true,
-        },
-        {
-          name: "a brace within an array word retains a control character",
-          seed: "a=([{a,b c}])\n",
-          remove: "b c",
-          insert: "b|c",
-          valid: true,
-        },
-        {
-          name: "an extglob around a brace loses its lexical close",
-          seed: ": @({a,b c})\n",
-          remove: ")",
-          insert: "",
-          valid: false,
-        },
-        {
-          name: "a brace alternative process substitution changes direction",
-          seed: ": {a,<(printf 日)}\n",
-          remove: "<",
-          insert: ">",
-          valid: true,
-        },
-        {
-          name: "a brace close is lost after a complete process substitution",
-          seed: ": pre{a,>(:)}post\n",
-          remove: "}",
-          insert: "",
-          valid: true,
-        },
-        {
-          name: "a brace alternative process substitution gains a continued opener",
-          seed: ": {a,<(printf x)}\n",
-          remove: "<(",
-          insert: "<\\\n(",
-          valid: true,
-        },
-        {
-          name: "a brace alternative process substitution loses its close",
-          seed: ": {a,<(printf x)}\n",
-          remove: ")}",
-          insert: "}",
-          valid: false,
-        },
-        {
-          name: "an arithmetic single quote becomes ANSI-C quoting",
-          seed: "echo $(( '1' ))\n",
-          remove: "'1'",
-          insert: "$'1'",
-          valid: true,
-        },
-        {
-          name: "an arithmetic double quote becomes locale quoting",
-          seed: '(( "1" )); echo after\n',
-          remove: '"1"',
-          insert: '$"1"',
-          valid: true,
-        },
-        {
-          name: "an arithmetic ANSI-C escaped quote is lost then repaired",
-          seed: "echo $(( $'a\\'b' ))\n",
-          remove: "\\'",
-          insert: "'",
-          valid: false,
-        },
-        {
-          name: "an arithmetic quote prefix gains a physical continuation",
-          seed: "echo $(( $'日' ))\n",
-          remove: "$'",
-          insert: "$\\\n'",
-          valid: true,
-        },
-        {
-          name: "an arithmetic quote prefix gains separating whitespace",
-          seed: "echo $(( $'1' ))\n",
-          remove: "$'",
-          insert: "$\n'",
-          valid: true,
-        },
-        {
-          name: "a parameter subscript gains unmatched parentheses around expansion",
-          seed: `echo \${a[key]}\n`,
-          remove: "key",
-          insert: `)\${p}(`,
-          valid: true,
-        },
-        {
-          name: "an arithmetic array reference becomes a command substitution",
-          seed: "echo $((a[()]+1))\n",
-          remove: "()",
-          insert: ")(",
-          valid: true,
-        },
-        {
-          name: "a subshell becomes arithmetic source with a crossing bracket",
-          seed: "((a[(]+1))\n",
-          remove: "+1))",
-          insert: "+1)))",
-          valid: true,
-        },
-        {
-          name: "an arithmetic subscript loses a required lexical parenthesis",
-          seed: "echo $((a[(key)]+1))\n",
-          remove: "key)",
-          insert: "key",
-          valid: false,
-        },
-        {
-          name: "ERE range endpoint becomes a parameter expansion",
-          seed: "[[ x =~ [a-zb-c] ]]\n",
-          remove: "z",
-          insert: `\${p}`,
-          valid: true,
-        },
-        {
-          name: "ERE range endpoint becomes a quoted word",
-          seed: "[[ x =~ [a-zb-c] ]]\n",
-          remove: "z",
-          insert: '"z"',
-          valid: true,
-        },
-        {
-          name: "ERE bracket member becomes a process substitution",
-          seed: "[[ x =~ [ab]{2} ]]\n",
-          remove: "b",
-          insert: '<(printf "]")',
-          valid: true,
-        },
-        {
-          name: "ERE interval payload becomes a process substitution",
-          seed: "[[ x =~ a{2} ]]\n",
-          remove: "2",
-          insert: "<(printf 2)",
-          valid: true,
-        },
-        {
-          name: "ERE quote replaces a static repetition operand",
-          seed: "[[ x =~ ab+ ]]\n",
-          remove: "ab",
-          insert: '"ab"',
-          valid: true,
-        },
-        {
-          name: "ERE expansion splits a static branch",
-          seed: "[[ x =~ ^ab[[:digit:]]+$ ]]\n",
-          remove: "ab",
-          insert: `a\${p}b`,
-          valid: true,
-        },
-        {
-          name: "ERE bracket close becomes valid shell source",
-          seed: "[[ x =~ [a-z] ]]\n",
-          remove: "z]",
-          insert: "z",
-          valid: true,
-        },
-        {
-          name: "ERE interval count becomes opaque",
-          seed: "[[ x =~ a{2,4} ]]\n",
-          remove: "2",
-          insert: `\${n}`,
-          valid: true,
-        },
-        {
-          name: "ERE interval close is removed and restored",
-          seed: "[[ x =~ a{2,4} ]]\n",
-          remove: "4}",
-          insert: "4",
-          valid: true,
-        },
-        {
-          name: "ERE alternation loses a branch",
-          seed: "[[ x =~ (a|b) ]]\n",
-          remove: "|b",
-          insert: "|",
-          valid: true,
-        },
-        {
-          name: "ERE range changes to a shared endpoint source",
-          seed: "[[ x =~ [a-c] ]]\n",
-          remove: "a-c",
-          insert: "a-c-e",
-          valid: true,
-        },
-        {
-          name: "ERE bracket gains a lexical parenthesis pair",
-          seed: "[[ x =~ [ab] ]]\n",
-          remove: "ab",
-          insert: "()",
-          valid: true,
-        },
-        {
-          name: "ERE parenthesis crosses a bracket boundary",
-          seed: "[[ x =~ (ab) ]]\n",
-          remove: "ab",
-          insert: "[a)]b(",
-          valid: true,
-        },
-        {
-          name: "ERE class name gains a continuation",
-          seed: "[[ x =~ [[:digit:]] ]]\n",
-          remove: "digit",
-          insert: "di\\\ngit",
-          valid: true,
-        },
-        {
-          name: "ERE source quote close is repaired",
-          seed: '[[ x =~ "ab"+ ]]\n',
-          remove: 'ab"',
-          insert: "ab",
-          valid: false,
-        },
-        {
-          name: "ERE opaque command substitution is repaired",
-          seed: "[[ x =~ ^$(printf a)$ ]]\n",
-          remove: "a)",
-          insert: "a",
-          valid: false,
-        },
-        {
-          name: "ERE switches nested condition operands",
-          seed: "[[ x =~ $( [[ y =~ (a|b) ]] ) ]]\n",
-          remove: "a|b",
-          insert: "[a-z]",
-          valid: true,
-        },
-        {
-          name: "ERE group keeps closing bracket spelling within its operand",
-          seed: "[[ x =~ ]](a) ]]\n",
-          remove: "]](a)",
-          insert: "]]|a",
-          valid: true,
-        },
-        {
-          name: "conditional regex close is repaired",
-          seed: "[[ x =~ (a|b) ]]\n",
-          remove: ")",
-          insert: "",
-          valid: false,
-        },
-        {
-          name: "locale quotation becomes ordinary quotation",
-          seed: 'echo $"hello $name"\n',
-          remove: '$"',
-          insert: '"',
-          valid: true,
-        },
-        {
-          name: "ANSI-C Unicode escape loses closing quote",
-          seed: "echo $'\\u3042'\n",
-          remove: "3042'",
-          insert: "3042",
-          valid: false,
-        },
-        {
-          name: "brace alternatives become literal source",
-          seed: "echo {a,b}\n",
-          remove: ",",
-          insert: "-",
-          valid: true,
-        },
-        {
-          name: "brace sequence becomes mixed endpoint literal",
-          seed: "echo {1..3}\n",
-          remove: "3",
-          insert: "x",
-          valid: true,
-        },
-        {
-          name: "brace sequence increment changes",
-          seed: "echo {1..9..2}\n",
-          remove: "2",
-          insert: "3",
-          valid: true,
-        },
-        {
-          name: "nested brace close is removed and repaired",
-          seed: "echo {a,{b,c}}\n",
-          remove: "c}}",
-          insert: "c}",
-          valid: true,
-        },
-        {
-          name: "extglob operator changes",
-          seed: "echo @(a|+(b|c))\n",
-          remove: "@",
-          insert: "!",
-          valid: true,
-        },
-        {
-          name: "extglob alternative separator is quoted",
-          seed: "echo @(a|b)\n",
-          remove: "|",
-          insert: "\\|",
-          valid: true,
-        },
-        {
-          name: "extglob close is lost and repaired",
-          seed: "echo @(a|b)\n",
-          remove: ")",
-          insert: "",
-          valid: false,
-        },
-        {
-          name: "plain group inside extglob is edited",
-          seed: "echo @(a(b|c))\n",
-          remove: "b",
-          insert: "d",
-          valid: true,
-        },
-        {
-          name: "process substitution direction changes",
-          seed: "cat <(echo hi)\n",
-          remove: "<",
-          insert: ">",
-          valid: true,
-        },
-        {
-          name: "process substitution loses its close",
-          seed: "cat <(echo hi)\n",
-          remove: ")",
-          insert: "",
-          valid: false,
-        },
-        {
-          name: "current shell substitution becomes reply substitution",
-          seed: `echo \${ printf hi; }\n`,
-          remove: `\${ `,
-          insert: `\${| `,
-          valid: true,
-        },
-        {
-          name: "current shell substitution becomes a parameter",
-          seed: `echo \${ printf hi; }\n`,
-          remove: " printf hi; ",
-          insert: "value",
-          valid: true,
-        },
-        {
-          name: "current shell substitution loses its terminator",
-          seed: `echo \${ printf hi; }\n`,
-          remove: ";",
-          insert: "",
-          valid: false,
-        },
-        {
-          name: "empty current shell substitution gains a command",
-          seed: `echo \${ }\n`,
-          remove: `\${ }`,
-          insert: `\${ printf hi; }`,
-          valid: true,
-        },
-        {
-          name: "indirection becomes a direct parameter",
-          seed: `echo \${!value}\n`,
-          remove: "!",
-          insert: "",
-          valid: true,
-        },
-        {
-          name: "substring offset changes from structured arithmetic to source",
-          seed: `: "\${s: (n > 0 ? 1 : 0):2}"\n`,
-          remove: ">",
-          insert: " ",
-          valid: true,
-        },
-        {
-          name: "substring hexadecimal number gains a digit",
-          seed: `: \${s:0x:2+3}\n`,
-          remove: "0x",
-          insert: "0x1",
-          valid: true,
-        },
-        {
-          name: "substring length gains a source operand beside a complete group",
-          seed: `: \${s:1:(a+2)*3}\n`,
-          remove: "*",
-          insert: " ",
-          valid: true,
-        },
-        {
-          name: "substring becomes a default-value expansion",
-          seed: `echo \${x:2}\n`,
-          remove: ":2",
-          insert: ":-2",
-          valid: true,
-        },
-        {
-          name: "substring conditional colon becomes its field separator",
-          seed: `: "\${x:1?\${n:-2}:3:4}"\n`,
-          remove: "1?",
-          insert: "1+",
-          valid: true,
-        },
-        {
-          name: "substring group loses its close while retaining source",
-          seed: `: \${x:(1?2):3}\n`,
-          remove: ")",
-          insert: "",
-          valid: true,
-        },
-        {
-          name: "substring subscript loses quotes protecting its colon",
-          seed: `: \${x:a["1:2"]:3}\n`,
-          remove: '"1:2"',
-          insert: "1:2",
-          valid: true,
-        },
-        {
-          name: "nested replacement loses its enclosing close",
-          seed: `: \${x/\${y:-a\\/b}/"\${z:-c}d"}; : after\n`,
-          remove: 'd"}',
-          insert: 'd"',
-          valid: false,
-        },
-        {
-          name: "nested substring changes to a replacement inside a default word",
-          seed: `: \${x:-\${y:1:2}:suffix}\n`,
-          remove: "y:1:2",
-          insert: "y/a/b",
-          valid: true,
-        },
-        {
-          name: "backquote substring length gains another source colon",
-          seed: `: \`printf '%s' \${x:1?2:3:4}\`\n`,
-          remove: ":4}",
-          insert: ":4:5}",
-          valid: true,
-        },
-        {
-          name: "replacement switches between first and all matches",
-          seed: `echo \${x/a/b}\n`,
-          remove: "x/",
-          insert: "x//",
-          valid: true,
-        },
-        {
-          name: "replacement pattern gains an escaped slash",
-          seed: `echo \${x//a/b}\n`,
-          remove: "a/b",
-          insert: "a\\/c/b",
-          valid: true,
-        },
-        {
-          name: "parameter transform changes",
-          seed: `echo \${x@Q}\n`,
-          remove: "Q",
-          insert: "U",
-          valid: true,
-        },
-        {
-          name: "array subscript quote changes",
-          seed: `echo \${a["x+y"]}\n`,
-          remove: '"x+y"',
-          insert: "x+y",
-          valid: true,
-        },
-        {
-          name: "array subscript loses its close",
-          seed: `echo \${a[x+y]}\n`,
-          remove: "]",
-          insert: "",
-          valid: false,
-        },
-        {
-          name: "arithmetic multiplication becomes exponentiation",
-          seed: "echo $((2*3+1))\n",
-          remove: "2*3",
-          insert: "2**3",
-          valid: true,
-        },
-        {
-          name: "bracket arithmetic becomes a literal bracket pattern",
-          seed: ": $[1+2]\n",
-          remove: "$",
-          insert: "",
-          valid: true,
-        },
-        {
-          name: "bracket arithmetic loses its close and repairs it",
-          seed: ': "$[1+2]"; : after\n',
-          remove: "]",
-          insert: "",
-          valid: false,
-        },
-        {
-          name: "bracket arithmetic keeps unmatched parentheses as source",
-          seed: ": $[(1+2)*3]\n",
-          remove: ")",
-          insert: "",
-          valid: true,
-        },
-        {
-          name: "bracket arithmetic changes structure around a nested expansion",
-          seed: ": $[1+$((2*3))]\n",
-          remove: "1+",
-          insert: "1 ",
-          valid: true,
-        },
-        {
-          name: "bracket arithmetic changes an inner bracket into its terminator",
-          seed: ': $["1]"+2]\n',
-          remove: '"1]"',
-          insert: "1]",
-          valid: true,
-        },
-        {
-          name: "bracket arithmetic changes an array subscript into raw brackets",
-          seed: ": $[a[1]+2]\n",
-          remove: "a",
-          insert: "",
-          valid: true,
-        },
-        {
-          name: "bracket arithmetic becomes empty",
-          seed: ": $[1+2]\n",
-          remove: "1+2",
-          insert: "",
-          valid: true,
-        },
-        {
-          name: "bracket arithmetic and substring extents survive nested edits",
-          seed: `: "\${s:$[a[1]+2]:\${n:1:2}}"\n`,
-          remove: "a[1]",
-          insert: `\${v:-3}`,
-          valid: true,
-        },
-        {
-          name: "bracket arithmetic opener gains a line continuation",
-          seed: ": $[1+2]\n",
-          remove: "$[",
-          insert: "$\\\n[",
-          valid: true,
-        },
-        {
-          name: "arithmetic update changes from prefix to postfix",
-          seed: "echo $((++a+1))\n",
-          remove: "++a",
-          insert: "a++",
-          valid: true,
-        },
-        {
-          name: "base constant becomes an evaluation error",
-          seed: "echo $((2#10+1))\n",
-          remove: "2#10",
-          insert: "2#20",
-          valid: true,
-        },
-        {
-          name: "arithmetic array subscript gains substitution",
-          seed: "echo $((a[x]+1))\n",
-          remove: "[x]",
-          insert: "[$(echo 1)]",
-          valid: true,
-        },
-        {
-          name: "assignment argument loses tilde position",
-          seed: "echo a=~:~/bin\n",
-          remove: "a=",
-          insert: "a-",
-          valid: true,
-        },
-        {
-          name: "structured arithmetic becomes source fragments",
-          seed: "echo $((1+2))\n",
-          remove: "1+2",
-          insert: "0x$y",
-          valid: true,
-        },
-        {
-          name: "an assignment operator switches between structured and source arithmetic",
-          seed: "echo $((x<<\\\n=1))\n",
-          remove: "x",
-          insert: "0x$y",
-          valid: true,
-        },
-        {
-          name: "arithmetic becomes a subshell substitution",
-          seed: "echo $((printf hi))\n",
-          remove: "hi)",
-          insert: "hi);:",
-          valid: true,
-        },
-        {
-          name: "arithmetic closing parenthesis is lost then repaired",
-          seed: "echo $((1+2))\n",
-          remove: "))",
-          insert: ")",
-          valid: false,
-        },
-        {
-          name: "arithmetic evaluation error retains expansion",
-          seed: "echo $((x=1))\n",
-          remove: "x=1",
-          insert: "(x)=1",
-          valid: true,
-        },
-        {
-          name: "double quote is lost then repaired",
-          seed: 'echo "hello $x"\n',
-          remove: '"hello',
-          insert: "hello",
-          valid: false,
-        },
-        {
-          name: "parameter brace is lost then repaired",
-          seed: `echo \${x:-yes}\n`,
-          remove: "}",
-          insert: "",
-          valid: false,
-        },
-        {
-          name: "substitution closing parenthesis is lost then repaired",
-          seed: "echo $(printf ok)\n",
-          remove: ")",
-          insert: "",
-          valid: false,
-        },
-        {
-          name: "backquote is lost then repaired",
-          seed: "echo `printf ok`\n",
-          remove: "ok`",
-          insert: "ok",
-          valid: false,
-        },
-        {
-          name: "a quoted backquote value becomes an error word",
-          seed: `: "\${x:-"\`echo \\"1\\"\`"}"\n`,
-          remove: ":-",
-          insert: ":?",
-          valid: true,
-        },
-        {
-          name: "a quoted backquote value becomes a pattern",
-          seed: `: "\${x:-"\`echo \\"1\\"\`"}"\n`,
-          remove: ":-",
-          insert: "#",
-          valid: true,
-        },
-        {
-          name: "a backquote substring becomes a quoted value",
-          seed: `: "\${x:"\`echo \\"1\\"\`"}"\n`,
-          remove: "x:",
-          insert: "x:-",
-          valid: true,
-        },
-        {
-          name: "a backquote replacement becomes a quoted value",
-          seed: `: "\${x/"\`echo \\"1\\"\`"/X}"\n`,
-          remove: "x/",
-          insert: "x:-",
-          valid: true,
-        },
-        {
-          name: "a parameter pattern with a backquote gains a continued operator",
-          seed: `: "\${x##"\`echo \\"1\\"\`"}"\n`,
-          remove: "##",
-          insert: "#\\\n#",
-          valid: true,
-        },
-        {
-          name: "a parameter error word with a backquote gains a continued operator",
-          seed: `: "\${x:?"\`echo \\"1\\"\`"}"\n`,
-          remove: ":?",
-          insert: ":\\\n?",
-          valid: true,
-        },
-        {
-          name: "an inner backquote edit preserves inherited parameter quoting",
-          seed: `: "\${x:-"\`echo \\"1\\"\`"}"\n`,
-          remove: "1",
-          insert: "2",
-          valid: true,
-        },
-        {
-          name: "a bracket arithmetic backquote gains an error-word quote context",
-          seed: `: "\${x:-$[ "\`echo \\"1\\"\`" ]}"\n`,
-          remove: ":-",
-          insert: ":?",
-          valid: true,
-        },
-        {
-          name: "arithmetic delimiters change inherited backquote quote removal",
-          seed: `: "\${x:-$[ "\`echo \\"1\\"\`" ]}"\n`,
-          remove: '$[ "`echo \\"1\\"`" ]',
-          insert: '$(( "`echo \\"1\\"`" ))',
-          valid: true,
-        },
-        {
-          name: "removing an outer quote changes backquote quote removal",
-          seed: `: "\${x:-"\`echo \\"1\\"\`"}"\n`,
-          remove: `"\${x:-"\`echo \\"1\\"\`"}"`,
-          insert: `\${x:-"\`echo \\"1\\"\`"}`,
-          valid: true,
-        },
-        {
-          name: "word gains a line continuation",
-          seed: "echo hello\n",
-          remove: "echo",
-          insert: "ec\\\nho",
-          valid: true,
-        },
-        {
-          name: "bracket range grows without sharing endpoints",
-          seed: "echo [a-c]\n",
-          remove: "a-c",
-          insert: "a-c-e",
-          valid: true,
-        },
-      ]) {
-        test(entry.name, () => assertEditRoundTrip(parser, entry));
-      }
+    for (const entry of [
+      {
+        name: "editing the setting command preserves extglob in a match operand",
+        seed: "shopt -s extglob\n[[ x == @(a|b) ]]\n",
+        remove: "-s",
+        insert: "-u",
+        valid: true,
+      },
+      {
+        name: "a setting command disables extquote without changing quote boundaries",
+        seed: `shopt -s extquote\n: "\${x:-$'}'}"\n`,
+        remove: "-s",
+        insert: "-u",
+        valid: true,
+      },
+      {
+        name: "a quoted pattern parameter gains an array subscript",
+        seed: `: {a,"\${x#'"'}"}\n`,
+        remove: "${x#",
+        insert: "${x[0]#",
+        valid: true,
+      },
+      {
+        name: "a quoted parameter changes pattern removal to replacement",
+        seed: `: {a,"\${x#'"'}"}\n`,
+        remove: "${x#",
+        insert: "${x/y/",
+        valid: true,
+      },
+      {
+        name: "a conditional regex group gains conditional closing characters",
+        seed: `: {a,\${ [[ x =~ (a|b) ]]; }}\n`,
+        remove: "a|b",
+        insert: "]]|}",
+        valid: true,
+      },
+      {
+        name: "a group inside a braced substitution gains timing",
+        seed: `: {a,\${ { :; }; }}\n`,
+        remove: "${ {",
+        insert: "${ time {",
+        valid: true,
+      },
+      {
+        name: "an extglob gains a literal hash in a brace substitution",
+        seed: ": {a,$([[ x == @(a|b) ]])}\n",
+        remove: "a|b",
+        insert: "a|#",
+        valid: true,
+      },
+      {
+        name: "a process substitution argument changes direction inside a brace",
+        seed: ": {a,$(: <(:) case)}\n",
+        remove: "<(",
+        insert: ">(",
+        valid: true,
+      },
+      {
+        name: "an arithmetic shift followed by a newline preserves the enclosing brace",
+        seed: ": {a,$( ((1 << 2)); : )}\n",
+        remove: "; ",
+        insert: "\n",
+        valid: true,
+      },
+      {
+        name: "a nested extglob gains a brace within a previously brace-free word",
+        seed: "[[ x == $(: @(@(x)|y)) ]]\n",
+        remove: "x",
+        insert: "{a,b}",
+        valid: true,
+      },
+      {
+        name: "an escaped bracket comma becomes a brace separator",
+        seed: ": {a,[日\\,本]}\n",
+        remove: "\\,",
+        insert: ",",
+        valid: true,
+      },
+      {
+        name: "a crossed parameter becomes nested inside an extglob",
+        seed: `[[ z == @(\${x-)} ]]\n# @(\${y-)} )\n`,
+        remove: ")}",
+        insert: "()})",
+        valid: true,
+      },
+      {
+        name: "a later parenthesis changes the end of an unfinished extglob",
+        seed: `[[ z == @(\${x-(}) ]]\n`.repeat(4),
+        remove: " ]]",
+        insert: ") ]]",
+        valid: true,
+      },
+      {
+        name: "an extglob crossing a brace gains a protected comma",
+        seed: "[[ x == $(: {@(a,b)} tail) ]]\n",
+        remove: ",",
+        insert: "\\,",
+        valid: true,
+      },
+      {
+        name: "a brace crossing an extglob becomes nested",
+        seed: "[[ x == $(: @({a,b),c}) ]]\n",
+        remove: "),c}",
+        insert: ",c})",
+        valid: true,
+      },
+      {
+        name: "a nested brace loses its closing delimiter",
+        seed: ": [{a,b}]\n",
+        remove: "}",
+        insert: "",
+        valid: true,
+      },
+      {
+        name: "a brace within an extglob gains a continued opener",
+        seed: "[[ x == $(: @({日,本 c})) ]]\n",
+        remove: "@(",
+        insert: "@\\\n(",
+        valid: true,
+      },
+      {
+        name: "a brace within an array word retains a control character",
+        seed: "a=([{a,b c}])\n",
+        remove: "b c",
+        insert: "b|c",
+        valid: true,
+      },
+      {
+        name: "an extglob around a brace loses its lexical close",
+        seed: "[[ x == $(: @({a,b c})) ]]\n",
+        remove: ")",
+        insert: "",
+        valid: false,
+      },
+      {
+        name: "a brace alternative process substitution changes direction",
+        seed: ": {a,<(printf 日)}\n",
+        remove: "<",
+        insert: ">",
+        valid: true,
+      },
+      {
+        name: "a brace close is lost after a complete process substitution",
+        seed: ": pre{a,>(:)}post\n",
+        remove: "}",
+        insert: "",
+        valid: true,
+      },
+      {
+        name: "a brace alternative process substitution gains a continued opener",
+        seed: ": {a,<(printf x)}\n",
+        remove: "<(",
+        insert: "<\\\n(",
+        valid: true,
+      },
+      {
+        name: "a brace alternative process substitution loses its close",
+        seed: ": {a,<(printf x)}\n",
+        remove: ")}",
+        insert: "}",
+        valid: false,
+      },
+      {
+        name: "an arithmetic single quote becomes ANSI-C quoting",
+        seed: "echo $(( '1' ))\n",
+        remove: "'1'",
+        insert: "$'1'",
+        valid: true,
+      },
+      {
+        name: "an arithmetic double quote becomes locale quoting",
+        seed: '(( "1" )); echo after\n',
+        remove: '"1"',
+        insert: '$"1"',
+        valid: true,
+      },
+      {
+        name: "an arithmetic ANSI-C escaped quote is lost then repaired",
+        seed: "echo $(( $'a\\'b' ))\n",
+        remove: "\\'",
+        insert: "'",
+        valid: false,
+      },
+      {
+        name: "an arithmetic quote prefix gains a physical continuation",
+        seed: "echo $(( $'日' ))\n",
+        remove: "$'",
+        insert: "$\\\n'",
+        valid: true,
+      },
+      {
+        name: "an arithmetic quote prefix gains separating whitespace",
+        seed: "echo $(( $'1' ))\n",
+        remove: "$'",
+        insert: "$\n'",
+        valid: true,
+      },
+      {
+        name: "a parameter subscript gains unmatched parentheses around expansion",
+        seed: `echo \${a[key]}\n`,
+        remove: "key",
+        insert: `)\${p}(`,
+        valid: true,
+      },
+      {
+        name: "an arithmetic array reference becomes a command substitution",
+        seed: "echo $((a[()]+1))\n",
+        remove: "()",
+        insert: ")(",
+        valid: true,
+      },
+      {
+        name: "a subshell becomes arithmetic source with a crossing bracket",
+        seed: "((a[(]+1))\n",
+        remove: "+1))",
+        insert: "+1)))",
+        valid: true,
+      },
+      {
+        name: "an arithmetic subscript loses a required lexical parenthesis",
+        seed: "echo $((a[(key)]+1))\n",
+        remove: "key)",
+        insert: "key",
+        valid: false,
+      },
+      {
+        name: "ERE range endpoint becomes a parameter expansion",
+        seed: "[[ x =~ [a-zb-c] ]]\n",
+        remove: "z",
+        insert: `\${p}`,
+        valid: true,
+      },
+      {
+        name: "ERE range endpoint becomes a quoted word",
+        seed: "[[ x =~ [a-zb-c] ]]\n",
+        remove: "z",
+        insert: '"z"',
+        valid: true,
+      },
+      {
+        name: "ERE bracket member becomes a process substitution",
+        seed: "[[ x =~ [ab]{2} ]]\n",
+        remove: "b",
+        insert: '<(printf "]")',
+        valid: true,
+      },
+      {
+        name: "ERE interval payload becomes a process substitution",
+        seed: "[[ x =~ a{2} ]]\n",
+        remove: "2",
+        insert: "<(printf 2)",
+        valid: true,
+      },
+      {
+        name: "ERE quote replaces a static repetition operand",
+        seed: "[[ x =~ ab+ ]]\n",
+        remove: "ab",
+        insert: '"ab"',
+        valid: true,
+      },
+      {
+        name: "ERE expansion splits a static branch",
+        seed: "[[ x =~ ^ab[[:digit:]]+$ ]]\n",
+        remove: "ab",
+        insert: `a\${p}b`,
+        valid: true,
+      },
+      {
+        name: "ERE bracket close becomes valid shell source",
+        seed: "[[ x =~ [a-z] ]]\n",
+        remove: "z]",
+        insert: "z",
+        valid: true,
+      },
+      {
+        name: "ERE interval count becomes opaque",
+        seed: "[[ x =~ a{2,4} ]]\n",
+        remove: "2",
+        insert: `\${n}`,
+        valid: true,
+      },
+      {
+        name: "ERE interval close is removed and restored",
+        seed: "[[ x =~ a{2,4} ]]\n",
+        remove: "4}",
+        insert: "4",
+        valid: true,
+      },
+      {
+        name: "ERE alternation loses a branch",
+        seed: "[[ x =~ (a|b) ]]\n",
+        remove: "|b",
+        insert: "|",
+        valid: true,
+      },
+      {
+        name: "ERE range changes to a shared endpoint source",
+        seed: "[[ x =~ [a-c] ]]\n",
+        remove: "a-c",
+        insert: "a-c-e",
+        valid: true,
+      },
+      {
+        name: "ERE bracket gains a lexical parenthesis pair",
+        seed: "[[ x =~ [ab] ]]\n",
+        remove: "ab",
+        insert: "()",
+        valid: true,
+      },
+      {
+        name: "ERE parenthesis crosses a bracket boundary",
+        seed: "[[ x =~ (ab) ]]\n",
+        remove: "ab",
+        insert: "[a)]b(",
+        valid: true,
+      },
+      {
+        name: "ERE class name gains a continuation",
+        seed: "[[ x =~ [[:digit:]] ]]\n",
+        remove: "digit",
+        insert: "di\\\ngit",
+        valid: true,
+      },
+      {
+        name: "ERE source quote close is repaired",
+        seed: '[[ x =~ "ab"+ ]]\n',
+        remove: 'ab"',
+        insert: "ab",
+        valid: false,
+      },
+      {
+        name: "ERE opaque command substitution is repaired",
+        seed: "[[ x =~ ^$(printf a)$ ]]\n",
+        remove: "a)",
+        insert: "a",
+        valid: false,
+      },
+      {
+        name: "ERE switches nested condition operands",
+        seed: "[[ x =~ $( [[ y =~ (a|b) ]] ) ]]\n",
+        remove: "a|b",
+        insert: "[a-z]",
+        valid: true,
+      },
+      {
+        name: "ERE group keeps closing bracket spelling within its operand",
+        seed: "[[ x =~ ]](a) ]]\n",
+        remove: "]](a)",
+        insert: "]]|a",
+        valid: true,
+      },
+      {
+        name: "conditional regex close is repaired",
+        seed: "[[ x =~ (a|b) ]]\n",
+        remove: ")",
+        insert: "",
+        valid: false,
+      },
+      {
+        name: "locale quotation becomes ordinary quotation",
+        seed: 'echo $"hello $name"\n',
+        remove: '$"',
+        insert: '"',
+        valid: true,
+      },
+      {
+        name: "ANSI-C Unicode escape loses closing quote",
+        seed: "echo $'\\u3042'\n",
+        remove: "3042'",
+        insert: "3042",
+        valid: false,
+      },
+      {
+        name: "brace alternatives become literal source",
+        seed: "echo {a,b}\n",
+        remove: ",",
+        insert: "-",
+        valid: true,
+      },
+      {
+        name: "brace sequence becomes mixed endpoint literal",
+        seed: "echo {1..3}\n",
+        remove: "3",
+        insert: "x",
+        valid: true,
+      },
+      {
+        name: "brace sequence increment changes",
+        seed: "echo {1..9..2}\n",
+        remove: "2",
+        insert: "3",
+        valid: true,
+      },
+      {
+        name: "nested brace close is removed and repaired",
+        seed: "echo {a,{b,c}}\n",
+        remove: "c}}",
+        insert: "c}",
+        valid: true,
+      },
+      {
+        name: "extglob operator changes",
+        seed: "[[ x == @(a|+(b|c)) ]]\n",
+        remove: "@",
+        insert: "!",
+        valid: true,
+      },
+      {
+        name: "extglob alternative separator is quoted",
+        seed: "[[ x == @(a|b) ]]\n",
+        remove: "|",
+        insert: "\\|",
+        valid: true,
+      },
+      {
+        name: "extglob close is lost and repaired",
+        seed: "[[ x == @(a|b) ]]\n",
+        remove: ")",
+        insert: "",
+        valid: false,
+      },
+      {
+        name: "plain group inside extglob is edited",
+        seed: "[[ x == @(a(b|c)) ]]\n",
+        remove: "b",
+        insert: "d",
+        valid: true,
+      },
+      {
+        name: "process substitution direction changes",
+        seed: "cat <(echo hi)\n",
+        remove: "<",
+        insert: ">",
+        valid: true,
+      },
+      {
+        name: "process substitution loses its close",
+        seed: "cat <(echo hi)\n",
+        remove: ")",
+        insert: "",
+        valid: false,
+      },
+      {
+        name: "current shell substitution becomes reply substitution",
+        seed: `echo \${ printf hi; }\n`,
+        remove: `\${ `,
+        insert: `\${| `,
+        valid: true,
+      },
+      {
+        name: "current shell substitution becomes a parameter",
+        seed: `echo \${ printf hi; }\n`,
+        remove: " printf hi; ",
+        insert: "value",
+        valid: true,
+      },
+      {
+        name: "current shell substitution loses its terminator",
+        seed: `echo \${ printf hi; }\n`,
+        remove: ";",
+        insert: "",
+        valid: false,
+      },
+      {
+        name: "empty current shell substitution gains a command",
+        seed: `echo \${ }\n`,
+        remove: `\${ }`,
+        insert: `\${ printf hi; }`,
+        valid: true,
+      },
+      {
+        name: "indirection becomes a direct parameter",
+        seed: `echo \${!value}\n`,
+        remove: "!",
+        insert: "",
+        valid: true,
+      },
+      {
+        name: "substring offset changes from structured arithmetic to source",
+        seed: `: "\${s: (n > 0 ? 1 : 0):2}"\n`,
+        remove: ">",
+        insert: " ",
+        valid: true,
+      },
+      {
+        name: "substring hexadecimal number gains a digit",
+        seed: `: \${s:0x:2+3}\n`,
+        remove: "0x",
+        insert: "0x1",
+        valid: true,
+      },
+      {
+        name: "substring length gains a source operand beside a complete group",
+        seed: `: \${s:1:(a+2)*3}\n`,
+        remove: "*",
+        insert: " ",
+        valid: true,
+      },
+      {
+        name: "substring becomes a default-value expansion",
+        seed: `echo \${x:2}\n`,
+        remove: ":2",
+        insert: ":-2",
+        valid: true,
+      },
+      {
+        name: "substring conditional colon becomes its field separator",
+        seed: `: "\${x:1?\${n:-2}:3:4}"\n`,
+        remove: "1?",
+        insert: "1+",
+        valid: true,
+      },
+      {
+        name: "substring group loses its close while retaining source",
+        seed: `: \${x:(1?2):3}\n`,
+        remove: ")",
+        insert: "",
+        valid: true,
+      },
+      {
+        name: "substring subscript loses quotes protecting its colon",
+        seed: `: \${x:a["1:2"]:3}\n`,
+        remove: '"1:2"',
+        insert: "1:2",
+        valid: true,
+      },
+      {
+        name: "nested replacement loses its enclosing close",
+        seed: `: \${x/\${y:-a\\/b}/"\${z:-c}d"}; : after\n`,
+        remove: 'd"}',
+        insert: 'd"',
+        valid: false,
+      },
+      {
+        name: "nested substring changes to a replacement inside a default word",
+        seed: `: \${x:-\${y:1:2}:suffix}\n`,
+        remove: "y:1:2",
+        insert: "y/a/b",
+        valid: true,
+      },
+      {
+        name: "backquote substring length gains another source colon",
+        seed: `: \`printf '%s' \${x:1?2:3:4}\`\n`,
+        remove: ":4}",
+        insert: ":4:5}",
+        valid: true,
+      },
+      {
+        name: "replacement switches between first and all matches",
+        seed: `echo \${x/a/b}\n`,
+        remove: "x/",
+        insert: "x//",
+        valid: true,
+      },
+      {
+        name: "replacement pattern gains an escaped slash",
+        seed: `echo \${x//a/b}\n`,
+        remove: "a/b",
+        insert: "a\\/c/b",
+        valid: true,
+      },
+      {
+        name: "parameter transform changes",
+        seed: `echo \${x@Q}\n`,
+        remove: "Q",
+        insert: "U",
+        valid: true,
+      },
+      {
+        name: "array subscript quote changes",
+        seed: `echo \${a["x+y"]}\n`,
+        remove: '"x+y"',
+        insert: "x+y",
+        valid: true,
+      },
+      {
+        name: "array subscript loses its close",
+        seed: `echo \${a[x+y]}\n`,
+        remove: "]",
+        insert: "",
+        valid: false,
+      },
+      {
+        name: "arithmetic multiplication becomes exponentiation",
+        seed: "echo $((2*3+1))\n",
+        remove: "2*3",
+        insert: "2**3",
+        valid: true,
+      },
+      {
+        name: "bracket arithmetic becomes a literal bracket pattern",
+        seed: ": $[1+2]\n",
+        remove: "$",
+        insert: "",
+        valid: true,
+      },
+      {
+        name: "bracket arithmetic loses its close and repairs it",
+        seed: ': "$[1+2]"; : after\n',
+        remove: "]",
+        insert: "",
+        valid: false,
+      },
+      {
+        name: "bracket arithmetic keeps unmatched parentheses as source",
+        seed: ": $[(1+2)*3]\n",
+        remove: ")",
+        insert: "",
+        valid: true,
+      },
+      {
+        name: "bracket arithmetic changes structure around a nested expansion",
+        seed: ": $[1+$((2*3))]\n",
+        remove: "1+",
+        insert: "1 ",
+        valid: true,
+      },
+      {
+        name: "bracket arithmetic changes an inner bracket into its terminator",
+        seed: ': $["1]"+2]\n',
+        remove: '"1]"',
+        insert: "1]",
+        valid: true,
+      },
+      {
+        name: "bracket arithmetic changes an array subscript into raw brackets",
+        seed: ": $[a[1]+2]\n",
+        remove: "a",
+        insert: "",
+        valid: true,
+      },
+      {
+        name: "bracket arithmetic becomes empty",
+        seed: ": $[1+2]\n",
+        remove: "1+2",
+        insert: "",
+        valid: true,
+      },
+      {
+        name: "bracket arithmetic and substring extents survive nested edits",
+        seed: `: "\${s:$[a[1]+2]:\${n:1:2}}"\n`,
+        remove: "a[1]",
+        insert: `\${v:-3}`,
+        valid: true,
+      },
+      {
+        name: "bracket arithmetic opener gains a line continuation",
+        seed: ": $[1+2]\n",
+        remove: "$[",
+        insert: "$\\\n[",
+        valid: true,
+      },
+      {
+        name: "arithmetic update changes from prefix to postfix",
+        seed: "echo $((++a+1))\n",
+        remove: "++a",
+        insert: "a++",
+        valid: true,
+      },
+      {
+        name: "base constant becomes an evaluation error",
+        seed: "echo $((2#10+1))\n",
+        remove: "2#10",
+        insert: "2#20",
+        valid: true,
+      },
+      {
+        name: "arithmetic array subscript gains substitution",
+        seed: "echo $((a[x]+1))\n",
+        remove: "[x]",
+        insert: "[$(echo 1)]",
+        valid: true,
+      },
+      {
+        name: "assignment argument loses tilde position",
+        seed: "echo a=~:~/bin\n",
+        remove: "a=",
+        insert: "a-",
+        valid: true,
+      },
+      {
+        name: "structured arithmetic becomes source fragments",
+        seed: "echo $((1+2))\n",
+        remove: "1+2",
+        insert: "0x$y",
+        valid: true,
+      },
+      {
+        name: "an assignment operator switches between structured and source arithmetic",
+        seed: "echo $((x<<\\\n=1))\n",
+        remove: "x",
+        insert: "0x$y",
+        valid: true,
+      },
+      {
+        name: "arithmetic becomes a subshell substitution",
+        seed: "echo $((printf hi))\n",
+        remove: "hi)",
+        insert: "hi);:",
+        valid: true,
+      },
+      {
+        name: "arithmetic closing parenthesis is lost then repaired",
+        seed: "echo $((1+2))\n",
+        remove: "))",
+        insert: ")",
+        valid: false,
+      },
+      {
+        name: "arithmetic evaluation error retains expansion",
+        seed: "echo $((x=1))\n",
+        remove: "x=1",
+        insert: "(x)=1",
+        valid: true,
+      },
+      {
+        name: "double quote is lost then repaired",
+        seed: 'echo "hello $x"\n',
+        remove: '"hello',
+        insert: "hello",
+        valid: false,
+      },
+      {
+        name: "parameter brace is lost then repaired",
+        seed: `echo \${x:-yes}\n`,
+        remove: "}",
+        insert: "",
+        valid: false,
+      },
+      {
+        name: "substitution closing parenthesis is lost then repaired",
+        seed: "echo $(printf ok)\n",
+        remove: ")",
+        insert: "",
+        valid: false,
+      },
+      {
+        name: "backquote is lost then repaired",
+        seed: "echo `printf ok`\n",
+        remove: "ok`",
+        insert: "ok",
+        valid: false,
+      },
+      {
+        name: "a quoted backquote value becomes an error word",
+        seed: `: "\${x:-"\`echo \\"1\\"\`"}"\n`,
+        remove: ":-",
+        insert: ":?",
+        valid: true,
+      },
+      {
+        name: "a quoted backquote value becomes a pattern",
+        seed: `: "\${x:-"\`echo \\"1\\"\`"}"\n`,
+        remove: ":-",
+        insert: "#",
+        valid: true,
+      },
+      {
+        name: "a backquote substring becomes a quoted value",
+        seed: `: "\${x:"\`echo \\"1\\"\`"}"\n`,
+        remove: "x:",
+        insert: "x:-",
+        valid: true,
+      },
+      {
+        name: "a backquote replacement becomes a quoted value",
+        seed: `: "\${x/"\`echo \\"1\\"\`"/X}"\n`,
+        remove: "x/",
+        insert: "x:-",
+        valid: true,
+      },
+      {
+        name: "a parameter pattern with a backquote gains a continued operator",
+        seed: `: "\${x##"\`echo \\"1\\"\`"}"\n`,
+        remove: "##",
+        insert: "#\\\n#",
+        valid: true,
+      },
+      {
+        name: "a parameter error word with a backquote gains a continued operator",
+        seed: `: "\${x:?"\`echo \\"1\\"\`"}"\n`,
+        remove: ":?",
+        insert: ":\\\n?",
+        valid: true,
+      },
+      {
+        name: "an inner backquote edit preserves inherited parameter quoting",
+        seed: `: "\${x:-"\`echo \\"1\\"\`"}"\n`,
+        remove: "1",
+        insert: "2",
+        valid: true,
+      },
+      {
+        name: "a bracket arithmetic backquote gains an error-word quote context",
+        seed: `: "\${x:-$[ "\`echo \\"1\\"\`" ]}"\n`,
+        remove: ":-",
+        insert: ":?",
+        valid: true,
+      },
+      {
+        name: "arithmetic delimiters change inherited backquote quote removal",
+        seed: `: "\${x:-$[ "\`echo \\"1\\"\`" ]}"\n`,
+        remove: '$[ "`echo \\"1\\"`" ]',
+        insert: '$(( "`echo \\"1\\"`" ))',
+        valid: true,
+      },
+      {
+        name: "removing an outer quote changes backquote quote removal",
+        seed: `: "\${x:-"\`echo \\"1\\"\`"}"\n`,
+        remove: `"\${x:-"\`echo \\"1\\"\`"}"`,
+        insert: `\${x:-"\`echo \\"1\\"\`"}`,
+        valid: true,
+      },
+      {
+        name: "word gains a line continuation",
+        seed: "echo hello\n",
+        remove: "echo",
+        insert: "ec\\\nho",
+        valid: true,
+      },
+      {
+        name: "bracket range grows without sharing endpoints",
+        seed: "echo [a-c]\n",
+        remove: "a-c",
+        insert: "a-c-e",
+        valid: true,
+      },
+    ]) {
+      test(entry.name, () => assertEditRoundTrip(parser, entry));
     }
 
     test("special parameter indirection survives target edits and repair", () => {
@@ -3058,37 +3051,37 @@ for (const grammar of grammars) {
       for (const operator of ["@", "?", "*", "!", "+"]) {
         const pattern = `${operator}(a|b)`;
         for (const { name, source, enabled, accepted = enabled } of [
-          { name: "argument", source: `: $${pattern}\n`, enabled: extglob },
-          { name: "assignment", source: `v=$${pattern}\n`, enabled: extglob },
+          { name: "argument", source: `: $${pattern}\n`, enabled: false },
+          { name: "assignment", source: `v=$${pattern}\n`, enabled: false },
           {
             name: "case selector",
             source: `case $${pattern} in a) :;; esac\n`,
-            enabled: extglob,
+            enabled: false,
           },
           {
             name: "case pattern",
             source: `case a in $${pattern}) :;; esac\n`,
-            enabled: extglob,
+            enabled: false,
           },
           {
             name: "delimiter",
             source: `cat <<$${pattern}\nbody\n$${pattern}\n`,
-            enabled: extglob,
+            enabled: false,
           },
           {
             name: "nested command",
             source: `: $(: $${pattern})\n`,
-            enabled: extglob,
+            enabled: false,
           },
           {
             name: "nested pattern",
             source: `: @(c|$${pattern})\n`,
-            enabled: extglob,
+            enabled: false,
           },
           {
             name: "brace alternative",
             source: `: {x,$${pattern}}\n`,
-            enabled: extglob,
+            enabled: false,
           },
           {
             name: "conditional pattern",
@@ -3103,13 +3096,13 @@ for (const grammar of grammars) {
           {
             name: "parameter value",
             source: `: \${v:-$${pattern}}\n`,
-            enabled: extglob,
+            enabled: false,
             accepted: true,
           },
           {
             name: "parameter pattern",
             source: `: \${v#$${pattern}}\n`,
-            enabled: extglob,
+            enabled: false,
             accepted: true,
           },
         ]) {
@@ -3178,7 +3171,7 @@ for (const grammar of grammars) {
     });
 
     test("editing a dollar-prefixed extglob switches to command substitution and back", () => {
-      const source = extglob ? ": $@(a|b)\n" : "[[ a == $@(a|b) ]]\n";
+      const source = "[[ a == $@(a|b) ]]\n";
       const options = { arguments: ["-c"] };
       const remove = { byte: source.indexOf("@"), deleteBytes: 1, insert: "" };
       const restore = { byte: remove.byte, deleteBytes: 0, insert: "@" };
@@ -3739,18 +3732,13 @@ for (const grammar of grammars) {
 
     for (const entry of cases) {
       test(entry.name, () => {
-        const accepted =
-          entry.extglob === undefined || entry.extglob === extglob;
+        const accepted = !entry.error;
         const parsed = parser.parse(entry.source, {});
         assert.equal(parsed.status, accepted ? 0 : 1, parsed.output);
         if (!accepted) return;
         const nodes = parseNodes(parser, entry.source);
         const patterns = nodes.filter(({ type }) => type === "extglob_pattern");
-        if (
-          entry.pattern === null ||
-          (entry.patternRequiresExtglob && !extglob)
-        )
-          assert.deepEqual(patterns, []);
+        if (entry.pattern === null) assert.deepEqual(patterns, []);
         else
           assert.ok(
             patterns.some(({ text }) => text === entry.pattern),
@@ -3782,11 +3770,9 @@ for (const grammar of grammars) {
       const edit = { byte: 7, deleteBytes: 1, insert: "u" };
       const original = parser.parse(source, {});
       const fresh = parser.parse(applyEdit(source, edit), {});
-      assert.equal(original.status, extglob ? 0 : 1);
+      assert.equal(original.status, 1);
       assert.equal(fresh.status, original.status);
       assert.equal(fresh.tree, original.tree);
-      if (extglob)
-        assert.equal(parser.parse(source, { edits: [edit] }).tree, fresh.tree);
     });
   });
 }

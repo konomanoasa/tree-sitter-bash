@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_call:
 
 permissions:
   contents: read
@@ -54,6 +53,8 @@ jobs:
           rust-version: stable
       - name: Test Python binding
         run: uv run --no-sync poe test
+      - name: Test Node.js builds
+        run: npm exec --call "node --test test/node/build.test.js"
       - name: Test Python builds
         run: npm exec --call "node --test test/python/build.test.js"
       - name: Test Rust builds
@@ -62,5 +63,5 @@ jobs:
         if: runner.os == 'macOS'
         shell: sh
         run: |
-          npm run build
+          npm run build:parser
           npm run check:queries

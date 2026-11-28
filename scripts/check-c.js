@@ -11,8 +11,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, delimiter, dirname, isAbsolute, join } from "node:path";
-import tokens from "../common/tokens.json" with { type: "json" };
+import { delimiter, dirname, isAbsolute, join } from "node:path";
+import tokens from "../src/tokens.json" with { type: "json" };
 import { grammars, packageName, root } from "./tree-sitter.js";
 
 const enumerators = new Map(tokens.map(({ name, scanner }) => [name, scanner]));
@@ -32,16 +32,13 @@ const variants = grammars.map((grammar) => {
   const includeDirectory = join(root, grammar.path, "src");
   const source = join(includeDirectory, "scanner.c");
   const headers = grammar.externalFiles
-    .filter((file) => file.startsWith("common/") && file.endsWith(".h"))
+    .filter((file) => file.endsWith(".h") && file !== "src/tokens.h")
     .map((file) => join(root, file));
   return {
     name: grammar.name,
     includeDirectory,
     source,
     headers,
-    contractArguments: [
-      `-DSCANNER_TEST_ENTRY="${source.replaceAll("\\", "/")}"`,
-    ],
     reuseAllocator: [source, ...headers].some((file) =>
       readFileSync(file, "utf8").includes('"tree_sitter/alloc.h"'),
     ),
@@ -177,11 +174,7 @@ function checkDiagnostics(clang, clangd, directory) {
   for (const variant of variants) {
     const databaseDirectory = join(directory, variant.name);
     mkdirSync(databaseDirectory);
-    const sources = [
-      variant.source,
-      ...variant.headers.filter((header) => basename(header) !== "scanner.h"),
-      scannerContract,
-    ];
+    const sources = [variant.source, ...variant.headers, scannerContract];
     const commands = sources.map((source) => ({
       arguments: [
         clang,
@@ -193,7 +186,7 @@ function checkDiagnostics(clang, clangd, directory) {
         // Included helpers may lack callers.
         ...(source === variant.source
           ? scannerDiagnosticArguments
-          : ["-Wno-unused-function", ...variant.contractArguments]),
+          : ["-Wno-unused-function"]),
         "-fsyntax-only",
         source,
       ],
@@ -322,7 +315,6 @@ function main(arguments_) {
           const binary = join(directory, `scanner-${name}${suffix}`);
           run(clang, [
             ...compilerArguments,
-            ...variant.contractArguments,
             ...(reuse ? ["-DTREE_SITTER_REUSE_ALLOCATOR"] : []),
             scannerContract,
             "-o",

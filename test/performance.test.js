@@ -64,10 +64,8 @@ for (const grammar of grammars) {
       name,
       sizes,
       source: createSource,
-      extglobOnly,
       editTarget = "x",
     } of workloads) {
-      if (extglobOnly && grammar.name !== "bash_extglob") continue;
       test(`${name}: records fresh and incremental scaling`, (context) => {
         for (const size of sizes) {
           const source = createSource(size);
@@ -89,5 +87,21 @@ for (const grammar of grammars) {
         );
       });
     }
+
+    test("partially closed expansions in a substitution fallback body", (context) => {
+      for (const count of [1024, 2048, 4096]) {
+        const body = "${x-".repeat(count) + "}".repeat(count / 2);
+        const source = `: "$((cat) <<E\n${body}\n)"\n`;
+        const edit = { byte: source.indexOf("x"), deleteBytes: 1, insert: "y" };
+        measure(
+          context,
+          parser,
+          `partially closed expansions/${count}`,
+          source,
+          edit,
+          1,
+        );
+      }
+    });
   });
 }

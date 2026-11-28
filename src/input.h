@@ -22,6 +22,8 @@ struct LogicalLexer {
   TSLexer lexer;
   struct NativeInput *native;
   size_t read_position;
+  /* One past the raw offset of the closing parenthesis, or zero if unbounded. */
+  size_t limit;
   size_t base;
   struct SourceCursor cursor;
   struct SourceCharacter character;
@@ -93,6 +95,8 @@ static enum SourceResult logical_read(void *payload, int32_t *value) {
   if (native->failed) {
     return SOURCE_FAILURE;
   }
+  if (input->limit != 0 && input->read_position >= input->limit - 1)
+    return SOURCE_END;
   bool omitted = false;
   if (input->bounded && native->boundary != NULL) {
     enum SourceResult result =
@@ -183,7 +187,8 @@ static inline bool logical_init_at(
   struct NativeInput *native,
   const struct SourceSnapshot *snapshot,
   size_t base,
-  bool bounded
+  bool bounded,
+  size_t limit
 ) {
   *input = (struct LogicalLexer){
     .lexer = *native->lexer,
@@ -193,6 +198,7 @@ static inline bool logical_init_at(
     .consumed = base,
     .mark = base,
     .bounded = bounded,
+    .limit = limit,
   };
   input->lexer.advance = logical_advance;
   input->lexer.mark_end = logical_mark_end;
@@ -212,7 +218,7 @@ static inline bool logical_init(
   struct NativeInput *native,
   const struct SourceSnapshot *snapshot
 ) {
-  return logical_init_at(input, native, snapshot, 0, true);
+  return logical_init_at(input, native, snapshot, 0, true, 0);
 }
 
 static inline bool logical_fork(
@@ -282,8 +288,14 @@ static inline bool logical_fork(
   ts_free(snapshot.stages);
   snapshot.stages = stages;
   snapshot.stage_count = count;
-  bool result =
-    logical_init_at(fork, parent->native, &snapshot, raw_cut, parent->bounded);
+  bool result = logical_init_at(
+    fork,
+    parent->native,
+    &snapshot,
+    raw_cut,
+    parent->bounded,
+    parent->limit
+  );
   source_snapshot_clear(&snapshot);
   return result;
 }

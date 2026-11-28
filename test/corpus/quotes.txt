@@ -1,7 +1,5 @@
 ==================
 single double and dollar single quotes retain source
-:language(bash_extglob)
-:language(bash)
 ==================
 echo '$x' "a$x\"" $'line\n' \*
 
@@ -37,8 +35,6 @@ echo '$x' "a$x\"" $'line\n' \*
 
 ==================
 locale quotation and ANSI-C escapes
-:language(bash_extglob)
-:language(bash)
 ==================
 echo $"hello $name" $'\e\E\x414\u3042\U0001f600\cA\q'
 
@@ -74,8 +70,6 @@ echo $"hello $name" $'\e\E\x414\u3042\U0001f600\cA\q'
 
 ==================
 ANSI-C control escapes close at the first unescaped quote
-:language(bash_extglob)
-:language(bash)
 ==================
 : $'\c' $'\c\'' $'\c\\' $'\cA' $'\c\x'
 
@@ -111,7 +105,6 @@ ANSI-C control escapes close at the first unescaped quote
 
 ==================
 quoted pattern spelling and parameter values remain literal
-:language(bash_extglob)
 :cst
 ==================
 echo "@(a|b)" "{a,b}" "${x:-@(a|b)}" "${x:-<(echo hi)}"
@@ -168,7 +161,6 @@ echo "@(a|b)" "{a,b}" "${x:-@(a|b)}" "${x:-<(echo hi)}"
 
 ==================
 quoted parameter dollar quotes preserve source before expansion-time rescanning
-:language(bash_extglob)
 :cst
 ==================
 : "${x:-$'${y}'}" "${x:-$'a}b'}"

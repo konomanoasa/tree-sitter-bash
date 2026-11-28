@@ -4,68 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include SCANNER_TEST_ENTRY
-
-#define ARRAY_LENGTH(array) (sizeof(array) / sizeof((array)[0]))
-
-enum { MOCK_INPUT_CAPACITY = 64 };
-
-#ifdef TREE_SITTER_REUSE_ALLOCATOR
-static size_t reuse_allocation_calls;
-static size_t reuse_live_allocations;
-static size_t reuse_fail_allocation_call;
-
-static void *reuse_malloc(size_t size) {
-  if (++reuse_allocation_calls == reuse_fail_allocation_call) return NULL;
-  void *result = malloc(size);
-  reuse_live_allocations += result != NULL;
-  return result;
-}
-
-static void *reuse_calloc(size_t count, size_t size) {
-  if (++reuse_allocation_calls == reuse_fail_allocation_call) return NULL;
-  void *result = calloc(count, size);
-  reuse_live_allocations += result != NULL;
-  return result;
-}
-
-static void *reuse_realloc(void *pointer, size_t size) {
-  if (++reuse_allocation_calls == reuse_fail_allocation_call) return NULL;
-  bool fresh = pointer == NULL;
-  void *result = realloc(pointer, size);
-  reuse_live_allocations += fresh && result != NULL;
-  return result;
-}
-
-static void reuse_free(void *pointer) {
-  if (pointer != NULL) {
-    assert(reuse_live_allocations > 0);
-    reuse_live_allocations -= 1;
-  }
-  free(pointer);
-}
-
-void *(*ts_current_malloc)(size_t) = reuse_malloc;
-void *(*ts_current_calloc)(size_t, size_t) = reuse_calloc;
-void *(*ts_current_realloc)(void *, size_t) = reuse_realloc;
-void (*ts_current_free)(void *) = reuse_free;
-#endif
-
-static unsigned snapshot(struct Scanner *scanner, char *state) {
-  const unsigned char guard = 0x55;
-  struct {
-    unsigned char before;
-    char bytes[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-    unsigned char after;
-  } guarded;
-  memset(&guarded, guard, sizeof(guarded));
-  unsigned length = bash_scanner_serialize(scanner, guarded.bytes);
-  assert(length > 0 && length <= TREE_SITTER_SERIALIZATION_BUFFER_SIZE);
-  assert(guarded.before == guard);
-  assert(guarded.after == guard);
-  memcpy(state, guarded.bytes, length);
-  return length;
-}
+#include "../src/tree_sitter/parser.h"
 
 struct MockLexer {
   TSLexer lexer;
@@ -122,6 +61,70 @@ init_mock_lexer(struct MockLexer *mock, const int32_t *input, size_t length) {
     .input = input,
     .length = length,
   };
+}
+
+#include "../src/scanner.c"
+
+#define ARRAY_LENGTH(array) (sizeof(array) / sizeof((array)[0]))
+
+enum { MOCK_INPUT_CAPACITY = 64 };
+
+#ifdef TREE_SITTER_REUSE_ALLOCATOR
+static size_t reuse_allocation_calls;
+static size_t reuse_live_allocations;
+static size_t reuse_fail_allocation_call;
+
+static void *reuse_malloc(size_t size) {
+  if (++reuse_allocation_calls == reuse_fail_allocation_call) return NULL;
+  void *result = malloc(size);
+  reuse_live_allocations += result != NULL;
+  return result;
+}
+
+static void *reuse_calloc(size_t count, size_t size) {
+  if (++reuse_allocation_calls == reuse_fail_allocation_call) return NULL;
+  void *result = calloc(count, size);
+  reuse_live_allocations += result != NULL;
+  return result;
+}
+
+static void *reuse_realloc(void *pointer, size_t size) {
+  if (++reuse_allocation_calls == reuse_fail_allocation_call) return NULL;
+  bool fresh = pointer == NULL;
+  void *result = realloc(pointer, size);
+  reuse_live_allocations += fresh && result != NULL;
+  return result;
+}
+
+static void reuse_free(void *pointer) {
+  if (pointer != NULL) {
+    assert(reuse_live_allocations > 0);
+    reuse_live_allocations -= 1;
+  }
+  free(pointer);
+}
+
+void *(*ts_current_malloc)(size_t) = reuse_malloc;
+void *(*ts_current_calloc)(size_t, size_t) = reuse_calloc;
+void *(*ts_current_realloc)(void *, size_t) = reuse_realloc;
+void (*ts_current_free)(void *) = reuse_free;
+#endif
+
+static unsigned snapshot(struct Scanner *scanner, char *state) {
+  const unsigned char guard = 0x55;
+  struct {
+    unsigned char before;
+    char bytes[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
+    unsigned char after;
+  } guarded;
+  memset(&guarded, guard, sizeof(guarded));
+  unsigned length =
+    tree_sitter_bash_external_scanner_serialize(scanner, guarded.bytes);
+  assert(length > 0 && length <= TREE_SITTER_SERIALIZATION_BUFFER_SIZE);
+  assert(guarded.before == guard);
+  assert(guarded.after == guard);
+  memcpy(state, guarded.bytes, length);
+  return length;
 }
 
 static struct HereDocument
@@ -189,7 +192,11 @@ test_here_document_activation_preserves_queues_and_suspended_frames(void) {
 #endif
     char after[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
     unsigned after_length = snapshot(&scanner, after);
-    bash_scanner_deserialize(&scanner, after, after_length);
+    tree_sitter_bash_external_scanner_deserialize(
+      &scanner,
+      after,
+      after_length
+    );
     assert_scanner_matches_snapshot(&scanner, after, after_length);
     assert(scanner.pending.count == retained);
     if (retained > 0) {
@@ -235,7 +242,11 @@ test_here_document_activation_preserves_queues_and_suspended_frames(void) {
 
 #ifdef TREE_SITTER_REUSE_ALLOCATOR
     for (size_t failure = 1; failure <= allocation_count; failure += 1) {
-      bash_scanner_deserialize(&scanner, before, before_length);
+      tree_sitter_bash_external_scanner_deserialize(
+        &scanner,
+        before,
+        before_length
+      );
       reuse_fail_allocation_call = reuse_allocation_calls + failure;
       assert(!activate_startable_pending_documents(&scanner));
       reuse_fail_allocation_call = 0;
@@ -257,7 +268,7 @@ test_pending_documents_preserve_state_up_to_serialization_capacity(void) {
   ) {
     char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
     unsigned length = snapshot(&scanner, state);
-    bash_scanner_deserialize(&scanner, state, length);
+    tree_sitter_bash_external_scanner_deserialize(&scanner, state, length);
     assert_scanner_matches_snapshot(&scanner, state, length);
     assert(scanner.pending.count == count);
     struct HereDocument document = make_document("E", false, false);
@@ -394,14 +405,22 @@ static void test_recovery_preserves_reserved_tokens_and_separator_layout(void) {
     }
     struct MockLexer lexer;
     init_mock_lexer(&lexer, source, length);
-    assert(bash_scanner_scan(&scanner, &lexer.lexer, valid));
+    assert(
+      tree_sitter_bash_external_scanner_scan(&scanner, &lexer.lexer, valid)
+    );
     assert(lexer.lexer.result_symbol == cases[index].begin);
     assert(lexer.mark == 0);
     char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
     unsigned state_length = snapshot(&scanner, state);
-    bash_scanner_deserialize(&scanner, state, state_length);
+    tree_sitter_bash_external_scanner_deserialize(
+      &scanner,
+      state,
+      state_length
+    );
     init_mock_lexer(&lexer, source, length);
-    assert(bash_scanner_scan(&scanner, &lexer.lexer, valid));
+    assert(
+      tree_sitter_bash_external_scanner_scan(&scanner, &lexer.lexer, valid)
+    );
     assert(lexer.lexer.result_symbol == cases[index].source_token);
     assert(lexer.mark == cases[index].end);
     assert(!scanner.emission.active);
@@ -451,7 +470,8 @@ static void test_pending_here_document_sequence_preserves_state(void) {
     bool valid[TOKEN_COUNT] = {false};
     valid[HERE_DOCUMENT_SEQUENCE_BEGIN] = cases[index].enabled;
     assert(
-      bash_scanner_scan(&scanner, &lexer.lexer, valid) == cases[index].accepted
+      tree_sitter_bash_external_scanner_scan(&scanner, &lexer.lexer, valid) ==
+      cases[index].accepted
     );
     assert_scanner_matches_snapshot(&scanner, before, length);
     if (cases[index].accepted) {
@@ -503,7 +523,7 @@ static void assert_delimiter_match_value(
   char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
   unsigned state_length = snapshot(&scanner, state);
   struct Scanner restored = {0};
-  bash_scanner_deserialize(&restored, state, state_length);
+  tree_sitter_bash_external_scanner_deserialize(&restored, state, state_length);
   assert_scanner_matches_snapshot(&restored, state, state_length);
   clear_scanner(&restored);
   lookahead_clear(&probe);
@@ -668,6 +688,25 @@ test_delimiter_read_preserves_bytes_and_distinguishes_failures(void) {
     {"${| \t:; }\n", 0, DELIMITER_READ_WORD, "${|:; }"},
     {"${\n\t:; }\n", 0, DELIMITER_READ_WORD, "${ :; }"},
     {"${| \t\n:; }\n", 0, DELIMITER_READ_WORD, "${|:; }"},
+    {"$((cat) <<E\n$[1)]\n)\n", 0, DELIMITER_READ_WORD, "$((cat) <<E\n$[1)]"},
+    {"$((cat) <<E\n<(printf  $(printf  x))\n)\n",
+      0,
+      DELIMITER_READ_WORD,
+      "$((cat) <<E\n<(printf  $(printf x))\n)"},
+    {"$((cat <(printf  x)) )\n",
+      0,
+      DELIMITER_READ_WORD,
+      "$((cat <(printf  x)) )"},
+    {"$((cat) <<E\n${x-)}\n)\n", 0, DELIMITER_READ_WORD, "$((cat) <<E\n${x-)}"},
+    {"$((cat) <<E\n${x-\n)\n", 0, DELIMITER_READ_WORD, "$((cat) <<E\n${x-\n)"},
+    {"$((cat) <<E\n${x-$(printf  hi))}\n)\n",
+      0,
+      DELIMITER_READ_WORD,
+      "$((cat) <<E\n${x-$(printf hi))}"},
+    {"$((cat) <<E\n${x-$'a\\x62')}\n)\n",
+      0,
+      DELIMITER_READ_WORD,
+      "$((cat) <<E\n${x-'ab')}"},
     {oversized, 'a', DELIMITER_READ_RESOURCE_FAILURE, NULL},
     {quoted_controls, 0, DELIMITER_READ_WORD, controls},
   };
@@ -717,7 +756,11 @@ test_delimiter_read_preserves_bytes_and_distinguishes_failures(void) {
       char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
       unsigned state_length = snapshot(&scanner, state);
       struct Scanner restored = {0};
-      bash_scanner_deserialize(&restored, state, state_length);
+      tree_sitter_bash_external_scanner_deserialize(
+        &restored,
+        state,
+        state_length
+      );
       assert_scanner_matches_snapshot(&restored, state, state_length);
       assert(restored.pending.count == 1);
       const struct HereDocument *document = &restored.pending.data[0];
@@ -814,7 +857,11 @@ test_here_document_end_restores_its_source_and_serialized_depth(void) {
   char before[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
   unsigned before_length = snapshot(&scanner, before);
   clear_scanner(&scanner);
-  bash_scanner_deserialize(&scanner, before, before_length);
+  tree_sitter_bash_external_scanner_deserialize(
+    &scanner,
+    before,
+    before_length
+  );
 
   const int32_t source[] = {'O', 'U', 'T', '\n'};
   struct MockLexer lexer;
@@ -824,7 +871,7 @@ test_here_document_end_restores_its_source_and_serialized_depth(void) {
 #ifdef TREE_SITTER_REUSE_ALLOCATOR
   size_t first_allocation = reuse_allocation_calls;
 #endif
-  assert(bash_scanner_scan(&scanner, &lexer.lexer, valid));
+  assert(tree_sitter_bash_external_scanner_scan(&scanner, &lexer.lexer, valid));
 #ifdef TREE_SITTER_REUSE_ALLOCATOR
   size_t allocation_count = reuse_allocation_calls - first_allocation;
 #endif
@@ -844,13 +891,13 @@ test_here_document_end_restores_its_source_and_serialized_depth(void) {
   char after[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
   unsigned after_length = snapshot(&scanner, after);
   clear_scanner(&scanner);
-  bash_scanner_deserialize(&scanner, after, after_length);
+  tree_sitter_bash_external_scanner_deserialize(&scanner, after, after_length);
   assert_scanner_matches_snapshot(&scanner, after, after_length);
   assert(scanner.active.documents.data[0].ending);
   valid[HERE_DOCUMENT_END_BEGIN] = false;
   valid[HERE_DOCUMENT_END_TEXT_BEGIN] = true;
   init_mock_lexer(&lexer, source, ARRAY_LENGTH(source));
-  assert(bash_scanner_scan(&scanner, &lexer.lexer, valid));
+  assert(tree_sitter_bash_external_scanner_scan(&scanner, &lexer.lexer, valid));
   assert(lexer.lexer.result_symbol == HERE_DOCUMENT_END_TEXT_BEGIN);
   clear_scanner(&scanner);
 
@@ -858,10 +905,16 @@ test_here_document_end_restores_its_source_and_serialized_depth(void) {
   valid[HERE_DOCUMENT_END_TEXT_BEGIN] = false;
   valid[HERE_DOCUMENT_END_BEGIN] = true;
   for (size_t failure = 1; failure <= allocation_count; failure += 1) {
-    bash_scanner_deserialize(&scanner, before, before_length);
+    tree_sitter_bash_external_scanner_deserialize(
+      &scanner,
+      before,
+      before_length
+    );
     reuse_fail_allocation_call = reuse_allocation_calls + failure;
     init_mock_lexer(&lexer, source, ARRAY_LENGTH(source));
-    assert(!bash_scanner_scan(&scanner, &lexer.lexer, valid));
+    assert(
+      !tree_sitter_bash_external_scanner_scan(&scanner, &lexer.lexer, valid)
+    );
     reuse_fail_allocation_call = 0;
     assert_scanner_matches_snapshot(&scanner, before, before_length);
     clear_scanner(&scanner);
@@ -916,7 +969,11 @@ test_scanner_copy_owns_nested_state_and_preserves_source_on_failure(void) {
 #ifdef TREE_SITTER_REUSE_ALLOCATOR
   assert(reuse_live_allocations == 0);
   for (size_t failure = 1; failure <= allocation_count; failure += 1) {
-    bash_scanner_deserialize(&scanner, before, before_length);
+    tree_sitter_bash_external_scanner_deserialize(
+      &scanner,
+      before,
+      before_length
+    );
     size_t live_before = reuse_live_allocations;
     reuse_fail_allocation_call = reuse_allocation_calls + failure;
     assert(!scanner_copy(&scanner, &copy));
@@ -931,8 +988,8 @@ test_scanner_copy_owns_nested_state_and_preserves_source_on_failure(void) {
 }
 
 static void test_nested_context_round_trip_and_reset(void) {
-  struct Scanner *scanner = bash_scanner_create();
-  struct Scanner *copy = bash_scanner_create();
+  struct Scanner *scanner = tree_sitter_bash_external_scanner_create();
+  struct Scanner *copy = tree_sitter_bash_external_scanner_create();
   assert(scanner != NULL && copy != NULL);
   assert(scanner_source_ready(scanner));
   assert(source_context_push(scanner, DQ_OPEN));
@@ -941,14 +998,14 @@ static void test_nested_context_round_trip_and_reset(void) {
   char original[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
   char restored[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
   unsigned length = snapshot(scanner, original);
-  bash_scanner_deserialize(copy, original, length);
+  tree_sitter_bash_external_scanner_deserialize(copy, original, length);
   assert(copy->context_count == 3);
   assert(snapshot(copy, restored) == length);
   assert(memcmp(original, restored, length) == 0);
-  bash_scanner_deserialize(copy, NULL, 0);
+  tree_sitter_bash_external_scanner_deserialize(copy, NULL, 0);
   assert(copy->context_count == 0 && copy->source.stage_count == 0);
-  bash_scanner_destroy(copy);
-  bash_scanner_destroy(scanner);
+  tree_sitter_bash_external_scanner_destroy(copy);
+  tree_sitter_bash_external_scanner_destroy(scanner);
 }
 
 static void
@@ -971,7 +1028,9 @@ test_substitution_end_closes_its_owner_and_retains_outer_documents(void) {
     assert(source_context_push(&scanner, PARAMETER_OPEN));
     struct MockLexer lexer;
     init_mock_lexer(&lexer, NULL, 0);
-    assert(bash_scanner_scan(&scanner, &lexer.lexer, valid));
+    assert(
+      tree_sitter_bash_external_scanner_scan(&scanner, &lexer.lexer, valid)
+    );
     assert(lexer.lexer.result_symbol == COMMAND_SUBSTITUTION_END);
     assert(scanner.substitution_depth == 1);
     assert(scanner.context_count == 2);
@@ -979,10 +1038,12 @@ test_substitution_end_closes_its_owner_and_retains_outer_documents(void) {
     assert(top_context(&scanner)->count == 1);
     char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
     unsigned length = snapshot(&scanner, state);
-    bash_scanner_deserialize(&scanner, state, length);
+    tree_sitter_bash_external_scanner_deserialize(&scanner, state, length);
     assert_scanner_matches_snapshot(&scanner, state, length);
     init_mock_lexer(&lexer, NULL, 0);
-    assert(bash_scanner_scan(&scanner, &lexer.lexer, valid));
+    assert(
+      tree_sitter_bash_external_scanner_scan(&scanner, &lexer.lexer, valid)
+    );
     assert(scanner.substitution_depth == 0);
     assert(scanner.context_count == 1);
     assert(top_context_opener(&scanner) == DQ_OPEN);
@@ -1016,14 +1077,16 @@ static void test_substitution_end_does_not_cross_input_boundaries(void) {
     unsigned length = snapshot(&scanner, state);
     struct MockLexer lexer;
     init_mock_lexer(&lexer, NULL, 0);
-    assert(!bash_scanner_scan(&scanner, &lexer.lexer, valid));
+    assert(
+      !tree_sitter_bash_external_scanner_scan(&scanner, &lexer.lexer, valid)
+    );
     assert_scanner_matches_snapshot(&scanner, state, length);
     clear_scanner(&scanner);
   }
 }
 
 static void test_pattern_range_state_round_trip(void) {
-  struct Scanner *scanner = bash_scanner_create();
+  struct Scanner *scanner = tree_sitter_bash_external_scanner_create();
   assert(scanner != NULL && scanner_source_ready(scanner));
   assert(source_context_push(scanner, WORD_FALLBACK_LITERAL_BEGIN));
   const uint32_t chains = (1u << BRACKET_PHASE_RANGE) |
@@ -1031,11 +1094,11 @@ static void test_pattern_range_state_round_trip(void) {
   scanner->contexts[0].bracket_chains = chains;
   char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
   unsigned length = snapshot(scanner, state);
-  bash_scanner_deserialize(scanner, state, length);
+  tree_sitter_bash_external_scanner_deserialize(scanner, state, length);
   assert(scanner->contexts[0].bracket_chains == chains);
-  bash_scanner_deserialize(scanner, NULL, 0);
+  tree_sitter_bash_external_scanner_deserialize(scanner, NULL, 0);
   assert(scanner->context_count == 0);
-  bash_scanner_destroy(scanner);
+  tree_sitter_bash_external_scanner_destroy(scanner);
 }
 
 static void test_parameter_quote_changes_preserve_compressed_parents(void) {
@@ -1053,7 +1116,7 @@ static void test_parameter_quote_changes_preserve_compressed_parents(void) {
   char original[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
   char restored[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
   unsigned length = snapshot(&scanner, original);
-  bash_scanner_deserialize(&scanner, original, length);
+  tree_sitter_bash_external_scanner_deserialize(&scanner, original, length);
   assert(snapshot(&scanner, restored) == length);
   assert(memcmp(original, restored, length) == 0);
   assert(source_quote(&scanner) == QUOTE_DOUBLE);
@@ -1072,7 +1135,7 @@ static void test_parameter_quote_changes_preserve_compressed_parents(void) {
 }
 
 static void test_bracket_cache_round_trips_and_stays_in_context(void) {
-  struct Scanner *scanner = bash_scanner_create();
+  struct Scanner *scanner = tree_sitter_bash_external_scanner_create();
   assert(scanner != NULL && scanner_source_ready(scanner));
   assert(bracket_cache(scanner) == &scanner->bracket);
   scanner->bracket.element_remaining = 5;
@@ -1087,7 +1150,7 @@ static void test_bracket_cache_round_trips_and_stays_in_context(void) {
   word->bracket.element_remaining = 131;
   char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
   unsigned length = snapshot(scanner, state);
-  bash_scanner_deserialize(scanner, state, length);
+  tree_sitter_bash_external_scanner_deserialize(scanner, state, length);
   assert(scanner->bracket.element_remaining == 5);
   assert(scanner->bracket.collating_absent_end == 0);
   assert(collating_closes_in(&scanner->bracket, 3));
@@ -1148,37 +1211,63 @@ static void test_bracket_cache_round_trips_and_stays_in_context(void) {
   assert(source_context_pop(scanner));
   assert(top_context(scanner)->count == 1);
   assert(!collating_absent_in(bracket_cache(scanner), 50));
-  bash_scanner_destroy(scanner);
+  tree_sitter_bash_external_scanner_destroy(scanner);
+}
+
+static void test_extglob_search_bound_uses_only_spare_state_bytes(void) {
+  struct Scanner scanner = {0};
+  assert(scanner_source_ready(&scanner));
+  assert(source_context_push(&scanner, DQ_OPEN));
+  char baseline[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
+  size_t required = snapshot(&scanner, baseline) - 1;
+  scanner.extglob_search_remaining = 300;
+  scanner.extglob_search_span = 129;
+  for (size_t extra = 0; extra <= 4; extra++) {
+    char bytes[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
+    struct StateWriter writer = {.data = bytes, .capacity = required + extra};
+    assert(serialize_scanner_state(&scanner, &writer));
+    assert(writer.length == required + (extra == 4 ? 4 : 0));
+    assert(memcmp(bytes, baseline + 1, required) == 0);
+    struct Scanner restored = {0};
+    assert(deserialize_scanner_state(&restored, bytes, writer.length));
+    assert(
+      restored.context_count == 1 && restored.contexts[0].opener == DQ_OPEN
+    );
+    assert(restored.extglob_search_remaining == (extra == 4 ? 300u : 0u));
+    assert(restored.extglob_search_span == (extra == 4 ? 129u : 0u));
+    clear_scanner(&restored);
+  }
+  clear_scanner(&scanner);
 }
 
 static void test_repeated_contexts_fit_serialization_budget(void) {
   const size_t repeated_contexts = 4096;
-  struct Scanner *scanner = bash_scanner_create();
+  struct Scanner *scanner = tree_sitter_bash_external_scanner_create();
   assert(scanner != NULL && scanner_source_ready(scanner));
   for (size_t count = 0; count < repeated_contexts; count += 1) {
     assert(source_context_push(scanner, COMMAND_OPEN));
   }
   char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
   unsigned length = snapshot(scanner, state);
-  bash_scanner_deserialize(scanner, state, length);
+  tree_sitter_bash_external_scanner_deserialize(scanner, state, length);
   assert(scanner->context_count == 1);
   assert(scanner->contexts[0].count == repeated_contexts);
   for (size_t count = 0; count < repeated_contexts; count += 1) {
     assert(source_context_pop(scanner));
   }
   assert(scanner->context_count == 0);
-  bash_scanner_destroy(scanner);
+  tree_sitter_bash_external_scanner_destroy(scanner);
 }
 
 static void test_truncated_and_malformed_states_stay_bounded(void) {
-  struct Scanner *scanner = bash_scanner_create();
+  struct Scanner *scanner = tree_sitter_bash_external_scanner_create();
   assert(scanner != NULL && scanner_source_ready(scanner));
   assert(source_context_push(scanner, DQ_OPEN));
   char valid[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
   unsigned length = snapshot(scanner, valid);
   char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
   for (unsigned end = 0; end < length; end += 1) {
-    bash_scanner_deserialize(scanner, valid, end);
+    tree_sitter_bash_external_scanner_deserialize(scanner, valid, end);
     assert(scanner->context_count == 0 && scanner->source.stage_count == 0);
     snapshot(scanner, state);
   }
@@ -1192,15 +1281,15 @@ static void test_truncated_and_malformed_states_stay_bounded(void) {
       state[index] = (char)(random >> (sizeof(random) * CHAR_BIT - CHAR_BIT));
     }
     state[0] = SCANNER_SERIALIZATION_VERSION;
-    bash_scanner_deserialize(scanner, state, end);
+    tree_sitter_bash_external_scanner_deserialize(scanner, state, end);
     snapshot(scanner, valid);
   }
-  bash_scanner_destroy(scanner);
+  tree_sitter_bash_external_scanner_destroy(scanner);
 }
 
 static void test_regex_boundaries_round_trip_across_nested_substitutions(void) {
   const size_t regex_group_depth = 8192;
-  struct Scanner *scanner = bash_scanner_create();
+  struct Scanner *scanner = tree_sitter_bash_external_scanner_create();
   assert(scanner != NULL && scanner_source_ready(scanner));
   assert(source_context_push(scanner, REGEX_START));
   for (size_t count = 0; count < regex_group_depth; count++) {
@@ -1211,7 +1300,7 @@ static void test_regex_boundaries_round_trip_across_nested_substitutions(void) {
   assert(source_context_commit(scanner, ERE_MEMBER_OPEN_BEGIN));
   char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
   unsigned length = snapshot(scanner, state);
-  bash_scanner_deserialize(scanner, state, length);
+  tree_sitter_bash_external_scanner_deserialize(scanner, state, length);
   assert(scanner->context_count == 3);
   assert(scanner->contexts[0].regex_depth == regex_group_depth);
   assert(scanner->contexts[0].regex_started);
@@ -1222,13 +1311,13 @@ static void test_regex_boundaries_round_trip_across_nested_substitutions(void) {
   assert(source_context_pop(scanner));
   assert(source_context_pop(scanner));
   assert(scanner->contexts[0].regex_depth == regex_group_depth);
-  bash_scanner_destroy(scanner);
+  tree_sitter_bash_external_scanner_destroy(scanner);
 }
 
 static void test_brace_word_extent_survives_nested_substitutions(void) {
   const size_t outer_characters = 257;
   const size_t inner_characters = 43;
-  struct Scanner *scanner = bash_scanner_create();
+  struct Scanner *scanner = tree_sitter_bash_external_scanner_create();
   assert(scanner != NULL && scanner_source_ready(scanner));
   assert(source_context_push(scanner, BRACE_WORD_START));
   scanner->contexts[0].word_remaining = outer_characters;
@@ -1243,7 +1332,7 @@ static void test_brace_word_extent_survives_nested_substitutions(void) {
   scanner->contexts[4].brace_free = true;
   char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
   unsigned length = snapshot(scanner, state);
-  bash_scanner_deserialize(scanner, state, length);
+  tree_sitter_bash_external_scanner_deserialize(scanner, state, length);
   assert(scanner->context_count == 5);
   assert(
     word_source_context(scanner, true)->word_remaining == inner_characters
@@ -1271,14 +1360,14 @@ static void test_brace_word_extent_survives_nested_substitutions(void) {
   assert(!brace_boundary(scanner, &brace_probe));
   assert(source_context_pop(scanner));
   assert(word_source_context(scanner, true) == NULL);
-  bash_scanner_destroy(scanner);
+  tree_sitter_bash_external_scanner_destroy(scanner);
 }
 
 static void test_assignment_head_extent_survives_nested_words(void) {
   const enum TokenType openers[] =
     {BRACE_WORD_START, DECLARATION_ASSIGNMENT_START, ASSIGNMENT_ARGUMENT_START};
   for (size_t index = 0; index < ARRAY_COUNT(openers); index++) {
-    struct Scanner *scanner = bash_scanner_create();
+    struct Scanner *scanner = tree_sitter_bash_external_scanner_create();
     assert(scanner != NULL && scanner_source_ready(scanner));
     assert(source_context_push(scanner, openers[index]));
     scanner->contexts[0].assignment_head_remaining = 33;
@@ -1289,7 +1378,7 @@ static void test_assignment_head_extent_survives_nested_words(void) {
     assert(source_context_push(scanner, ASSIGNMENT_FALLBACK_LITERAL_BEGIN));
     char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
     unsigned length = snapshot(scanner, state);
-    bash_scanner_deserialize(scanner, state, length);
+    tree_sitter_bash_external_scanner_deserialize(scanner, state, length);
     assert(scanner->context_count == 4);
     assert(
       assignment_argument_context(scanner)->assignment_head_remaining == 17
@@ -1316,7 +1405,7 @@ static void test_assignment_head_extent_survives_nested_words(void) {
     assert(
       assignment_argument_context(scanner)->assignment_head_remaining == 0
     );
-    bash_scanner_destroy(scanner);
+    tree_sitter_bash_external_scanner_destroy(scanner);
   }
 }
 
@@ -1328,7 +1417,7 @@ static void test_arithmetic_field_extent_survives_nested_expansions(void) {
     BRACKET_ARITHMETIC_OPEN
   };
   for (size_t index = 0; index < ARRAY_COUNT(openers); index++) {
-    struct Scanner *scanner = bash_scanner_create();
+    struct Scanner *scanner = tree_sitter_bash_external_scanner_create();
     assert(scanner != NULL && scanner_source_ready(scanner));
     assert(source_context_push(scanner, PARAMETER_OPEN));
     if (openers[index] == PARAMETER_SUBSTRING_BEGIN) {
@@ -1345,7 +1434,7 @@ static void test_arithmetic_field_extent_survives_nested_expansions(void) {
     scanner->contexts[3].arithmetic_field_remaining = inner_characters;
     char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
     unsigned length = snapshot(scanner, state);
-    bash_scanner_deserialize(scanner, state, length);
+    tree_sitter_bash_external_scanner_deserialize(scanner, state, length);
     assert(scanner->context_count == 4);
     assert(arithmetic_field_remaining(scanner) == inner_characters);
     consume_context_remaining(scanner, 3);
@@ -1358,13 +1447,13 @@ static void test_arithmetic_field_extent_survives_nested_expansions(void) {
       assert(source_context_commit(scanner, BRACKET_ARITHMETIC_CLOSE));
       assert(top_context_opener(scanner) == PARAMETER_OPEN);
     }
-    bash_scanner_destroy(scanner);
+    tree_sitter_bash_external_scanner_destroy(scanner);
   }
 }
 
 static void
 test_arithmetic_field_remaining_targets_the_owner_below_parentheses(void) {
-  struct Scanner *scanner = bash_scanner_create();
+  struct Scanner *scanner = tree_sitter_bash_external_scanner_create();
   assert(scanner != NULL && scanner_source_ready(scanner));
   set_arithmetic_field_remaining(scanner, 7);
   assert(scanner->context_count == 0);
@@ -1383,14 +1472,14 @@ test_arithmetic_field_remaining_targets_the_owner_below_parentheses(void) {
   assert(arithmetic_field_remaining(scanner) == 7);
   assert(scanner->contexts[0].arithmetic_field_remaining == 7);
   assert(top_context(scanner)->arithmetic_field_remaining == 0);
-  bash_scanner_destroy(scanner);
+  tree_sitter_bash_external_scanner_destroy(scanner);
 }
 
 static void test_nested_arithmetic_boundaries_survive_serialization(void) {
   const enum TokenType openers[] =
     {ARITHMETIC_EXPANSION_OPEN, ARITHMETIC_COMMAND_OPEN, FOR_ARITHMETIC_OPEN};
   for (size_t index = 0; index < ARRAY_COUNT(openers); index++) {
-    struct Scanner *scanner = bash_scanner_create();
+    struct Scanner *scanner = tree_sitter_bash_external_scanner_create();
     assert(scanner != NULL && scanner_source_ready(scanner));
     assert(source_context_push(scanner, openers[index]));
     top_context(scanner)->arithmetic_field_remaining = 257;
@@ -1398,15 +1487,40 @@ static void test_nested_arithmetic_boundaries_survive_serialization(void) {
     top_context(scanner)->arithmetic_field_remaining = 43;
     char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
     unsigned length = snapshot(scanner, state);
-    bash_scanner_deserialize(scanner, state, length);
+    tree_sitter_bash_external_scanner_deserialize(scanner, state, length);
     assert(scanner->context_count == 2);
     assert(arithmetic_field_remaining(scanner) == 43);
     consume_context_remaining(scanner, 50);
     assert(arithmetic_field_remaining(scanner) == 0);
     assert(source_context_pop(scanner));
     assert(arithmetic_field_remaining(scanner) == 207);
-    bash_scanner_destroy(scanner);
+    tree_sitter_bash_external_scanner_destroy(scanner);
   }
+}
+
+static void test_substitution_boundaries_survive_nested_commands(void) {
+  struct Scanner scanner = {0};
+  assert(scanner_source_ready(&scanner));
+  scanner.substitution =
+    (struct SubstitutionBoundary){.remaining = 257, .expansion_closers = 3};
+  assert(source_context_push(&scanner, COMMAND_OPEN));
+  scanner.substitution =
+    (struct SubstitutionBoundary){.remaining = 43, .expansion_closers = 1};
+  char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
+  unsigned length = snapshot(&scanner, state);
+  tree_sitter_bash_external_scanner_deserialize(&scanner, state, length);
+  assert(source_context_push(&scanner, COMMAND_OPEN));
+  assert(top_context(&scanner)->substitution.remaining == 43);
+  assert(top_context(&scanner)->substitution.expansion_closers == 1);
+  assert(source_context_push(&scanner, COMMAND_OPEN));
+  assert(top_context(&scanner)->substitution.remaining == 0);
+  assert(consume_context_remaining(&scanner, 30));
+  assert(source_context_pop(&scanner));
+  assert(top_context(&scanner)->substitution.remaining == 13);
+  assert(source_context_pop(&scanner));
+  assert(top_context(&scanner)->substitution.remaining == 227);
+  assert(top_context(&scanner)->substitution.expansion_closers == 3);
+  clear_scanner(&scanner);
 }
 
 struct SourceTestInput {
@@ -2341,13 +2455,19 @@ static void test_recovery_reads_nested_documents_and_resumes_the_host(void) {
   for (size_t index = 0; index < ARRAY_LENGTH(expected); index++) {
     char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
     unsigned state_length = snapshot(&scanner, state);
-    bash_scanner_deserialize(&scanner, state, state_length);
+    tree_sitter_bash_external_scanner_deserialize(
+      &scanner,
+      state,
+      state_length
+    );
     struct MockLexer lexer;
     init_mock_lexer(&lexer, input + offset, length - offset);
 #ifdef TREE_SITTER_REUSE_ALLOCATOR
     size_t first_allocation = reuse_allocation_calls;
 #endif
-    assert(bash_scanner_scan(&scanner, &lexer.lexer, valid));
+    assert(
+      tree_sitter_bash_external_scanner_scan(&scanner, &lexer.lexer, valid)
+    );
     assert(lexer.lexer.result_symbol == expected[index].symbol);
     assert(lexer.mark == expected[index].consumed);
 #ifdef TREE_SITTER_REUSE_ALLOCATOR
@@ -2355,11 +2475,16 @@ static void test_recovery_reads_nested_documents_and_resumes_the_host(void) {
     size_t live_allocations = reuse_live_allocations;
     for (size_t failure = 1; failure <= allocation_count; failure++) {
       struct Scanner failed = {0};
-      bash_scanner_deserialize(&failed, state, state_length);
+      tree_sitter_bash_external_scanner_deserialize(
+        &failed,
+        state,
+        state_length
+      );
       struct MockLexer attempt;
       init_mock_lexer(&attempt, input + offset, length - offset);
       reuse_fail_allocation_call = reuse_allocation_calls + failure;
-      bool accepted = bash_scanner_scan(&failed, &attempt.lexer, valid);
+      bool accepted =
+        tree_sitter_bash_external_scanner_scan(&failed, &attempt.lexer, valid);
       reuse_fail_allocation_call = 0;
       assert(!accepted);
       assert_scanner_matches_snapshot(&failed, state, state_length);
@@ -2402,12 +2527,14 @@ test_recovery_finishes_unterminated_documents_without_end_text(void) {
   for (size_t index = 0; index < ARRAY_LENGTH(expected); index++) {
     struct MockLexer lexer;
     init_mock_lexer(&lexer, NULL, 0);
-    assert(bash_scanner_scan(&scanner, &lexer.lexer, valid));
+    assert(
+      tree_sitter_bash_external_scanner_scan(&scanner, &lexer.lexer, valid)
+    );
     assert(lexer.lexer.result_symbol == expected[index]);
     assert(lexer.mark == 0);
     char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
     unsigned length = snapshot(&scanner, state);
-    bash_scanner_deserialize(&scanner, state, length);
+    tree_sitter_bash_external_scanner_deserialize(&scanner, state, length);
   }
   assert(scanner.pending.count == 0);
   assert(scanner.active.documents.count == 0);
@@ -2455,7 +2582,8 @@ static void test_local_lookahead_failures_leave_no_state_or_allocations(void) {
       valid[fixtures[fixture].token] = true;
       size_t calls = reuse_allocation_calls;
       if (failure > 0) reuse_fail_allocation_call = calls + failure;
-      bool accepted = bash_scanner_scan(&scanner, &mock.lexer, valid);
+      bool accepted =
+        tree_sitter_bash_external_scanner_scan(&scanner, &mock.lexer, valid);
       reuse_fail_allocation_call = 0;
       if (failure == 0) {
         allocation_count = reuse_allocation_calls - calls;
@@ -2506,6 +2634,7 @@ int main(void) {
   test_parameter_quote_changes_preserve_compressed_parents();
   test_pattern_range_state_round_trip();
   test_bracket_cache_round_trips_and_stays_in_context();
+  test_extglob_search_bound_uses_only_spare_state_bytes();
   test_repeated_contexts_fit_serialization_budget();
   test_truncated_and_malformed_states_stay_bounded();
   test_regex_boundaries_round_trip_across_nested_substitutions();
@@ -2513,6 +2642,7 @@ int main(void) {
   test_assignment_head_extent_survives_nested_words();
   test_arithmetic_field_extent_survives_nested_expansions();
   test_nested_arithmetic_boundaries_survive_serialization();
+  test_substitution_boundaries_survive_nested_commands();
   test_arithmetic_field_remaining_targets_the_owner_below_parentheses();
 #ifdef TREE_SITTER_REUSE_ALLOCATOR
   test_local_lookahead_failures_leave_no_state_or_allocations();

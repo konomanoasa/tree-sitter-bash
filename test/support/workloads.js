@@ -45,6 +45,11 @@ export const workloads = [
     source: (n) => "((cat <<E\n); :)\nx\nE\n".repeat(n),
   },
   {
+    name: "substitution fallback bodies ending at the closing parenthesis",
+    sizes: sequenceElementCounts,
+    source: (n) => ': "$((cat) <<E\nx\n)"\n'.repeat(n),
+  },
+  {
     name: "ERE concatenation",
     sizes: conditionElementCounts,
     source: (n) => `[[ s =~ x${"a".repeat(n)} ]]\n`,
@@ -180,21 +185,19 @@ export const workloads = [
     source: (n) => `echo ${`\${x//a/b} `.repeat(n)}\n`,
   },
   {
-    name: "extglob alternatives",
-    extglobOnly: true,
-    sizes: sequenceElementCounts,
-    source: (n) => `echo @(x${"|a".repeat(n)})\n`,
-  },
-  {
-    name: "extglob depth",
-    extglobOnly: true,
-    sizes: normalNestingDepths,
-    source: (n) => `echo ${"@(".repeat(n)}x${")".repeat(n)}\n`,
-  },
-  {
     name: "conditional extglob alternatives",
     sizes: sequenceElementCounts,
     source: (n) => `[[ a == @(x${"|a".repeat(n)}) ]]\n`,
+  },
+  {
+    name: "conditional extglobs ending inside parameters",
+    sizes: sequenceElementCounts,
+    source: (n) => `[[ z == @(\${x-)} ]]\n`.repeat(n),
+  },
+  {
+    name: "conditional extglobs with unmatched parentheses and quoted openers",
+    sizes: sequenceElementCounts,
+    source: (n) => `[[ z == @(\${x-(} '@(') ]]\n`.repeat(n),
   },
   {
     name: "conditional extglob depth",

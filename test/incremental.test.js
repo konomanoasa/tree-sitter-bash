@@ -42,10 +42,8 @@ for (const grammar of grammars) {
       name,
       sizes,
       source: createSource,
-      extglobOnly,
       editTarget = "x",
     } of workloads) {
-      if (extglobOnly && grammar.name !== "bash_extglob") continue;
       for (const size of sizes) {
         test(`${name}/${size}: edits preserve fresh trees`, () => {
           const source = createSource(size);
@@ -93,24 +91,22 @@ for (const grammar of grammars) {
       }
     });
 
-    if (grammar.name === "bash_extglob") {
-      test("Unicode edits use byte offsets", () => {
-        assertEditRoundTrip(parser, {
-          seed: "echo 日本語\n",
-          remove: "本",
-          insert: "本é",
-          valid: true,
-        });
+    test("Unicode edits use byte offsets", () => {
+      assertEditRoundTrip(parser, {
+        seed: "echo 日本語\n",
+        remove: "本",
+        insert: "本é",
+        valid: true,
       });
-      test("comment becomes a command", () => {
-        assertEditRoundTrip(parser, {
-          seed: "# echo yes\n",
-          remove: "# ",
-          insert: "",
-          valid: true,
-        });
+    });
+    test("comment becomes a command", () => {
+      assertEditRoundTrip(parser, {
+        seed: "# echo yes\n",
+        remove: "# ",
+        insert: "",
+        valid: true,
       });
-    }
+    });
 
     test("closing blanks retain list ownership when nearby commands are edited", () => {
       for (const entry of [

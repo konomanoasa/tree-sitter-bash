@@ -1,11 +1,12 @@
 ==================
 Reserved punctuation separates groups and extglob
-:language(bash_extglob)
 ==================
+[[ x == $(
 [[ ((x)) ]]
 ! ( : )
 !(x|y)
 [[ !(x|y) && ! (x) ]]
+) ]]
 
 ------------------
 
@@ -20,77 +21,99 @@ Reserved punctuation separates groups and extglob
                 (compound_command
                   (conditional_command
                     (conditional_open)
-                    (conditional_group
-                      (conditional_group
-                        (word
-                          (literal))))
-                    (conditional_close)))))))))
-    (newline_list)
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (bang)
-            (pipe_sequence
-              (command
-                (compound_command
-                  (subshell
-                    (compound_list
-                      (term
-                        (and_or
-                          (pipeline
-                            (pipe_sequence
-                              (command
-                                (simple_command
-                                  (word
-                                    (literal)))))))))))))))))
-    (newline_list)
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (word
-                    (extglob_pattern
-                      (extglob_operator)
-                      (extglob_alternative
-                        (literal))
-                      (extglob_alternative
-                        (literal)))))))))))
-    (newline_list)
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_and_expression
+                    (conditional_binary_expression
                       (word
-                        (extglob_pattern
-                          (extglob_operator)
-                          (extglob_alternative
-                            (literal))
-                          (extglob_alternative
-                            (literal))))
-                      (and_if)
-                      (conditional_negation
-                        (conditional_not)
-                        (conditional_group
-                          (word
-                            (literal)))))
+                        (literal))
+                      (conditional_match_operator)
+                      (conditional_pattern
+                        (command_substitution
+                          (command_substitution_body
+                            (linebreak
+                              (newline_list))
+                            (complete_commands
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (compound_command
+                                            (conditional_command
+                                              (conditional_open)
+                                              (conditional_group
+                                                (conditional_group
+                                                  (word
+                                                    (literal))))
+                                              (conditional_close)))))))))
+                              (newline_list)
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (bang)
+                                      (pipe_sequence
+                                        (command
+                                          (compound_command
+                                            (subshell
+                                              (compound_list
+                                                (term
+                                                  (and_or
+                                                    (pipeline
+                                                      (pipe_sequence
+                                                        (command
+                                                          (simple_command
+                                                            (word
+                                                              (literal)))))))))))))))))
+                              (newline_list)
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (simple_command
+                                            (word
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (literal))
+                                                (extglob_alternative
+                                                  (literal)))))))))))
+                              (newline_list)
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (compound_command
+                                            (conditional_command
+                                              (conditional_open)
+                                              (conditional_and_expression
+                                                (word
+                                                  (extglob_pattern
+                                                    (extglob_operator)
+                                                    (extglob_alternative
+                                                      (literal))
+                                                    (extglob_alternative
+                                                      (literal))))
+                                                (and_if)
+                                                (conditional_negation
+                                                  (conditional_not)
+                                                  (conditional_group
+                                                    (word
+                                                      (literal)))))
+                                              (conditional_close)))))))))
+                              (newline_list))))))
                     (conditional_close)))))))))
     (newline_list)))
 
 ==================
 special parameter spellings before extglob patterns are literal dollars
-:language(bash_extglob)
 ==================
+[[ x == $(
 $@(a) $!(b|c)x $?(d)
+) ]]
 
 ------------------
 
@@ -102,35 +125,57 @@ $@(a) $!(b|c)x $?(d)
           (pipeline
             (pipe_sequence
               (command
-                (simple_command
-                  (word
-                    (literal)
-                    (extglob_pattern
-                      (extglob_operator)
-                      (extglob_alternative
-                        (literal))))
-                  (word
-                    (literal)
-                    (extglob_pattern
-                      (extglob_operator)
-                      (extglob_alternative
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
                         (literal))
-                      (extglob_alternative
-                        (literal)))
-                    (literal))
-                  (word
-                    (literal)
-                    (extglob_pattern
-                      (extglob_operator)
-                      (extglob_alternative
-                        (literal)))))))))))
+                      (conditional_match_operator)
+                      (conditional_pattern
+                        (command_substitution
+                          (command_substitution_body
+                            (linebreak
+                              (newline_list))
+                            (complete_commands
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (simple_command
+                                            (word
+                                              (literal)
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (literal))))
+                                            (word
+                                              (literal)
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (literal))
+                                                (extglob_alternative
+                                                  (literal)))
+                                              (literal))
+                                            (word
+                                              (literal)
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (literal)))))))))))
+                              (newline_list))))))
+                    (conditional_close)))))))))
     (newline_list)))
 
 ==================
 extglob kinds and nesting
-:language(bash_extglob)
 ==================
+[[ x == $(
 echo ?(a) *(a|b) +(a) @(a|b) !(a|+(b|c)) @() @(a||b)
+) ]]
 
 ------------------
 
@@ -142,94 +187,18 @@ echo ?(a) *(a|b) +(a) @(a|b) !(a|+(b|c)) @() @(a||b)
           (pipeline
             (pipe_sequence
               (command
-                (simple_command
-                  (word
-                    (literal))
-                  (word
-                    (extglob_pattern
-                      (extglob_operator)
-                      (extglob_alternative
-                        (literal))))
-                  (word
-                    (extglob_pattern
-                      (extglob_operator)
-                      (extglob_alternative
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
                         (literal))
-                      (extglob_alternative
-                        (literal))))
-                  (word
-                    (extglob_pattern
-                      (extglob_operator)
-                      (extglob_alternative
-                        (literal))))
-                  (word
-                    (extglob_pattern
-                      (extglob_operator)
-                      (extglob_alternative
-                        (literal))
-                      (extglob_alternative
-                        (literal))))
-                  (word
-                    (extglob_pattern
-                      (extglob_operator)
-                      (extglob_alternative
-                        (literal))
-                      (extglob_alternative
-                        (extglob_pattern
-                          (extglob_operator)
-                          (extglob_alternative
-                            (literal))
-                          (extglob_alternative
-                            (literal))))))
-                  (word
-                    (extglob_pattern
-                      (extglob_operator)))
-                  (word
-                    (extglob_pattern
-                      (extglob_operator)
-                      (extglob_alternative
-                        (literal))
-                      (extglob_alternative
-                        (literal)))))))))))
-    (newline_list)))
-
-==================
-extglob source delimiters
-:language(bash_extglob)
-==================
-echo @(a b|[ab]|"x|y"|\)|$(echo x)|${x}) @(a(b|c))
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (word
-                    (literal))
-                  (word
-                    (extglob_pattern
-                      (extglob_operator)
-                      (extglob_alternative
-                        (literal))
-                      (extglob_alternative
-                        (pattern_bracket_source
-                          (pattern_bracket_members_source
-                            (pattern_bracket_character_source)
-                            (pattern_bracket_character_source))))
-                      (extglob_alternative
-                        (double_quoted
-                          (double_quote_text)))
-                      (extglob_alternative
-                        (escaped_character))
-                      (extglob_alternative
+                      (conditional_match_operator)
+                      (conditional_pattern
                         (command_substitution
                           (command_substitution_body
+                            (linebreak
+                              (newline_list))
                             (complete_commands
                               (complete_command
                                 (list
@@ -241,26 +210,143 @@ echo @(a b|[ab]|"x|y"|\)|$(echo x)|${x}) @(a(b|c))
                                             (word
                                               (literal))
                                             (word
-                                              (literal)))))))))))))
-                      (extglob_alternative
-                        (parameter_expansion
-                          (variable_name)))))
-                  (word
-                    (extglob_pattern
-                      (extglob_operator)
-                      (extglob_alternative
-                        (literal)
-                        (extglob_group
-                          (extglob_alternative
-                            (literal))
-                          (extglob_alternative
-                            (literal)))))))))))))
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (literal))))
+                                            (word
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (literal))
+                                                (extglob_alternative
+                                                  (literal))))
+                                            (word
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (literal))))
+                                            (word
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (literal))
+                                                (extglob_alternative
+                                                  (literal))))
+                                            (word
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (literal))
+                                                (extglob_alternative
+                                                  (extglob_pattern
+                                                    (extglob_operator)
+                                                    (extglob_alternative
+                                                      (literal))
+                                                    (extglob_alternative
+                                                      (literal))))))
+                                            (word
+                                              (extglob_pattern
+                                                (extglob_operator)))
+                                            (word
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (literal))
+                                                (extglob_alternative
+                                                  (literal)))))))))))
+                              (newline_list))))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+extglob source delimiters
+==================
+[[ x == $(
+echo @(a b|[ab]|"x|y"|\)|$(echo x)|${x}) @(a(b|c))
+) ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_match_operator)
+                      (conditional_pattern
+                        (command_substitution
+                          (command_substitution_body
+                            (linebreak
+                              (newline_list))
+                            (complete_commands
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (simple_command
+                                            (word
+                                              (literal))
+                                            (word
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (literal))
+                                                (extglob_alternative
+                                                  (pattern_bracket_source
+                                                    (pattern_bracket_members_source
+                                                      (pattern_bracket_character_source)
+                                                      (pattern_bracket_character_source))))
+                                                (extglob_alternative
+                                                  (double_quoted
+                                                    (double_quote_text)))
+                                                (extglob_alternative
+                                                  (escaped_character))
+                                                (extglob_alternative
+                                                  (command_substitution
+                                                    (command_substitution_body
+                                                      (complete_commands
+                                                        (complete_command
+                                                          (list
+                                                            (and_or
+                                                              (pipeline
+                                                                (pipe_sequence
+                                                                  (command
+                                                                    (simple_command
+                                                                      (word
+                                                                        (literal))
+                                                                      (word
+                                                                        (literal)))))))))))))
+                                                (extglob_alternative
+                                                  (parameter_expansion
+                                                    (variable_name)))))
+                                            (word
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (literal)
+                                                  (extglob_group
+                                                    (extglob_alternative
+                                                      (literal))
+                                                    (extglob_alternative
+                                                      (literal)))))))))))))
+                              (newline_list))))))
+                    (conditional_close)))))))))
     (newline_list)))
 
 ==================
 bracket negation
-:language(bash_extglob)
-:language(bash)
 ==================
 echo [^a] [!a]
 
@@ -291,8 +377,6 @@ echo [^a] [!a]
 
 ==================
 Range endpoints treat class and equivalence openings as literal brackets
-:language(bash_extglob)
-:language(bash)
 ==================
 : [A-[:digit:]] [A-[=Z=]]
 
@@ -339,8 +423,6 @@ Range endpoints treat class and equivalence openings as literal brackets
 
 ==================
 Incomplete collating range endpoints keep the bracket close while complete symbols stay structured
-:language(bash_extglob)
-:language(bash)
 ==================
 : [A-[.abc] [A-[.Z.]]
 
@@ -380,8 +462,6 @@ Incomplete collating range endpoints keep the bracket close while complete symbo
 
 ==================
 Unclosed class and collating openings inside a bracket stay members
-:language(bash_extglob)
-:language(bash)
 ==================
 : [[:]] [[:a]:] [[.]] [[:a[=b=]c:]d] [[.a]b.]]
 
@@ -439,8 +519,6 @@ Unclosed class and collating openings inside a bracket stay members
 
 ==================
 Unterminated brackets with nested openings are re-read from the next bracket
-:language(bash_extglob)
-:language(bash)
 ==================
 : a[.[.[=[=b=] [:[=\[:digit:] [[:a-[.b.]
 
@@ -489,8 +567,6 @@ Unterminated brackets with nested openings are re-read from the next bracket
 
 ==================
 Bracket elements stay structured in case patterns and assignments
-:language(bash_extglob)
-:language(bash)
 ==================
 case x in [a[:alpha:]]) ;; esac; x=[a[.b.]]
 
@@ -539,9 +615,10 @@ case x in [a[:alpha:]]) ;; esac; x=[a[.b.]]
 
 ==================
 Dollar-prefixed extglobs retain literal prefixes and pattern operators
-:language(bash_extglob)
 ==================
+[[ x == $(
 : $@(a) $?(b)
+) ]]
 
 ------------------
 
@@ -553,57 +630,18 @@ Dollar-prefixed extglobs retain literal prefixes and pattern operators
           (pipeline
             (pipe_sequence
               (command
-                (simple_command
-                  (word
-                    (literal))
-                  (word
-                    (literal)
-                    (extglob_pattern
-                      (extglob_operator)
-                      (extglob_alternative
-                        (literal))))
-                  (word
-                    (literal)
-                    (extglob_pattern
-                      (extglob_operator)
-                      (extglob_alternative
-                        (literal)))))))))))
-    (newline_list)))
-
-==================
-Extglobs inside a bracket fallback count as members
-:language(bash_extglob)
-==================
-: [a$?(b)[c] [@(<(b))][c]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (word
-                    (literal))
-                  (word
-                    (literal)
-                    (literal)
-                    (extglob_pattern
-                      (extglob_operator)
-                      (extglob_alternative
-                        (literal)))
-                    (literal))
-                  (word
-                    (literal)
-                    (extglob_pattern
-                      (extglob_operator)
-                      (extglob_alternative
-                        (process_substitution
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_match_operator)
+                      (conditional_pattern
+                        (command_substitution
                           (command_substitution_body
+                            (linebreak
+                              (newline_list))
                             (complete_commands
                               (complete_command
                                 (list
@@ -613,17 +651,97 @@ Extglobs inside a bracket fallback count as members
                                         (command
                                           (simple_command
                                             (word
-                                              (literal))))))))))))))
-                    (literal)
-                    (pattern_bracket_source
-                      (pattern_bracket_members_source
-                        (pattern_bracket_character_source)))))))))))
+                                              (literal))
+                                            (word
+                                              (literal)
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (literal))))
+                                            (word
+                                              (literal)
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (literal)))))))))))
+                              (newline_list))))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+Extglobs inside a bracket fallback count as members
+==================
+[[ x == $(
+: [a$?(b)[c] [@(<(b))][c]
+) ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_match_operator)
+                      (conditional_pattern
+                        (command_substitution
+                          (command_substitution_body
+                            (linebreak
+                              (newline_list))
+                            (complete_commands
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (simple_command
+                                            (word
+                                              (literal))
+                                            (word
+                                              (literal)
+                                              (literal)
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (literal)))
+                                              (literal))
+                                            (word
+                                              (literal)
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (process_substitution
+                                                    (command_substitution_body
+                                                      (complete_commands
+                                                        (complete_command
+                                                          (list
+                                                            (and_or
+                                                              (pipeline
+                                                                (pipe_sequence
+                                                                  (command
+                                                                    (simple_command
+                                                                      (word
+                                                                        (literal))))))))))))))
+                                              (literal)
+                                              (pattern_bracket_source
+                                                (pattern_bracket_members_source
+                                                  (pattern_bracket_character_source)))))))))))
+                              (newline_list))))))
+                    (conditional_close)))))))))
     (newline_list)))
 
 ==================
 Process substitutions, locale strings, and braces count as bracket fallback members
-:language(bash_extglob)
-:language(bash)
 ==================
 : [<(b)][c] [$"b"<(x)][c] [{a,b}<(x)][c]
 
@@ -705,93 +823,292 @@ Process substitutions, locale strings, and braces count as bracket fallback memb
 
 ==================
 extglob suffixes stay in command words beside function definitions
-:language(bash_extglob)
 :cst
 ==================
+[[ x == $(
 a[ ]@(x|y) arg; x@(a|b) arg; f+ () { :; }
+) ]]
 
 ------------------
 
-0:0  - 1:0    program
-0:0  - 1:0      commands: complete_commands
-0:0  - 0:41       command: complete_command
-0:0  - 0:41         body: list
-0:0  - 0:14           and_or: and_or
-0:0  - 0:14             pipeline: pipeline
-0:0  - 0:14               pipe_sequence
-0:0  - 0:14                 command: command
-0:0  - 0:14                   body: simple_command
-0:0  - 0:10                     name: word
-0:0  - 0:1                        literal `a`
-0:1  - 0:4                        pattern_bracket_source
-0:1  - 0:2                          "["
-0:2  - 0:3                          members: pattern_bracket_members_source
-0:2  - 0:3                            member: pattern_bracket_character_source ` `
-0:3  - 0:4                          "]"
-0:4  - 0:10                       extglob_pattern
-0:4  - 0:5                          operator: extglob_operator `@`
-0:5  - 0:6                          "("
-0:6  - 0:7                          alternative: extglob_alternative
-0:6  - 0:7                            literal `x`
-0:7  - 0:8                          "|"
-0:8  - 0:9                          alternative: extglob_alternative
-0:8  - 0:9                            literal `y`
-0:9  - 0:10                         ")"
-0:11 - 0:14                     argument: word
-0:11 - 0:14                       literal `arg`
-0:14 - 0:15           separator: separator_op
-0:14 - 0:15             ";"
-0:16 - 0:27           and_or: and_or
-0:16 - 0:27             pipeline: pipeline
-0:16 - 0:27               pipe_sequence
-0:16 - 0:27                 command: command
-0:16 - 0:27                   body: simple_command
-0:16 - 0:23                     name: word
-0:16 - 0:17                       literal `x`
-0:17 - 0:23                       extglob_pattern
-0:17 - 0:18                         operator: extglob_operator `@`
-0:18 - 0:19                         "("
-0:19 - 0:20                         alternative: extglob_alternative
-0:19 - 0:20                           literal `a`
-0:20 - 0:21                         "|"
-0:21 - 0:22                         alternative: extglob_alternative
-0:21 - 0:22                           literal `b`
-0:22 - 0:23                         ")"
-0:24 - 0:27                     argument: word
-0:24 - 0:27                       literal `arg`
-0:27 - 0:28           separator: separator_op
-0:27 - 0:28             ";"
-0:29 - 0:41           and_or: and_or
-0:29 - 0:41             pipeline: pipeline
-0:29 - 0:41               pipe_sequence
-0:29 - 0:41                 command: command
-0:29 - 0:41                   body: function_definition
-0:29 - 0:31                     name: function_name `f+`
-0:32 - 0:33                     "("
-0:33 - 0:34                     ")"
-0:35 - 0:41                     body: function_body
-0:35 - 0:41                       body: compound_command
-0:35 - 0:41                         brace_group
-0:35 - 0:36                           "{"
-0:36 - 0:40                           body: compound_list
-0:37 - 0:40                             body: term
-0:37 - 0:38                               and_or: and_or
-0:37 - 0:38                                 pipeline: pipeline
-0:37 - 0:38                                   pipe_sequence
-0:37 - 0:38                                     command: command
-0:37 - 0:38                                       body: simple_command
-0:37 - 0:38                                         name: word
-0:37 - 0:38                                           literal `:`
-0:38 - 0:39                               separator: separator
-0:38 - 0:39                                 operator: separator_op
-0:38 - 0:39                                   ";"
-0:40 - 0:41                           "}"
-0:41 - 1:0        separator: newline_list
-0:41 - 1:0          "\n"
+0:0  - 3:0    program
+0:0  - 3:0      commands: complete_commands
+0:0  - 2:4        command: complete_command
+0:0  - 2:4          body: list
+0:0  - 2:4            and_or: and_or
+0:0  - 2:4              pipeline: pipeline
+0:0  - 2:4                pipe_sequence
+0:0  - 2:4                  command: command
+0:0  - 2:4                    body: compound_command
+0:0  - 2:4                      conditional_command
+0:0  - 0:2                        conditional_open `[[`
+0:3  - 2:1                        condition: conditional_binary_expression
+0:3  - 0:4                          left: word
+0:3  - 0:4                            literal `x`
+0:5  - 0:7                          operator: conditional_match_operator `==`
+0:8  - 2:1                          right: conditional_pattern
+0:8  - 2:1                            command_substitution
+0:8  - 0:9                              "$"
+0:9  - 0:10                             "("
+0:10 - 2:0                              body: command_substitution_body
+0:10 - 1:0                                linebreak
+0:10 - 1:0                                  newline_list
+0:10 - 1:0                                    "\n"
+1:0  - 2:0                                complete_commands
+1:0  - 1:41                                 command: complete_command
+1:0  - 1:41                                   body: list
+1:0  - 1:14                                     and_or: and_or
+1:0  - 1:14                                       pipeline: pipeline
+1:0  - 1:14                                         pipe_sequence
+1:0  - 1:14                                           command: command
+1:0  - 1:14                                             body: simple_command
+1:0  - 1:10                                               name: word
+1:0  - 1:1                                                  literal `a`
+1:1  - 1:4                                                  pattern_bracket_source
+1:1  - 1:2                                                    "["
+1:2  - 1:3                                                    members: pattern_bracket_members_source
+1:2  - 1:3                                                      member: pattern_bracket_character_source ` `
+1:3  - 1:4                                                    "]"
+1:4  - 1:10                                                 extglob_pattern
+1:4  - 1:5                                                    operator: extglob_operator `@`
+1:5  - 1:6                                                    "("
+1:6  - 1:7                                                    alternative: extglob_alternative
+1:6  - 1:7                                                      literal `x`
+1:7  - 1:8                                                    "|"
+1:8  - 1:9                                                    alternative: extglob_alternative
+1:8  - 1:9                                                      literal `y`
+1:9  - 1:10                                                   ")"
+1:11 - 1:14                                               argument: word
+1:11 - 1:14                                                 literal `arg`
+1:14 - 1:15                                     separator: separator_op
+1:14 - 1:15                                       ";"
+1:16 - 1:27                                     and_or: and_or
+1:16 - 1:27                                       pipeline: pipeline
+1:16 - 1:27                                         pipe_sequence
+1:16 - 1:27                                           command: command
+1:16 - 1:27                                             body: simple_command
+1:16 - 1:23                                               name: word
+1:16 - 1:17                                                 literal `x`
+1:17 - 1:23                                                 extglob_pattern
+1:17 - 1:18                                                   operator: extglob_operator `@`
+1:18 - 1:19                                                   "("
+1:19 - 1:20                                                   alternative: extglob_alternative
+1:19 - 1:20                                                     literal `a`
+1:20 - 1:21                                                   "|"
+1:21 - 1:22                                                   alternative: extglob_alternative
+1:21 - 1:22                                                     literal `b`
+1:22 - 1:23                                                   ")"
+1:24 - 1:27                                               argument: word
+1:24 - 1:27                                                 literal `arg`
+1:27 - 1:28                                     separator: separator_op
+1:27 - 1:28                                       ";"
+1:29 - 1:41                                     and_or: and_or
+1:29 - 1:41                                       pipeline: pipeline
+1:29 - 1:41                                         pipe_sequence
+1:29 - 1:41                                           command: command
+1:29 - 1:41                                             body: function_definition
+1:29 - 1:31                                               name: function_name `f+`
+1:32 - 1:33                                               "("
+1:33 - 1:34                                               ")"
+1:35 - 1:41                                               body: function_body
+1:35 - 1:41                                                 body: compound_command
+1:35 - 1:41                                                   brace_group
+1:35 - 1:36                                                     "{"
+1:36 - 1:40                                                     body: compound_list
+1:37 - 1:40                                                       body: term
+1:37 - 1:38                                                         and_or: and_or
+1:37 - 1:38                                                           pipeline: pipeline
+1:37 - 1:38                                                             pipe_sequence
+1:37 - 1:38                                                               command: command
+1:37 - 1:38                                                                 body: simple_command
+1:37 - 1:38                                                                   name: word
+1:37 - 1:38                                                                     literal `:`
+1:38 - 1:39                                                         separator: separator
+1:38 - 1:39                                                           operator: separator_op
+1:38 - 1:39                                                             ";"
+1:40 - 1:41                                                     "}"
+1:41 - 2:0                                  separator: newline_list
+1:41 - 2:0                                    "\n"
+2:0  - 2:1                              ")"
+2:2  - 2:4                        conditional_close `]]`
+2:4  - 3:0        separator: newline_list
+2:4  - 3:0          "\n"
+
+==================
+An extglob ending inside a parameter preserves the complete parameter
+==================
+[[ z == @(${x-)} ]]
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
+                        (literal))
+                      operator: (conditional_match_operator)
+                      right: (conditional_pattern
+                        (literal)
+                        (parameter_expansion
+                          parameter: (variable_name)
+                          operator: (parameter_value_operator)
+                          word: (parameter_word
+                            (literal)))))
+                    (conditional_close)))))))))
+    separator: (newline_list)))
+
+==================
+An extglob ending after a parameter keeps blanks inside the pattern word
+==================
+[[ z == @(${x-(}) tail) ]]
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
+                        (literal))
+                      operator: (conditional_match_operator)
+                      right: (conditional_pattern
+                        (literal)
+                        (parameter_expansion
+                          parameter: (variable_name)
+                          operator: (parameter_value_operator)
+                          word: (parameter_word
+                            (literal)))
+                        (literal)
+                        (literal)
+                        (literal)
+                        (literal)))
+                    (conditional_close)))))))))
+    separator: (newline_list)))
+
+==================
+Balanced parentheses in a parameter preserve the enclosing extglob
+==================
+[[ z == @(${x-()}) ]]
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
+                        (literal))
+                      operator: (conditional_match_operator)
+                      right: (conditional_pattern
+                        (extglob_pattern
+                          operator: (extglob_operator)
+                          alternative: (extglob_alternative
+                            (parameter_expansion
+                              parameter: (variable_name)
+                              operator: (parameter_value_operator)
+                              word: (parameter_word
+                                (literal)))))))
+                    (conditional_close)))))))))
+    separator: (newline_list)))
+
+==================
+A crossed inner extglob preserves both outer alternatives
+==================
+[[ z == @(@(${x-) z}|b) ]]
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
+                        (literal))
+                      operator: (conditional_match_operator)
+                      right: (conditional_pattern
+                        (extglob_pattern
+                          operator: (extglob_operator)
+                          alternative: (extglob_alternative
+                            (literal)
+                            (parameter_expansion
+                              parameter: (variable_name)
+                              operator: (parameter_value_operator)
+                              word: (parameter_word
+                                (literal))))
+                          alternative: (extglob_alternative
+                            (literal)))))
+                    (conditional_close)))))))))
+    separator: (newline_list)))
+
+==================
+An extglob with only a structural close preserves the parameter and alternative
+==================
+[[ z == @(${x-(}) ]]
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
+                        (literal))
+                      operator: (conditional_match_operator)
+                      right: (conditional_pattern
+                        (extglob_pattern
+                          operator: (extglob_operator)
+                          alternative: (extglob_alternative
+                            (parameter_expansion
+                              parameter: (variable_name)
+                              operator: (parameter_value_operator)
+                              word: (parameter_word
+                                (literal)))))))
+                    (conditional_close)))))))))
+    separator: (newline_list)))
 
 ==================
 extglob lexical boundaries reject a bracket-hidden closing parenthesis "echo @([)])\n"
-:language(bash_extglob)
 :error
 ==================
 echo @([)])
@@ -800,10 +1117,11 @@ echo @([)])
 
 ==================
 token delimiters inside bracket expressions within extglob groups stay members
-:language(bash_extglob)
 ==================
+[[ x == $(
 case $s in @([a|b]|c)) :;; esac
 x=@([;]|c)
+) ]]
 
 ------------------
 
@@ -816,62 +1134,81 @@ x=@([;]|c)
             (pipe_sequence
               (command
                 (compound_command
-                  (case_clause
-                    (case_keyword)
-                    (word
-                      (parameter_expansion
-                        (variable_name)))
-                    (in_keyword)
-                    (case_list
-                      (case_item
-                        (pattern_list
-                          (word
-                            (extglob_pattern
-                              (extglob_operator)
-                              (extglob_alternative
-                                (pattern_bracket_source
-                                  (pattern_bracket_members_source
-                                    (pattern_bracket_character_source)
-                                    (pattern_bracket_character_source)
-                                    (pattern_bracket_character_source))))
-                              (extglob_alternative
-                                (literal)))))
-                        (compound_list
-                          (term
-                            (and_or
-                              (pipeline
-                                (pipe_sequence
-                                  (command
-                                    (simple_command
-                                      (word
-                                        (literal)))))))))
-                        (dsemi)))
-                    (esac_keyword)))))))))
-    (newline_list)
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (assignment_word
-                    (variable_name)
-                    (assignment_value
-                      (extglob_pattern
-                        (extglob_operator)
-                        (extglob_alternative
-                          (pattern_bracket_source
-                            (pattern_bracket_members_source
-                              (pattern_bracket_character_source))))
-                        (extglob_alternative
-                          (literal))))))))))))
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_match_operator)
+                      (conditional_pattern
+                        (command_substitution
+                          (command_substitution_body
+                            (linebreak
+                              (newline_list))
+                            (complete_commands
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (compound_command
+                                            (case_clause
+                                              (case_keyword)
+                                              (word
+                                                (parameter_expansion
+                                                  (variable_name)))
+                                              (in_keyword)
+                                              (case_list
+                                                (case_item
+                                                  (pattern_list
+                                                    (word
+                                                      (extglob_pattern
+                                                        (extglob_operator)
+                                                        (extglob_alternative
+                                                          (pattern_bracket_source
+                                                            (pattern_bracket_members_source
+                                                              (pattern_bracket_character_source)
+                                                              (pattern_bracket_character_source)
+                                                              (pattern_bracket_character_source))))
+                                                        (extglob_alternative
+                                                          (literal)))))
+                                                  (compound_list
+                                                    (term
+                                                      (and_or
+                                                        (pipeline
+                                                          (pipe_sequence
+                                                            (command
+                                                              (simple_command
+                                                                (word
+                                                                  (literal)))))))))
+                                                  (dsemi)))
+                                              (esac_keyword)))))))))
+                              (newline_list)
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (simple_command
+                                            (assignment_word
+                                              (variable_name)
+                                              (assignment_value
+                                                (extglob_pattern
+                                                  (extglob_operator)
+                                                  (extglob_alternative
+                                                    (pattern_bracket_source
+                                                      (pattern_bracket_members_source
+                                                        (pattern_bracket_character_source))))
+                                                  (extglob_alternative
+                                                    (literal))))))))))))
+                              (newline_list))))))
+                    (conditional_close)))))))))
     (newline_list)))
 
 ==================
 conditional patterns keep blanks inside bracket expressions within extglob groups
-:language(bash_extglob)
-:language(bash)
 ==================
 [[ $s == @([ ]|x) ]]
 
@@ -907,8 +1244,6 @@ conditional patterns keep blanks inside bracket expressions within extglob group
 
 ==================
 Empty class, equivalence, and collating elements retain their complete boundaries
-:language(bash_extglob)
-:language(bash)
 ==================
 : [[::]] [[..]] [[==]]
 
@@ -941,8 +1276,6 @@ Empty class, equivalence, and collating elements retain their complete boundarie
 
 ==================
 Only empty collating symbols form special range endpoints
-:language(bash_extglob)
-:language(bash)
 ==================
 : [A-[..]] [A-[::]] [A-[==]]
 

@@ -1,7 +1,5 @@
 ==================
 time remains a command name after one pipe newline
-:language(bash_extglob)
-:language(bash)
 ==================
 : |
 time x
@@ -31,8 +29,6 @@ time x
 
 ==================
 time remains a command name on the pipe stderr line
-:language(bash_extglob)
-:language(bash)
 ==================
 : |& time x
 
@@ -60,8 +56,6 @@ time remains a command name on the pipe stderr line
 
 ==================
 quoted time remains a command name after a pipe stderr newline
-:language(bash_extglob)
-:language(bash)
 ==================
 : |&
 "time" x
@@ -93,8 +87,6 @@ quoted time remains a command name after a pipe stderr newline
 
 ==================
 time remains a command name after a pipe stderr newline
-:language(bash_extglob)
-:language(bash)
 ==================
 : |&
 time x
@@ -125,8 +117,6 @@ time x
 
 ==================
 time remains a command name after two pipe newlines
-:language(bash_extglob)
-:language(bash)
 ==================
 : |
 
@@ -157,8 +147,6 @@ time x
 
 ==================
 time remains a command name after pipe comments
-:language(bash_extglob)
-:language(bash)
 ==================
 : | # first
 # second
@@ -193,8 +181,6 @@ time x
 
 ==================
 time remains a function name after a pipe stderr newline
-:language(bash_extglob)
-:language(bash)
 ==================
 : |&
 time() { :; }
@@ -236,8 +222,6 @@ time() { :; }
 
 ==================
 Empty negation ends at command separators
-:language(bash_extglob)
-:language(bash)
 ==================
 !; ! &
 if !; then :; fi
@@ -312,8 +296,6 @@ echo $(!
 
 ==================
 time and pipe stderr
-:language(bash_extglob)
-:language(bash)
 ==================
 time -p ! printf x |& cat
 
@@ -345,8 +327,6 @@ time -p ! printf x |& cat
 
 ==================
 time repeated prefixes
-:language(bash_extglob)
-:language(bash)
 ==================
 ! time ! time -p :
 
@@ -374,8 +354,6 @@ time repeated prefixes
 
 ==================
 time empty pipeline
-:language(bash_extglob)
-:language(bash)
 ==================
 time; time -p
 
@@ -399,8 +377,6 @@ time; time -p
 
 ==================
 time option terminator
-:language(bash_extglob)
-:language(bash)
 ==================
 time -p -- :; time -- :
 
@@ -436,8 +412,6 @@ time -p -- :; time -- :
 
 ==================
 pipeline negation lists and asynchronous terminators
-:language(bash_extglob)
-:language(bash)
 ==================
 ! echo a | cat && echo yes || echo no; wait &
 
@@ -492,80 +466,106 @@ pipeline negation lists and asynchronous terminators
 
 ==================
 quoted negation and joined substitutions remain pipeline command words
-:language(bash_extglob)
 :cst
 ==================
+[[ x == $(
 : | "!" : |& \! : | !(x|y) | !<(:)
+) ]]
 
 ------------------
 
-0:0  - 1:0    program
-0:0  - 1:0      commands: complete_commands
-0:0  - 0:34       command: complete_command
-0:0  - 0:34         body: list
-0:0  - 0:34           and_or: and_or
-0:0  - 0:34             pipeline: pipeline
-0:0  - 0:34               pipe_sequence
-0:0  - 0:1                  command: command
-0:0  - 0:1                    body: simple_command
-0:0  - 0:1                      name: word
-0:0  - 0:1                        literal `:`
-0:2  - 0:3                  "|"
-0:4  - 0:9                  command: command
-0:4  - 0:9                    body: simple_command
-0:4  - 0:7                      name: word
-0:4  - 0:7                        double_quoted
-0:4  - 0:5                          "\""
-0:5  - 0:6                          double_quote_text `!`
-0:6  - 0:7                          "\""
-0:8  - 0:9                      argument: word
-0:8  - 0:9                        literal `:`
-0:10 - 0:12                 operator: pipe_and `|&`
-0:13 - 0:17                 command: command
-0:13 - 0:17                   body: simple_command
-0:13 - 0:15                     name: word
-0:13 - 0:15                       escaped_character `\\!`
-0:16 - 0:17                     argument: word
-0:16 - 0:17                       literal `:`
-0:18 - 0:19                 "|"
-0:20 - 0:26                 command: command
-0:20 - 0:26                   body: simple_command
-0:20 - 0:26                     name: word
-0:20 - 0:26                       extglob_pattern
-0:20 - 0:21                         operator: extglob_operator `!`
-0:21 - 0:22                         "("
-0:22 - 0:23                         alternative: extglob_alternative
-0:22 - 0:23                           literal `x`
-0:23 - 0:24                         "|"
-0:24 - 0:25                         alternative: extglob_alternative
-0:24 - 0:25                           literal `y`
-0:25 - 0:26                         ")"
-0:27 - 0:28                 "|"
-0:29 - 0:34                 command: command
-0:29 - 0:34                   body: simple_command
-0:29 - 0:34                     name: word
-0:29 - 0:30                       literal `!`
-0:30 - 0:34                       process_substitution
-0:30 - 0:31                         "<"
-0:31 - 0:32                         "("
-0:32 - 0:33                         body: command_substitution_body
-0:32 - 0:33                           complete_commands
-0:32 - 0:33                             command: complete_command
-0:32 - 0:33                               body: list
-0:32 - 0:33                                 and_or: and_or
-0:32 - 0:33                                   pipeline: pipeline
-0:32 - 0:33                                     pipe_sequence
-0:32 - 0:33                                       command: command
-0:32 - 0:33                                         body: simple_command
-0:32 - 0:33                                           name: word
-0:32 - 0:33                                             literal `:`
-0:33 - 0:34                         ")"
-0:34 - 1:0        separator: newline_list
-0:34 - 1:0          "\n"
+0:0  - 3:0    program
+0:0  - 3:0      commands: complete_commands
+0:0  - 2:4        command: complete_command
+0:0  - 2:4          body: list
+0:0  - 2:4            and_or: and_or
+0:0  - 2:4              pipeline: pipeline
+0:0  - 2:4                pipe_sequence
+0:0  - 2:4                  command: command
+0:0  - 2:4                    body: compound_command
+0:0  - 2:4                      conditional_command
+0:0  - 0:2                        conditional_open `[[`
+0:3  - 2:1                        condition: conditional_binary_expression
+0:3  - 0:4                          left: word
+0:3  - 0:4                            literal `x`
+0:5  - 0:7                          operator: conditional_match_operator `==`
+0:8  - 2:1                          right: conditional_pattern
+0:8  - 2:1                            command_substitution
+0:8  - 0:9                              "$"
+0:9  - 0:10                             "("
+0:10 - 2:0                              body: command_substitution_body
+0:10 - 1:0                                linebreak
+0:10 - 1:0                                  newline_list
+0:10 - 1:0                                    "\n"
+1:0  - 2:0                                complete_commands
+1:0  - 1:34                                 command: complete_command
+1:0  - 1:34                                   body: list
+1:0  - 1:34                                     and_or: and_or
+1:0  - 1:34                                       pipeline: pipeline
+1:0  - 1:34                                         pipe_sequence
+1:0  - 1:1                                            command: command
+1:0  - 1:1                                              body: simple_command
+1:0  - 1:1                                                name: word
+1:0  - 1:1                                                  literal `:`
+1:2  - 1:3                                            "|"
+1:4  - 1:9                                            command: command
+1:4  - 1:9                                              body: simple_command
+1:4  - 1:7                                                name: word
+1:4  - 1:7                                                  double_quoted
+1:4  - 1:5                                                    "\""
+1:5  - 1:6                                                    double_quote_text `!`
+1:6  - 1:7                                                    "\""
+1:8  - 1:9                                                argument: word
+1:8  - 1:9                                                  literal `:`
+1:10 - 1:12                                           operator: pipe_and `|&`
+1:13 - 1:17                                           command: command
+1:13 - 1:17                                             body: simple_command
+1:13 - 1:15                                               name: word
+1:13 - 1:15                                                 escaped_character `\\!`
+1:16 - 1:17                                               argument: word
+1:16 - 1:17                                                 literal `:`
+1:18 - 1:19                                           "|"
+1:20 - 1:26                                           command: command
+1:20 - 1:26                                             body: simple_command
+1:20 - 1:26                                               name: word
+1:20 - 1:26                                                 extglob_pattern
+1:20 - 1:21                                                   operator: extglob_operator `!`
+1:21 - 1:22                                                   "("
+1:22 - 1:23                                                   alternative: extglob_alternative
+1:22 - 1:23                                                     literal `x`
+1:23 - 1:24                                                   "|"
+1:24 - 1:25                                                   alternative: extglob_alternative
+1:24 - 1:25                                                     literal `y`
+1:25 - 1:26                                                   ")"
+1:27 - 1:28                                           "|"
+1:29 - 1:34                                           command: command
+1:29 - 1:34                                             body: simple_command
+1:29 - 1:34                                               name: word
+1:29 - 1:30                                                 literal `!`
+1:30 - 1:34                                                 process_substitution
+1:30 - 1:31                                                   "<"
+1:31 - 1:32                                                   "("
+1:32 - 1:33                                                   body: command_substitution_body
+1:32 - 1:33                                                     complete_commands
+1:32 - 1:33                                                       command: complete_command
+1:32 - 1:33                                                         body: list
+1:32 - 1:33                                                           and_or: and_or
+1:32 - 1:33                                                             pipeline: pipeline
+1:32 - 1:33                                                               pipe_sequence
+1:32 - 1:33                                                                 command: command
+1:32 - 1:33                                                                   body: simple_command
+1:32 - 1:33                                                                     name: word
+1:32 - 1:33                                                                       literal `:`
+1:33 - 1:34                                                   ")"
+1:34 - 2:0                                  separator: newline_list
+1:34 - 2:0                                    "\n"
+2:0  - 2:1                              ")"
+2:2  - 2:4                        conditional_close `]]`
+2:4  - 3:0        separator: newline_list
+2:4  - 3:0          "\n"
 
 ==================
 command boundaries reject ": | ! :\n"
-:language(bash_extglob)
 :error
 ==================
 : | ! :
@@ -576,7 +576,6 @@ command boundaries reject ": | ! :\n"
 
 ==================
 command boundaries reject ": |& ! :\n"
-:language(bash_extglob)
 :error
 ==================
 : |& ! :
@@ -587,7 +586,6 @@ command boundaries reject ": |& ! :\n"
 
 ==================
 command boundaries reject ": | !\n"
-:language(bash_extglob)
 :error
 ==================
 : | !
@@ -598,7 +596,6 @@ command boundaries reject ": | !\n"
 
 ==================
 command boundaries reject ": |& !\n"
-:language(bash_extglob)
 :error
 ==================
 : |& !
@@ -609,7 +606,6 @@ command boundaries reject ": |& !\n"
 
 ==================
 command boundaries reject "! && :\n"
-:language(bash_extglob)
 :error
 ==================
 ! && :
@@ -620,7 +616,6 @@ command boundaries reject "! && :\n"
 
 ==================
 command boundaries reject "! || :\n"
-:language(bash_extglob)
 :error
 ==================
 ! || :
@@ -631,7 +626,6 @@ command boundaries reject "! || :\n"
 
 ==================
 command boundaries reject "! | :\n"
-:language(bash_extglob)
 :error
 ==================
 ! | :
@@ -642,7 +636,6 @@ command boundaries reject "! | :\n"
 
 ==================
 command boundaries reject "!\n&& :\n"
-:language(bash_extglob)
 :error
 ==================
 !
@@ -654,7 +647,6 @@ command boundaries reject "!\n&& :\n"
 
 ==================
 command boundaries reject "echo $(!)\n"
-:language(bash_extglob)
 :error
 ==================
 echo $(!)
@@ -665,7 +657,6 @@ echo $(!)
 
 ==================
 command boundaries reject "case x in x) !;; esac\n"
-:language(bash_extglob)
 :error
 ==================
 case x in x) !;; esac
@@ -676,7 +667,6 @@ case x in x) !;; esac
 
 ==================
 command boundaries reject "case x in x) !;& esac\n"
-:language(bash_extglob)
 :error
 ==================
 case x in x) !;& esac
@@ -687,7 +677,6 @@ case x in x) !;& esac
 
 ==================
 command boundaries reject "]]\n"
-:language(bash_extglob)
 :error
 ==================
 ]]
@@ -698,7 +687,6 @@ command boundaries reject "]]\n"
 
 ==================
 command boundaries reject "! ]]\n"
-:language(bash_extglob)
 :error
 ==================
 ! ]]
@@ -709,7 +697,6 @@ command boundaries reject "! ]]\n"
 
 ==================
 command boundaries reject ": | ]]\n"
-:language(bash_extglob)
 :error
 ==================
 : | ]]
@@ -720,7 +707,6 @@ command boundaries reject ": | ]]\n"
 
 ==================
 command boundaries reject ": $(]])\n"
-:language(bash_extglob)
 :error
 ==================
 : $(]])

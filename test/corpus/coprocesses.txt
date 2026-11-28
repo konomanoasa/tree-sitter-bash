@@ -1,7 +1,5 @@
 ==================
 coprocess scalar assignment-shaped arguments retain brace expansions
-:language(bash_extglob)
-:language(bash)
 ==================
 coproc x y={a,b}
 
@@ -32,8 +30,6 @@ coproc x y={a,b}
 
 ==================
 coprocess braces crossing a subscript retain word structure and later compound arguments
-:language(bash_extglob)
-:language(bash)
 ==================
 coproc worker x[{0]=a,1]=b} z=(one)
 
@@ -68,8 +64,6 @@ coproc worker x[{0]=a,1]=b} z=(one)
 
 ==================
 coproc named compound
-:language(bash_extglob)
-:language(bash)
 ==================
 coproc worker { printf x; } >out
 
@@ -111,8 +105,6 @@ coproc worker { printf x; } >out
 
 ==================
 coproc named subshell
-:language(bash_extglob)
-:language(bash)
 ==================
 coproc worker (printf x)
 
@@ -147,8 +139,6 @@ coproc worker (printf x)
 
 ==================
 coproc named conditional
-:language(bash_extglob)
-:language(bash)
 ==================
 coproc worker [[ x ]]
 
@@ -176,8 +166,6 @@ coproc worker [[ x ]]
 
 ==================
 coproc anonymous
-:language(bash_extglob)
-:language(bash)
 ==================
 coproc { :; }; coproc printf x
 
@@ -222,13 +210,14 @@ coproc { :; }; coproc printf x
 
 ==================
 coproc source word names
-:language(bash_extglob)
 ==================
+[[ x == $(
 coproc wo"$name" { :; }
 coproc a[ 日本 ](:)
 coproc @(a|b) { :; }
 coproc <(:) { :; }
 coproc time { :; }
+) ]]
 
 ------------------
 
@@ -240,148 +229,167 @@ coproc time { :; }
           (pipeline
             (pipe_sequence
               (command
-                (coproc
-                  (coproc_keyword)
-                  (word
-                    (literal)
-                    (double_quoted
-                      (parameter_expansion
-                        (variable_name))))
-                  (compound_command
-                    (brace_group
-                      (compound_list
-                        (term
-                          (and_or
-                            (pipeline
-                              (pipe_sequence
-                                (command
-                                  (simple_command
-                                    (word
-                                      (literal)))))))
-                          (separator
-                            (separator_op)))))))))))))
-    (newline_list)
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (coproc
-                  (coproc_keyword)
-                  (word
-                    (literal)
-                    (pattern_bracket_source
-                      (pattern_bracket_members_source
-                        (pattern_bracket_character_source)
-                        (pattern_bracket_character_source)
-                        (pattern_bracket_character_source)
-                        (pattern_bracket_character_source))))
-                  (compound_command
-                    (subshell
-                      (compound_list
-                        (term
-                          (and_or
-                            (pipeline
-                              (pipe_sequence
-                                (command
-                                  (simple_command
-                                    (word
-                                      (literal))))))))))))))))))
-    (newline_list)
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (coproc
-                  (coproc_keyword)
-                  (word
-                    (extglob_pattern
-                      (extglob_operator)
-                      (extglob_alternative
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
                         (literal))
-                      (extglob_alternative
-                        (literal))))
-                  (compound_command
-                    (brace_group
-                      (compound_list
-                        (term
-                          (and_or
-                            (pipeline
-                              (pipe_sequence
-                                (command
-                                  (simple_command
-                                    (word
-                                      (literal)))))))
-                          (separator
-                            (separator_op)))))))))))))
-    (newline_list)
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (coproc
-                  (coproc_keyword)
-                  (word
-                    (process_substitution
-                      (command_substitution_body
-                        (complete_commands
-                          (complete_command
-                            (list
-                              (and_or
-                                (pipeline
-                                  (pipe_sequence
-                                    (command
-                                      (simple_command
-                                        (word
-                                          (literal)))))))))))))
-                  (compound_command
-                    (brace_group
-                      (compound_list
-                        (term
-                          (and_or
-                            (pipeline
-                              (pipe_sequence
-                                (command
-                                  (simple_command
-                                    (word
-                                      (literal)))))))
-                          (separator
-                            (separator_op)))))))))))))
-    (newline_list)
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (coproc
-                  (coproc_keyword)
-                  (word
-                    (literal))
-                  (compound_command
-                    (brace_group
-                      (compound_list
-                        (term
-                          (and_or
-                            (pipeline
-                              (pipe_sequence
-                                (command
-                                  (simple_command
-                                    (word
-                                      (literal)))))))
-                          (separator
-                            (separator_op)))))))))))))
+                      (conditional_match_operator)
+                      (conditional_pattern
+                        (command_substitution
+                          (command_substitution_body
+                            (linebreak
+                              (newline_list))
+                            (complete_commands
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (coproc
+                                            (coproc_keyword)
+                                            (word
+                                              (literal)
+                                              (double_quoted
+                                                (parameter_expansion
+                                                  (variable_name))))
+                                            (compound_command
+                                              (brace_group
+                                                (compound_list
+                                                  (term
+                                                    (and_or
+                                                      (pipeline
+                                                        (pipe_sequence
+                                                          (command
+                                                            (simple_command
+                                                              (word
+                                                                (literal)))))))
+                                                    (separator
+                                                      (separator_op)))))))))))))
+                              (newline_list)
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (coproc
+                                            (coproc_keyword)
+                                            (word
+                                              (literal)
+                                              (pattern_bracket_source
+                                                (pattern_bracket_members_source
+                                                  (pattern_bracket_character_source)
+                                                  (pattern_bracket_character_source)
+                                                  (pattern_bracket_character_source)
+                                                  (pattern_bracket_character_source))))
+                                            (compound_command
+                                              (subshell
+                                                (compound_list
+                                                  (term
+                                                    (and_or
+                                                      (pipeline
+                                                        (pipe_sequence
+                                                          (command
+                                                            (simple_command
+                                                              (word
+                                                                (literal))))))))))))))))))
+                              (newline_list)
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (coproc
+                                            (coproc_keyword)
+                                            (word
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (literal))
+                                                (extglob_alternative
+                                                  (literal))))
+                                            (compound_command
+                                              (brace_group
+                                                (compound_list
+                                                  (term
+                                                    (and_or
+                                                      (pipeline
+                                                        (pipe_sequence
+                                                          (command
+                                                            (simple_command
+                                                              (word
+                                                                (literal)))))))
+                                                    (separator
+                                                      (separator_op)))))))))))))
+                              (newline_list)
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (coproc
+                                            (coproc_keyword)
+                                            (word
+                                              (process_substitution
+                                                (command_substitution_body
+                                                  (complete_commands
+                                                    (complete_command
+                                                      (list
+                                                        (and_or
+                                                          (pipeline
+                                                            (pipe_sequence
+                                                              (command
+                                                                (simple_command
+                                                                  (word
+                                                                    (literal)))))))))))))
+                                            (compound_command
+                                              (brace_group
+                                                (compound_list
+                                                  (term
+                                                    (and_or
+                                                      (pipeline
+                                                        (pipe_sequence
+                                                          (command
+                                                            (simple_command
+                                                              (word
+                                                                (literal)))))))
+                                                    (separator
+                                                      (separator_op)))))))))))))
+                              (newline_list)
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (coproc
+                                            (coproc_keyword)
+                                            (word
+                                              (literal))
+                                            (compound_command
+                                              (brace_group
+                                                (compound_list
+                                                  (term
+                                                    (and_or
+                                                      (pipeline
+                                                        (pipe_sequence
+                                                          (command
+                                                            (simple_command
+                                                              (word
+                                                                (literal)))))))
+                                                    (separator
+                                                      (separator_op)))))))))))))
+                              (newline_list))))))
+                    (conditional_close)))))))))
     (newline_list)))
 
 ==================
 coproc assignment arguments
-:language(bash_extglob)
-:language(bash)
 ==================
 coproc worker a=("x y" $p $(printf z)) x+=y declare -a b+=(2) >out tail
 coproc declare a=(1)
@@ -466,8 +474,6 @@ coproc declare a=(1)
 
 ==================
 coproc pending command words
-:language(bash_extglob)
-:language(bash)
 ==================
 coproc worker a[ ] x[ ]
 coproc worker a[ ]=v b=(1) tail
@@ -544,11 +550,12 @@ coproc worker x=y do
 
 ==================
 coproc quoted reserved names
-:language(bash_extglob)
 ==================
+[[ x == $(
 coproc "do" { :; }
 coproc worker "declare" a=value
 coproc worker !(:)
+) ]]
 
 ------------------
 
@@ -560,63 +567,83 @@ coproc worker !(:)
           (pipeline
             (pipe_sequence
               (command
-                (coproc
-                  (coproc_keyword)
-                  (word
-                    (double_quoted
-                      (double_quote_text)))
-                  (compound_command
-                    (brace_group
-                      (compound_list
-                        (term
-                          (and_or
-                            (pipeline
-                              (pipe_sequence
-                                (command
-                                  (simple_command
-                                    (word
-                                      (literal)))))))
-                          (separator
-                            (separator_op)))))))))))))
-    (newline_list)
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (coproc
-                  (coproc_keyword)
-                  (simple_command
-                    (word
-                      (literal))
-                    (word
-                      (double_quoted
-                        (double_quote_text)))
-                    (word
-                      (literal))))))))))
-    (newline_list)
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (coproc
-                  (coproc_keyword)
-                  (simple_command
-                    (word
-                      (literal))
-                    (word
-                      (extglob_pattern
-                        (extglob_operator)
-                        (extglob_alternative
-                          (literal))))))))))))
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_match_operator)
+                      (conditional_pattern
+                        (command_substitution
+                          (command_substitution_body
+                            (linebreak
+                              (newline_list))
+                            (complete_commands
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (coproc
+                                            (coproc_keyword)
+                                            (word
+                                              (double_quoted
+                                                (double_quote_text)))
+                                            (compound_command
+                                              (brace_group
+                                                (compound_list
+                                                  (term
+                                                    (and_or
+                                                      (pipeline
+                                                        (pipe_sequence
+                                                          (command
+                                                            (simple_command
+                                                              (word
+                                                                (literal)))))))
+                                                    (separator
+                                                      (separator_op)))))))))))))
+                              (newline_list)
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (coproc
+                                            (coproc_keyword)
+                                            (simple_command
+                                              (word
+                                                (literal))
+                                              (word
+                                                (double_quoted
+                                                  (double_quote_text)))
+                                              (word
+                                                (literal))))))))))
+                              (newline_list)
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (coproc
+                                            (coproc_keyword)
+                                            (simple_command
+                                              (word
+                                                (literal))
+                                              (word
+                                                (extglob_pattern
+                                                  (extglob_operator)
+                                                  (extglob_alternative
+                                                    (literal))))))))))))
+                              (newline_list))))))
+                    (conditional_close)))))))))
     (newline_list)))
 
 ==================
 pipeline prefixes and coprocess names own their commands
-:language(bash_extglob)
 :cst
 ==================
 time -p ! coproc worker { :; } |& cat
@@ -665,7 +692,6 @@ time -p ! coproc worker { :; } |& cat
 
 ==================
 coprocess assignment-shaped arguments preserve their argument role: "coproc worker a=(\"x y\" $p $(printf z)) x+=y declare -a b+=(2) >out tail\n"
-:language(bash_extglob)
 :cst
 ==================
 coproc worker a=("x y" $p $(printf z)) x+=y declare -a b+=(2) >out tail
@@ -747,7 +773,6 @@ coproc worker a=("x y" $p $(printf z)) x+=y declare -a b+=(2) >out tail
 
 ==================
 coprocess assignment-shaped arguments preserve their argument role: "coproc declare a=(1)\n"
-:language(bash_extglob)
 :cst
 ==================
 coproc declare a=(1)
@@ -779,7 +804,6 @@ coproc declare a=(1)
 
 ==================
 coprocess array after ordinary argument "coproc worker tail a=(1)\n"
-:language(bash_extglob)
 :error
 ==================
 coproc worker tail a=(1)
@@ -790,7 +814,6 @@ coproc worker tail a=(1)
 
 ==================
 coprocess array after process substitution "coproc worker <(:) a=(1)\n"
-:language(bash_extglob)
 :error
 ==================
 coproc worker <(:) a=(1)
@@ -801,7 +824,6 @@ coproc worker <(:) a=(1)
 
 ==================
 coprocess array after assignment prefix "coproc x=y worker a=(1)\n"
-:language(bash_extglob)
 :error
 ==================
 coproc x=y worker a=(1)
@@ -812,7 +834,6 @@ coproc x=y worker a=(1)
 
 ==================
 coprocess quoted declaration argument "coproc worker \"declare\" a=(1)\n"
-:language(bash_extglob)
 :error
 ==================
 coproc worker "declare" a=(1)
@@ -823,7 +844,6 @@ coproc worker "declare" a=(1)
 
 ==================
 coprocess reserved command name "coproc do\n"
-:language(bash_extglob)
 :error
 ==================
 coproc do
@@ -834,7 +854,6 @@ coproc do
 
 ==================
 coprocess reserved first argument "coproc worker do\n"
-:language(bash_extglob)
 :error
 ==================
 coproc worker do
@@ -845,7 +864,6 @@ coproc worker do
 
 ==================
 coprocess declaration reserved first argument "coproc declare do\n"
-:language(bash_extglob)
 :error
 ==================
 coproc declare do
@@ -854,8 +872,6 @@ coproc declare do
 
 ==================
 coproc declaration leading assignments keep the command-position subscript boundary
-:language(bash_extglob)
-:language(bash)
 ==================
 coproc export x[1 2]=1 y[3 4]+=2 -a z[5 6]=3
 
@@ -902,8 +918,6 @@ coproc export x[1 2]=1 y[3 4]+=2 -a z[5 6]=3
 
 ==================
 coproc raw command leading assignments keep the command-position subscript boundary
-:language(bash_extglob)
-:language(bash)
 ==================
 coproc eval x[1 2]=(1 2) y[3 4]=5 z[6 7] w[8 9]
 
@@ -954,8 +968,6 @@ coproc eval x[1 2]=(1 2) y[3 4]=5 z[6 7] w[8 9]
 
 ==================
 coproc name raw commands read compound assignment arguments as words
-:language(bash_extglob)
-:language(bash)
 ==================
 coproc c eval x=(1 2) y=3
 coproc c x=1 let y=(1+2)
@@ -1006,8 +1018,6 @@ coproc c x=1 let y=(1+2)
 
 ==================
 coproc declaration unterminated leading subscript "coproc export x[\n"
-:language(bash_extglob)
-:language(bash)
 :error
 ==================
 coproc export x[
@@ -1018,8 +1028,6 @@ coproc export x[
 
 ==================
 coproc raw command unterminated leading subscript "coproc eval x[\n"
-:language(bash_extglob)
-:language(bash)
 :error
 ==================
 coproc eval x[
@@ -1030,8 +1038,6 @@ coproc eval x[
 
 ==================
 coproc simple command before closing reserved words
-:language(bash_extglob)
-:language(bash)
 ==================
 { coproc worker }
 if :; then coproc "$name" fi
@@ -1099,8 +1105,6 @@ if :; then coproc "$name" fi
 
 ==================
 coproc simple command cannot be followed by a non-closing reserved word "coproc worker fi\n"
-:language(bash_extglob)
-:language(bash)
 :error
 ==================
 coproc worker fi

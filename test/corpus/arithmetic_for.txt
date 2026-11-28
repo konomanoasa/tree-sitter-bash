@@ -1,7 +1,5 @@
 ==================
 arithmetic for mixes complete groups with crossing parentheses
-:language(bash_extglob)
-:language(bash)
 ==================
 for ((((x y)(z w);0;))); do :; done
 for ((((x y);)(z w)(;))); do :; done
@@ -87,8 +85,6 @@ for ((((x y);)(z w)(;))); do :; done
 
 ==================
 arithmetic for expressions
-:language(bash_extglob)
-:language(bash)
 ==================
 for ((i=0;i<3;i++)); do :; done
 
@@ -135,8 +131,6 @@ for ((i=0;i<3;i++)); do :; done
 
 ==================
 arithmetic for braces
-:language(bash_extglob)
-:language(bash)
 ==================
 for ((;;)) { break; }
 
@@ -170,8 +164,6 @@ for ((;;)) { break; }
 
 ==================
 arithmetic for dynamic
-:language(bash_extglob)
-:language(bash)
 ==================
 for ((i=${start};i<$limit;i+=${step})); do :; done
 
@@ -222,8 +214,6 @@ for ((i=${start};i<$limit;i+=${step})); do :; done
 
 ==================
 arithmetic for multiline
-:language(bash_extglob)
-:language(bash)
 ==================
 for ((
 i=0;
@@ -277,8 +267,6 @@ do :; done
 
 ==================
 arithmetic for semicolons cross subscript boundaries
-:language(bash_extglob)
-:language(bash)
 ==================
 
 for ((a[x;y;z])); do :; done
@@ -325,8 +313,6 @@ for ((a[x;y;z])); do :; done
 
 ==================
 arithmetic for parentheses cross expressions and retain complete inner groups
-:language(bash_extglob)
-:language(bash)
 ==================
 
 for (((x+(y z);1;z))); do :; done
@@ -412,8 +398,6 @@ for ((((x;y);z))); do :; done
 
 ==================
 arithmetic for quotations and substitutions protect internal semicolons
-:language(bash_extglob)
-:language(bash)
 ==================
 
 for ((a["x;y"] + a[$((x;y))] + a[$(echo x; echo y)];0;)); do :; done
@@ -501,8 +485,6 @@ for ((a["x;y"] + a[$((x;y))] + a[$(echo x; echo y)];0;)); do :; done
 
 ==================
 arithmetic for separator precedes newlines before do
-:language(bash_extglob)
-:language(bash)
 ==================
 for ((i = 0; i < 1; i++));
 
@@ -553,7 +535,6 @@ do :; done
 
 ==================
 arithmetic for quotes protect semicolons and closing parentheses
-:language(bash_extglob)
 :cst
 ==================
 for (($'a;))';$"b;))";$'c\'')); do :; done
@@ -616,7 +597,6 @@ for (($'a;))';$"b;))";$'c\'')); do :; done
 
 ==================
 arithmetic for fields distinguish all three expressions: "for ((i=0;i<2;i++)); do :; done\n"
-:language(bash_extglob)
 :cst
 ==================
 for ((i=0;i<2;i++)); do :; done
@@ -671,8 +651,6 @@ for ((i=0;i<2;i++)); do :; done
 
 ==================
 arithmetic for fields distinguish all three expressions: "for ((;;)) do break; done\n"
-:language(bash_extglob)
-:language(bash)
 :cst
 ==================
 for ((;;)) do break; done
@@ -715,7 +693,6 @@ for ((;;)) do break; done
 
 ==================
 arithmetic for requires two separators and balanced outer parentheses in "for ((a[x;y];;)); do :; done\n"
-:language(bash_extglob)
 :error
 ==================
 for ((a[x;y];;)); do :; done
@@ -726,7 +703,6 @@ for ((a[x;y];;)); do :; done
 
 ==================
 arithmetic for requires two separators and balanced outer parentheses in "for ((;a[(x;y)];)); do :; done\n"
-:language(bash_extglob)
 :error
 ==================
 for ((;a[(x;y)];)); do :; done
@@ -737,7 +713,6 @@ for ((;a[(x;y)];)); do :; done
 
 ==================
 arithmetic for requires two separators and balanced outer parentheses in "for ((;;a[x;y])); do :; done\n"
-:language(bash_extglob)
 :error
 ==================
 for ((;;a[x;y])); do :; done
@@ -748,7 +723,6 @@ for ((;;a[x;y])); do :; done
 
 ==================
 arithmetic for requires two separators and balanced outer parentheses in "for (((x;y);;)); do :; done\n"
-:language(bash_extglob)
 :error
 ==================
 for (((x;y);;)); do :; done
@@ -759,7 +733,6 @@ for (((x;y);;)); do :; done
 
 ==================
 arithmetic for requires two separators and balanced outer parentheses in "for ((a[x;y])); do :; done\n"
-:language(bash_extglob)
 :error
 ==================
 for ((a[x;y])); do :; done
@@ -770,7 +743,6 @@ for ((a[x;y])); do :; done
 
 ==================
 arithmetic for requires two separators and balanced outer parentheses in "for (((x;y;z)); do :; done\n"
-:language(bash_extglob)
 :error
 ==================
 for (((x;y;z)); do :; done
@@ -781,7 +753,6 @@ for (((x;y;z)); do :; done
 
 ==================
 arithmetic for requires two separators and balanced outer parentheses in "for ((x;y;z))); do :; done\n"
-:language(bash_extglob)
 :error
 ==================
 for ((x;y;z))); do :; done
@@ -792,7 +763,6 @@ for ((x;y;z))); do :; done
 
 ==================
 arithmetic for requires two separators and balanced outer parentheses in "echo $(for ((a[x;y];;)); do :; done)\n"
-:language(bash_extglob)
 :error
 ==================
 echo $(for ((a[x;y];;)); do :; done)
@@ -803,7 +773,6 @@ echo $(for ((a[x;y];;)); do :; done)
 
 ==================
 arithmetic for requires two separators and balanced outer parentheses in "echo `for ((a[x;y];;)); do :; done`\n"
-:language(bash_extglob)
 :error
 ==================
 echo `for ((a[x;y];;)); do :; done`
@@ -814,7 +783,6 @@ echo `for ((a[x;y];;)); do :; done`
 
 ==================
 arithmetic for missing separator "for ((i=0;i<2)) do :; done\n"
-:language(bash_extglob)
 :error
 ==================
 for ((i=0;i<2)) do :; done

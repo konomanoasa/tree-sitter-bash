@@ -39,7 +39,7 @@ const grammars = configuration.grammars.map((grammar) => ({
 const language = packageName.slice("tree-sitter-".length).replaceAll("-", "_");
 
 test(
-  `${language}: generated checks reject stale, missing, and unshareable parsers`,
+  `${language}: generated checks reject stale and missing parser files`,
   metadataOnly,
   () => {
     const cache = join(root, "node_modules", ".cache");
@@ -53,7 +53,6 @@ test(
           "package.json",
           "tree-sitter.json",
           "scripts",
-          ...(existsSync(join(root, "common")) ? ["common"] : []),
           ...grammars.flatMap(({ path, externalFiles }) => [
             join(path, "grammar.js"),
             join(path, "src"),
@@ -104,23 +103,6 @@ test(
         assert.ok(stale.stderr.includes(path), stale.stderr);
         assert.equal(existsSync(join(directory, path)), false);
       }
-
-      writeFileSync(
-        join(directory, "bash_extglob", "grammar.js"),
-        `export default grammar({
-  name: "bash_extglob",
-  rules: { program: () => "unshared" },
-});
-`,
-      );
-      const unshared = check();
-      assert.equal(unshared.status, 1, unshared.stdout + unshared.stderr);
-      assert.ok(
-        unshared.stderr.includes(
-          "bash_extglob: generated parser differs from bash; cannot share its tables.",
-        ),
-        unshared.stdout + unshared.stderr,
-      );
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
@@ -255,7 +237,7 @@ function run(command, arguments_, cwd = root) {
   return result.stdout;
 }
 
-test("npm archives build both parsers with their shared scanner", () => {
+test("npm archives build the Bash parser with its scanner", () => {
   const cache = join(root, "node_modules", ".cache");
   mkdirSync(cache, { recursive: true });
   const directory = mkdtempSync(join(cache, `${packageName}-distribution-`));
