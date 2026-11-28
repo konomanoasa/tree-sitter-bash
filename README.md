@@ -5,7 +5,7 @@
 [![npm](https://img.shields.io/npm/v/@konomanoasa/tree-sitter-bash)](https://www.npmjs.com/package/@konomanoasa/tree-sitter-bash)
 
 [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for
-GNU Bourne Again SHell 5.3 with its default settings.
+GNU Bourne Again SHell 5.3.
 
 ## Installation
 
