@@ -1,6 +1,6 @@
 [package]
 name = "konomanoasa-tree-sitter-bash"
-version = "0.10.1"
+version = "0.11.0"
 description = "Tree-sitter grammar for Bash."
 readme = "README.md"
 license = "MIT"
