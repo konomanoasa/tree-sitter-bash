@@ -226,6 +226,36 @@ const delimiterCases = [
     end: "$([[ -n a || ! -z b ]])",
   },
   {
+    name: "delimiter-conditional-empty-regex-operands",
+    word: "$([[ a =~ &&\n( b =~ ) ]])",
+    end: "$([[ a =~  && ( b =~  ) ]])",
+  },
+  {
+    name: "delimiter-regex-group-retains-inner-conjunction",
+    word: "$([[ ( a =~ (x&&y))&&b ]])",
+    end: "$([[ ( a =~ (x&&y) ) && -n b ]])",
+  },
+  {
+    name: "delimiter-regex-group-and-process-substitution-around-conjunction",
+    word: "$([[ a =~ (x|&&y)|&&>(:) ]])",
+    end: "$([[ a =~ (x|&&y)| && -n >(:) ]])",
+  },
+  {
+    name: "delimiter-regex-bar-and-stderr-pipeline-before-append-redirection",
+    word: "$([[ a =~ |&&b ]]|&&>>out)",
+    end: "$([[ a =~ | && -n b ]] 2>&1 | &>> out)",
+  },
+  {
+    name: "delimiter-regex-hash-before-adjacent-conditional-negation",
+    word: "$([[ a =~ |#x|&&!(b) ]])",
+    end: "$([[ a =~ |#x| && ! ( -n b ) ]])",
+  },
+  {
+    name: "delimiter-conditional-comment-after-empty-regex-and-logical-or",
+    word: "$([[ a =~ && b||# comment\nc ]])",
+    end: "$([[ a =~  && -n b || -n c ]])",
+  },
+  {
     name: "delimiter-leading-newline-subshell",
     word: "$(\n(a))",
     end: "$( ( a ))",
@@ -1902,6 +1932,17 @@ for (const grammar of grammars) {
           assert.equal(repaired.status, 0, `${name}\n${repaired.output}`);
           assert.equal(repaired.tree, original.tree, name);
         }
+      }
+    });
+
+    test("edits after a delimiter regex bar distinguish a conjunction from a lone ampersand", () => {
+      const end = "$([[ a =~ | && -n b ]])";
+      const seed = `cat <<$([[ a =~ |&&b ]])\nBODY\n${end}\nprintf AFTER\n`;
+      for (const [insert, valid] of [
+        ["| &&b", true],
+        ["|&b", false],
+      ]) {
+        assertEditRoundTrip(parser, { seed, remove: "|&&b", insert, valid });
       }
     });
 

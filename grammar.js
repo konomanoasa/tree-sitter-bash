@@ -1106,7 +1106,6 @@ export default grammar({
     [$.list],
     [$._conditional_expression, $.conditional_binary_expression],
     [$._sequential_newline_separator, $.linebreak],
-    [$.complete_command],
   ],
 
   rules: {
@@ -1217,12 +1216,9 @@ export default grammar({
       seq(
         field("body", $.list),
         optional(
-          choice(
-            seq(
-              optional($._horizontal_layout),
-              field("terminator", $.separator_op),
-            ),
-            $._term_boundary,
+          seq(
+            optional($._horizontal_layout),
+            field("terminator", $.separator_op),
           ),
         ),
       ),
@@ -2867,7 +2863,7 @@ export default grammar({
     regex_operand: ($) =>
       seq(
         $._regex_start,
-        field("expression", $._regex_expression),
+        optional(field("expression", $._regex_expression)),
         $._regex_end,
       ),
     _regex_expression: ($) =>

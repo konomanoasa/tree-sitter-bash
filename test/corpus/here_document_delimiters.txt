@@ -59,6 +59,76 @@ $( [[ x ]] )
                                   (conditional_close))))))))))))))))))
 
 ==================
+an ERE bar before a conjunction in a delimiter preserves the following command
+==================
+cat <<$([[ a =~ |&&b ]])
+BODY
+$([[ a =~ | && -n b ]])
+printf AFTER
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  redirect: (io_redirect
+                    body: (io_here
+                      operator: (dless)
+                      end: (here_end
+                        word: (word
+                          (command_substitution
+                            body: (command_substitution_body
+                              (complete_commands
+                                command: (complete_command
+                                  body: (list
+                                    and_or: (and_or
+                                      pipeline: (pipeline
+                                        (pipe_sequence
+                                          command: (command
+                                            body: (compound_command
+                                              (conditional_command
+                                                (conditional_open)
+                                                condition: (conditional_and_expression
+                                                  left: (conditional_binary_expression
+                                                    left: (word
+                                                      (literal))
+                                                    operator: (conditional_regex_operator)
+                                                    right: (regex_operand
+                                                      expression: (regex_source_expression)))
+                                                  operator: (and_if)
+                                                  right: (word
+                                                    (literal)))
+                                                (conditional_close)))))))))))))))))))))))
+    separator: (newline_list
+      (here_document_sequence
+        line_end: (here_document_line_end)
+        document: (here_document
+          body: (here_document_body
+            (here_document_text))
+          end: (here_document_end
+            (here_document_end_text)))))
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (literal)))))))))
+    separator: (newline_list)))
+
+==================
 here document delimiter extglob
 ==================
 [[ x == $(

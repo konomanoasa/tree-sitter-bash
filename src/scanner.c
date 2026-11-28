@@ -2479,6 +2479,7 @@ enum PatternMode {
 struct LookaheadCharacter {
   int32_t value;
   bool raw_parenthesis;
+  bool word_punctuation;
   size_t substitution;
   size_t view;
   size_t logical_position;
@@ -5571,6 +5572,7 @@ static bool render_tokens(
   bool inherited,
   struct RenderInput *in
 ) {
+  const struct LookaheadLexer *probe = (const struct LookaheadLexer *)lexer;
   bool separated = true;
   bool blank = true;
   size_t deferred = deferred_document_remaining(scanner);
@@ -5582,7 +5584,8 @@ static bool render_tokens(
       lexer->advance(lexer, false);
       continue;
     }
-    if (c == '#' && separated) {
+    bool word_punctuation = probe->characters[probe->position].word_punctuation;
+    if (c == '#' && separated && !word_punctuation) {
       while (!lexer_at_eof(lexer) && lexer->lookahead != '\n')
         lexer->advance(lexer, false);
       continue;
@@ -5679,7 +5682,7 @@ static bool render_tokens(
           (c == next && is_one_of(c, ";|&<>")) ||
           (c == ';' && next == '&') ||
           (is_one_of(c, "<>") && next == '&') ||
-          (c == '|' && next == '&') ||
+          (c == '|' && next == '&' && !word_punctuation) ||
           (c == '&' && next == '>') ||
           (c == '<' && next == '>') ||
           (c == '>' && next == '|')
@@ -5851,7 +5854,11 @@ render_conditional_expression(struct RenderInput *, struct ByteBuffer *);
 static bool
 render_conditional_atom(struct RenderInput *in, struct ByteBuffer *out) {
   bool negated = false;
-  while (render_take(in, "!")) negated = !negated;
+  render_newlines(in);
+  while (render_take(in, "!")) {
+    negated = !negated;
+    render_newlines(in);
+  }
   if (negated && !render_text(out, "! ")) return false;
   if (render_take(in, "("))
     return render_text(out, "( ") &&
@@ -5880,13 +5887,17 @@ render_conditional_atom(struct RenderInput *in, struct ByteBuffer *out) {
       !render_text(out, " ") ||
       !render_buffer(out, &in->tokens[in->next++].text) ||
       !render_text(out, " ") ||
-      in->next == in->count
+      in->next == in->count ||
+      render_is(in, "\n")
     )
       return false;
     size_t group = 0;
     do {
-      if (regex && render_is(in, "(")) group++;
-      else if (regex && render_is(in, ")") && group > 0) group--;
+      if (regex && !in->tokens[in->next].word) {
+        if (group == 0 && (render_is(in, "&&") || render_is(in, ")"))) break;
+        if (render_is(in, "(")) group++;
+        else if (render_is(in, ")")) group--;
+      }
       if (!render_buffer(out, &in->tokens[in->next++].text)) return false;
       if (
         group > 0 &&
@@ -5907,17 +5918,17 @@ render_conditional_atom(struct RenderInput *in, struct ByteBuffer *out) {
 
 static bool
 render_conditional_expression(struct RenderInput *in, struct ByteBuffer *out) {
-  if (!render_conditional_atom(in, out)) return false;
-  while (render_is(in, "&&") || render_is(in, "||")) {
+  for (;;) {
+    if (!render_conditional_atom(in, out)) return false;
+    render_newlines(in);
+    if (!render_is(in, "&&") && !render_is(in, "||")) return true;
     if (
       !render_text(out, " ") ||
       !render_buffer(out, &in->tokens[in->next++].text) ||
-      !render_text(out, " ") ||
-      !render_conditional_atom(in, out)
+      !render_text(out, " ")
     )
       return false;
   }
-  return true;
 }
 
 static bool render_redirection(
@@ -6533,8 +6544,10 @@ static enum DelimiterReadResult read_delimiter_spelling(
       delimiter_dollar_step(&frame, lexer, spelling, &accepted)
     )
       continue;
-    bool pattern =
-      !quoted && is_extglob_operator(character) && lexer->lookahead == '(';
+    bool pattern = !quoted &&
+      is_extglob_operator(character) &&
+      lexer->lookahead == '(' &&
+      lexer_raw_position(lexer) < frame.end;
     bool substitution =
       (character == '$' && is_dollar_group_opener(lexer->lookahead)) ||
       (!frame.substitution_end &&
@@ -8882,7 +8895,9 @@ static void embedded_close_word(
     is_token_delimiter(lexer) &&
     (!frame->regex || regex_boundary(lexer, 0))
   ) {
-    if (frame->command.word.active) {
+    if (
+      frame->command.word.active || (frame->regex && lexer->lookahead == '&')
+    ) {
       frame->regex = false;
       frame->pattern = false;
     }
@@ -8934,6 +8949,13 @@ static enum ArithmeticValidation resume_embedded_construct(
 
     struct EmbeddedRoles roles = embedded_roles(scanner, frame);
     int32_t character = lexer->lookahead;
+    // Delimiter rendering reuses the word boundaries found by this walk.
+    if ((character == '|' || character == '#') && lookahead->length != 0) {
+      lookahead->characters[lookahead->position].word_punctuation =
+        frame->kind == EMBEDDED_PARENTHESES ||
+        (roles.conditional &&
+          (character == '|' ? frame->regex : frame->command.word.active));
+    }
     embedded_checkpoint_save(&checkpoint, skip, lookahead->position);
     if (skip->arithmetic_boundary && frame->arithmetic_visible) {
       if (character == '(') {
@@ -8994,7 +9016,6 @@ static enum ArithmeticValidation resume_embedded_construct(
   return walk.result;
 }
 
-/* Hands the walk's pending documents to the lookahead and releases it. */
 static enum ArithmeticValidation finish_embedded_skip(
   TSLexer *lexer,
   struct EmbeddedSkip *skip,
@@ -13582,7 +13603,6 @@ static void cache_extglob_search(
     size_t before = input->consumed;
     input->lexer.advance(&input->lexer, false);
     if (ch == '(' && previous != SIZE_MAX && previous > 0) {
-      // An opener inside a quoted atom can start a different lexical view.
       if (!input->consumed || input->consumed > end) goto done;
       if (
         !pairs[input->consumed - 1] &&
@@ -13602,7 +13622,6 @@ done:
   ts_free(pairs);
 }
 
-// Nested alternatives share their enclosing word's lexical extent.
 static size_t enclosing_extglob_end(const struct Scanner *scanner) {
   size_t end = 0;
   for (size_t i = scanner->context_count; i > 0; i--) {

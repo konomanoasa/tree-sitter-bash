@@ -252,6 +252,17 @@ for (const grammar of grammars) {
         assertEditRoundTrip(parser, { seed, remove, insert, valid });
       }
     });
+    test("edits distinguish an empty regex operand from a missing or nonempty one", () => {
+      for (const [seed, remove, insert, valid] of [
+        ["[[ a =~ &&b ]]\n", "&&b", "", false],
+        ["[[ a =~ &&b ]]\n", "&&", "||", true],
+        ["[[ a =~ &&b ]]\n", "&&", "&\\\n&", true],
+        ["[[ ( a =~ x) ]]\n", "x)", ")", true],
+        ['[[ a =~ "" && b ]]\n', '"" ', "", true],
+      ]) {
+        assertEditRoundTrip(parser, { seed, remove, insert, valid });
+      }
+    });
     test("time option lookahead survives edits after the options", () => {
       const seed = "time -p --:x\n";
       const edits = [

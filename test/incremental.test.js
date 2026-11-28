@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
+import { bash } from "@konomanoasa/tree-sitter-bash";
+import Parser from "tree-sitter";
 import { grammars } from "../scripts/tree-sitter.js";
 import {
   applyEdit,
@@ -7,6 +9,37 @@ import {
   createParser,
 } from "./support/parser.js";
 import { editingWorkloads, workloads } from "./support/workloads.js";
+
+for (const { context, source, commandRange } of [
+  {
+    context: "after a here-document",
+    source: "cat <<E\nx\nE\n(( 1 ))\\\n \n",
+    commandRange: [12, 19],
+  },
+  {
+    context: "inside a command substitution",
+    source: "echo $(\n(( 1 ))\\\n \n)\n",
+    commandRange: [8, 15],
+  },
+]) {
+  test(`resuming ${context} preserves the last command's range and trailing continuation`, () => {
+    const parser = new Parser();
+    parser.setLanguage(bash);
+    const fresh = parser.parse(source);
+    assert.equal(
+      parser.parse(source, null, { progressCallback: () => true }),
+      null,
+    );
+    const resumed = parser.parse(source);
+    for (const { rootNode } of [fresh, resumed]) {
+      assert.equal(rootNode.hasError, false);
+      const command = rootNode.descendantsOfType("complete_command").at(-1);
+      assert.ok(command);
+      assert.deepEqual([command.startIndex, command.endIndex], commandRange);
+    }
+    assert.equal(resumed.rootNode.toString(), fresh.rootNode.toString());
+  });
+}
 
 for (const grammar of grammars) {
   describe(grammar.name, () => {

@@ -1963,36 +1963,27 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "CHOICE",
+              "type": "SEQ",
               "members": [
                 {
-                  "type": "SEQ",
+                  "type": "CHOICE",
                   "members": [
                     {
-                      "type": "CHOICE",
-                      "members": [
-                        {
-                          "type": "SYMBOL",
-                          "name": "_horizontal_layout"
-                        },
-                        {
-                          "type": "BLANK"
-                        }
-                      ]
+                      "type": "SYMBOL",
+                      "name": "_horizontal_layout"
                     },
                     {
-                      "type": "FIELD",
-                      "name": "terminator",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "separator_op"
-                      }
+                      "type": "BLANK"
                     }
                   ]
                 },
                 {
-                  "type": "SYMBOL",
-                  "name": "_term_boundary"
+                  "type": "FIELD",
+                  "name": "terminator",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "separator_op"
+                  }
                 }
               ]
             },
@@ -19957,12 +19948,20 @@
           "name": "_regex_start"
         },
         {
-          "type": "FIELD",
-          "name": "expression",
-          "content": {
-            "type": "SYMBOL",
-            "name": "_regex_expression"
-          }
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "expression",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_regex_expression"
+              }
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
         },
         {
           "type": "SYMBOL",
@@ -27183,9 +27182,6 @@
     [
       "_sequential_newline_separator",
       "linebreak"
-    ],
-    [
-      "complete_command"
     ]
   ],
   "precedences": [],
