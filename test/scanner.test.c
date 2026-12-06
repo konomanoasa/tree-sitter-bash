@@ -1287,6 +1287,42 @@ static void test_truncated_and_malformed_states_stay_bounded(void) {
   tree_sitter_bash_external_scanner_destroy(scanner);
 }
 
+static void test_here_document_states_without_owned_storage_are_rejected(void) {
+  struct Scanner scanner = {0};
+  assert(scanner_source_ready(&scanner));
+  assert(append_pending_document(&scanner, make_document("OUT", false, false)));
+  assert(activate_startable_pending_documents(&scanner));
+  assert(source_context_push(&scanner, HERE_DOCUMENT_BODY_START));
+  assert(source_context_push(&scanner, COMMAND_OPEN));
+  scanner.substitution_depth = 1;
+  assert(append_pending_document(&scanner, make_document("IN", false, false)));
+  assert(activate_startable_pending_documents(&scanner));
+  assert(source_context_push(&scanner, HERE_DOCUMENT_BODY_START));
+  assert(scanner.context_count == 3 && scanner.suspended_frame_count == 1);
+  char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
+  unsigned length = snapshot(&scanner, state);
+  struct Scanner restored = {0};
+  tree_sitter_bash_external_scanner_deserialize(&restored, state, length);
+  assert_scanner_matches_snapshot(&restored, state, length);
+
+  // One resume snapshot cannot close a repeated context twice.
+  scanner.contexts[2].count = 2;
+  length = snapshot(&scanner, state);
+  scanner.contexts[2].count = 1;
+  tree_sitter_bash_external_scanner_deserialize(&restored, state, length);
+  assert(restored.context_count == 0 && restored.source.stage_count == 0);
+
+  // A suspended frame resumes at its first document.
+  size_t documents = scanner.suspended_frames[0].documents.count;
+  scanner.suspended_frames[0].documents.count = 0;
+  length = snapshot(&scanner, state);
+  scanner.suspended_frames[0].documents.count = documents;
+  tree_sitter_bash_external_scanner_deserialize(&restored, state, length);
+  assert(restored.context_count == 0 && restored.source.stage_count == 0);
+  clear_scanner(&restored);
+  clear_scanner(&scanner);
+}
+
 static void test_regex_boundaries_round_trip_across_nested_substitutions(void) {
   const size_t regex_group_depth = 8192;
   struct Scanner *scanner = tree_sitter_bash_external_scanner_create();
@@ -2557,6 +2593,8 @@ static void test_local_lookahead_failures_leave_no_state_or_allocations(void) {
     {":() { :; }", FNAME_TOKEN, true},
     {"( ${x:-(1$((0))} + 2 )))", ARITHMETIC_SOURCE_LEFT_PARENTHESIS, true},
     {" E\n", HERE_END_BEGIN, false},
+    {"a[$(cat <<E)]=1", DECLARATION_ASSIGNMENT_START, true},
+    {"@($(cat <<E))\nx\nE\n) ]]", EXTGLOB_OPERATOR_BEGIN, true},
   };
   for (size_t fixture = 0; fixture < ARRAY_LENGTH(fixtures); fixture++) {
     size_t allocation_count = 0;
@@ -2569,6 +2607,11 @@ static void test_local_lookahead_failures_leave_no_state_or_allocations(void) {
       }
       if (fixtures[fixture].token == ARITHMETIC_SOURCE_LEFT_PARENTHESIS)
         assert(source_context_push(&scanner, ARITHMETIC_EXPANSION_OPEN));
+      if (fixtures[fixture].token == EXTGLOB_OPERATOR_BEGIN) {
+        assert(source_context_push(&scanner, CONDITIONAL_PATTERN_START));
+        assert(source_context_push(&scanner, COMMAND_OPEN));
+        assert(source_context_push(&scanner, BRACE_WORD_START));
+      }
       char before[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
       unsigned before_length = snapshot(&scanner, before);
       int32_t input[MOCK_INPUT_CAPACITY];
@@ -2637,6 +2680,7 @@ int main(void) {
   test_extglob_search_bound_uses_only_spare_state_bytes();
   test_repeated_contexts_fit_serialization_budget();
   test_truncated_and_malformed_states_stay_bounded();
+  test_here_document_states_without_owned_storage_are_rejected();
   test_regex_boundaries_round_trip_across_nested_substitutions();
   test_brace_word_extent_survives_nested_substitutions();
   test_assignment_head_extent_survives_nested_words();

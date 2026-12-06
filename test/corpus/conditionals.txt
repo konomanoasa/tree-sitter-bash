@@ -1,86 +1,5 @@
 ==================
-conditional words retain adjacent operators and closing spellings
-==================
-[[ a[k]=~ && -n $x]] && $x]] == "x"=~ ]]
-[[ "x"-eq ]]; [[ x =~ "]]" ]]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_and_expression
-                      (conditional_and_expression
-                        (word
-                          (literal)
-                          (pattern_bracket_source
-                            (pattern_bracket_members_source
-                              (pattern_bracket_character_source)))
-                          (literal)
-                          (tilde_expansion))
-                        (and_if)
-                        (conditional_unary_expression
-                          (conditional_unary_operator)
-                          (word
-                            (parameter_expansion
-                              (variable_name))
-                            (literal))))
-                      (and_if)
-                      (conditional_binary_expression
-                        (word
-                          (parameter_expansion
-                            (variable_name))
-                          (literal))
-                        (conditional_match_operator)
-                        (conditional_pattern
-                          (double_quoted
-                            (double_quote_text))
-                          (literal))))
-                    (conditional_close)))))))))
-    (newline_list)
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (word
-                      (double_quoted
-                        (double_quote_text))
-                      (literal))
-                    (conditional_close)))))))
-        (separator_op)
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_binary_expression
-                      (word
-                        (literal))
-                      (conditional_regex_operator)
-                      (regex_operand
-                        (regex_source_expression
-                          (double_quoted
-                            (double_quote_text)))))
-                    (conditional_close)))))))))
-    (newline_list)))
-
-==================
-conditional punctuation still separates words without blanks
+Conditional punctuation still separates words without blanks
 ==================
 [[ x<y && ("x">"y") || x==y ]]
 
@@ -122,7 +41,7 @@ conditional punctuation still separates words without blanks
     (newline_list)))
 
 ==================
-conditional precedence
+Conditional precedence
 ==================
 [[ x -eq 2 || ( -n y && -z z ) ]]
 
@@ -162,7 +81,7 @@ conditional precedence
     (newline_list)))
 
 ==================
-conditional comparison and pattern
+Conditional comparison and pattern
 ==================
 [[ $x == @(a|b) && ! -f "$p" ]]
 
@@ -205,7 +124,7 @@ conditional comparison and pattern
     (newline_list)))
 
 ==================
-conditional compact ordering
+Conditional compact ordering
 ==================
 [[ x<y && x>z ]]
 
@@ -240,7 +159,7 @@ conditional compact ordering
     (newline_list)))
 
 ==================
-conditional line breaks
+Conditional line breaks
 ==================
 [[
  -n "$x" &&
@@ -286,7 +205,7 @@ conditional line breaks
     (newline_list)))
 
 ==================
-conditional comments
+Conditional comments
 ==================
 [[ # comment
 x ]]
@@ -314,7 +233,7 @@ x ]]
     (newline_list)))
 
 ==================
-conditional literal braces
+Conditional literal braces
 ==================
 [[ x == {a,b} ]]
 
@@ -341,7 +260,7 @@ conditional literal braces
     (newline_list)))
 
 ==================
-conditional quoted operators
+Conditional quoted operators
 ==================
 [[ "!" == "-n" ]]
 
@@ -370,7 +289,7 @@ conditional quoted operators
     (newline_list)))
 
 ==================
-conditional word argument
+Conditional word argument
 ==================
 echo [[ x ]]
 
@@ -396,7 +315,7 @@ echo [[ x ]]
     (newline_list)))
 
 ==================
-conditional simple tests
+Conditional simple tests
 ==================
 test "$x" = y; [ -n "$x" ]; let "x++"
 
@@ -451,7 +370,7 @@ test "$x" = y; [ -n "$x" ]; let "x++"
     (newline_list)))
 
 ==================
-conditional newlines follow negation, groups, and complete terms
+Conditional newlines follow negation, groups, and complete terms
 ==================
 [[ !
 ( -n a
@@ -499,7 +418,7 @@ b == c
     (newline_list)))
 
 ==================
-conditionals preserve condition consequence and alternatives
+Conditionals preserve condition consequence and alternatives
 ==================
 if test "$x"; then echo yes; elif test "$y"; then :; else echo no; fi
 
@@ -593,6 +512,345 @@ if test "$x"; then echo yes; elif test "$y"; then :; else echo no; fi
     separator: (newline_list)))
 
 ==================
+Punctuation reserved words introduce conditional groups and negated subshells
+:cst
+==================
+[[ ((x)) ]]; ! ( : )
+
+------------------
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:20       command: complete_command
+0:0  - 0:20         body: list
+0:0  - 0:11           and_or: and_or
+0:0  - 0:11             pipeline: pipeline
+0:0  - 0:11               pipe_sequence
+0:0  - 0:11                 command: command
+0:0  - 0:11                   body: compound_command
+0:0  - 0:11                     conditional_command
+0:0  - 0:2                        conditional_open `[[`
+0:3  - 0:8                        condition: conditional_group
+0:3  - 0:4                          "("
+0:4  - 0:7                          expression: conditional_group
+0:4  - 0:5                            "("
+0:5  - 0:6                            expression: word
+0:5  - 0:6                              literal `x`
+0:6  - 0:7                            ")"
+0:7  - 0:8                          ")"
+0:9  - 0:11                       conditional_close `]]`
+0:11 - 0:12           separator: separator_op
+0:11 - 0:12             ";"
+0:13 - 0:20           and_or: and_or
+0:13 - 0:20             pipeline: pipeline
+0:13 - 0:14               negation: bang `!`
+0:15 - 0:20               pipe_sequence
+0:15 - 0:20                 command: command
+0:15 - 0:20                   body: compound_command
+0:15 - 0:20                     subshell
+0:15 - 0:16                       "("
+0:16 - 0:18                       body: compound_list
+0:17 - 0:18                         body: term
+0:17 - 0:18                           and_or: and_or
+0:17 - 0:18                             pipeline: pipeline
+0:17 - 0:18                               pipe_sequence
+0:17 - 0:18                                 command: command
+0:17 - 0:18                                   body: simple_command
+0:17 - 0:18                                     name: word
+0:17 - 0:18                                       literal `:`
+0:19 - 0:20                       ")"
+0:20 - 1:0        separator: newline_list
+0:20 - 1:0          "\n"
+
+==================
+Conditional precedence owns pattern and regex operands
+:cst
+==================
+[[ x == @(a|b) || y =~ (c|d) && ! -n "$z" ]]
+
+------------------
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:44       command: complete_command
+0:0  - 0:44         body: list
+0:0  - 0:44           and_or: and_or
+0:0  - 0:44             pipeline: pipeline
+0:0  - 0:44               pipe_sequence
+0:0  - 0:44                 command: command
+0:0  - 0:44                   body: compound_command
+0:0  - 0:44                     conditional_command
+0:0  - 0:2                        conditional_open `[[`
+0:3  - 0:41                       condition: conditional_or_expression
+0:3  - 0:14                         left: conditional_binary_expression
+0:3  - 0:4                            left: word
+0:3  - 0:4                              literal `x`
+0:5  - 0:7                            operator: conditional_match_operator `==`
+0:8  - 0:14                           right: conditional_pattern
+0:8  - 0:14                             extglob_pattern
+0:8  - 0:9                                operator: extglob_operator `@`
+0:9  - 0:10                               "("
+0:10 - 0:11                               alternative: extglob_alternative
+0:10 - 0:11                                 literal `a`
+0:11 - 0:12                               "|"
+0:12 - 0:13                               alternative: extglob_alternative
+0:12 - 0:13                                 literal `b`
+0:13 - 0:14                               ")"
+0:15 - 0:17                         operator: or_if `||`
+0:18 - 0:41                         right: conditional_and_expression
+0:18 - 0:28                           left: conditional_binary_expression
+0:18 - 0:19                             left: word
+0:18 - 0:19                               literal `y`
+0:20 - 0:22                             operator: conditional_regex_operator `=~`
+0:23 - 0:28                             right: regex_operand
+0:23 - 0:28                               expression: extended_reg_exp
+0:23 - 0:28                                 ere_branch
+0:23 - 0:28                                   ere_expression
+0:23 - 0:24                                     "("
+0:24 - 0:27                                     expression: extended_reg_exp
+0:24 - 0:25                                       ere_branch
+0:24 - 0:25                                         ere_expression
+0:24 - 0:25                                           one_char_or_coll_elem_ere
+0:24 - 0:25                                             ordinary_character `c`
+0:25 - 0:26                                       "|"
+0:26 - 0:27                                       ere_branch
+0:26 - 0:27                                         ere_expression
+0:26 - 0:27                                           one_char_or_coll_elem_ere
+0:26 - 0:27                                             ordinary_character `d`
+0:27 - 0:28                                     ")"
+0:29 - 0:31                           operator: and_if `&&`
+0:32 - 0:41                           right: conditional_negation
+0:32 - 0:33                             operator: conditional_not `!`
+0:34 - 0:41                             operand: conditional_unary_expression
+0:34 - 0:36                               operator: conditional_unary_operator `-n`
+0:37 - 0:41                               operand: word
+0:37 - 0:41                                 double_quoted
+0:37 - 0:38                                   "\""
+0:38 - 0:40                                   parameter_expansion
+0:38 - 0:39                                     "$"
+0:39 - 0:40                                     parameter: variable_name `z`
+0:40 - 0:41                                   "\""
+0:42 - 0:44                       conditional_close `]]`
+0:44 - 1:0        separator: newline_list
+0:44 - 1:0          "\n"
+
+==================
+Bare conditions allow a newline before the closing delimiter
+==================
+[[ a
+]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (word
+                      (literal))
+                    (linebreak
+                      (newline_list))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+Bare conditions allow a comment before the closing delimiter
+==================
+[[ a # comment
+]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (word
+                      (literal))
+                    (linebreak
+                      (newline_list
+                        (comment
+                          (comment_text))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+Bare conditions allow a newline before a conjunction
+==================
+[[ a
+&& b ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_and_expression
+                      (word
+                        (literal))
+                      (linebreak
+                        (newline_list))
+                      (and_if)
+                      (word
+                        (literal)))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+Conditional comments precede conjunctions
+==================
+[[ -n a # c
+&& ( b == c )	# d
+
+|| ! d ]]
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_or_expression
+                      left: (conditional_and_expression
+                        left: (conditional_unary_expression
+                          operator: (conditional_unary_operator)
+                          operand: (word
+                            (literal)))
+                        (linebreak
+                          (newline_list
+                            (comment
+                              (comment_text))))
+                        operator: (and_if)
+                        right: (conditional_group
+                          expression: (conditional_binary_expression
+                            left: (word
+                              (literal))
+                            operator: (conditional_match_operator)
+                            right: (conditional_pattern
+                              (literal)))))
+                      (linebreak
+                        (newline_list
+                          (comment
+                            (comment_text))))
+                      operator: (or_if)
+                      right: (conditional_negation
+                        operator: (conditional_not)
+                        operand: (word
+                          (literal))))
+                    (conditional_close)))))))))
+    separator: (newline_list)))
+
+==================
+Conditional words retain adjacent operators and closing spellings
+==================
+[[ a[k]=~ && -n $x]] && $x]] == "x"=~ ]]
+[[ "x"-eq ]]; [[ x =~ "]]" ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_and_expression
+                      (conditional_and_expression
+                        (word
+                          (literal)
+                          (pattern_bracket_source
+                            (pattern_bracket_members_source
+                              (pattern_bracket_character_source)))
+                          (literal)
+                          (tilde_expansion))
+                        (and_if)
+                        (conditional_unary_expression
+                          (conditional_unary_operator)
+                          (word
+                            (parameter_expansion
+                              (variable_name))
+                            (literal))))
+                      (and_if)
+                      (conditional_binary_expression
+                        (word
+                          (parameter_expansion
+                            (variable_name))
+                          (literal))
+                        (conditional_match_operator)
+                        (conditional_pattern
+                          (double_quoted
+                            (double_quote_text))
+                          (literal))))
+                    (conditional_close)))))))))
+    (newline_list)
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (word
+                      (double_quoted
+                        (double_quote_text))
+                      (literal))
+                    (conditional_close)))))))
+        (separator_op)
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_regex_operator)
+                      (regex_operand
+                        (regex_source_expression
+                          (double_quoted
+                            (double_quote_text)))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
 Conditional pattern forces nested extglob with extquote enabled
 ==================
 [[ a == $(: <<@("${x:-$'ab'}"|c)
@@ -659,58 +917,7 @@ body
     separator: (newline_list)))
 
 ==================
-punctuation reserved words introduce conditional groups and negated subshells
-:cst
-==================
-[[ ((x)) ]]; ! ( : )
-
-------------------
-
-0:0  - 1:0    program
-0:0  - 1:0      commands: complete_commands
-0:0  - 0:20       command: complete_command
-0:0  - 0:20         body: list
-0:0  - 0:11           and_or: and_or
-0:0  - 0:11             pipeline: pipeline
-0:0  - 0:11               pipe_sequence
-0:0  - 0:11                 command: command
-0:0  - 0:11                   body: compound_command
-0:0  - 0:11                     conditional_command
-0:0  - 0:2                        conditional_open `[[`
-0:3  - 0:8                        condition: conditional_group
-0:3  - 0:4                          "("
-0:4  - 0:7                          expression: conditional_group
-0:4  - 0:5                            "("
-0:5  - 0:6                            expression: word
-0:5  - 0:6                              literal `x`
-0:6  - 0:7                            ")"
-0:7  - 0:8                          ")"
-0:9  - 0:11                       conditional_close `]]`
-0:11 - 0:12           separator: separator_op
-0:11 - 0:12             ";"
-0:13 - 0:20           and_or: and_or
-0:13 - 0:20             pipeline: pipeline
-0:13 - 0:14               negation: bang `!`
-0:15 - 0:20               pipe_sequence
-0:15 - 0:20                 command: command
-0:15 - 0:20                   body: compound_command
-0:15 - 0:20                     subshell
-0:15 - 0:16                       "("
-0:16 - 0:18                       body: compound_list
-0:17 - 0:18                         body: term
-0:17 - 0:18                           and_or: and_or
-0:17 - 0:18                             pipeline: pipeline
-0:17 - 0:18                               pipe_sequence
-0:17 - 0:18                                 command: command
-0:17 - 0:18                                   body: simple_command
-0:17 - 0:18                                     name: word
-0:17 - 0:18                                       literal `:`
-0:19 - 0:20                       ")"
-0:20 - 1:0        separator: newline_list
-0:20 - 1:0          "\n"
-
-==================
-adjacent parentheses distinguish extglob from command and conditional negation
+Adjacent parentheses distinguish extglob from command and conditional negation
 :cst
 ==================
 [[ x == $(
@@ -825,177 +1032,7 @@ adjacent parentheses distinguish extglob from command and conditional negation
 2:4  - 3:0          "\n"
 
 ==================
-conditional precedence owns pattern and regex operands
-:cst
-==================
-[[ x == @(a|b) || y =~ (c|d) && ! -n "$z" ]]
-
-------------------
-
-0:0  - 1:0    program
-0:0  - 1:0      commands: complete_commands
-0:0  - 0:44       command: complete_command
-0:0  - 0:44         body: list
-0:0  - 0:44           and_or: and_or
-0:0  - 0:44             pipeline: pipeline
-0:0  - 0:44               pipe_sequence
-0:0  - 0:44                 command: command
-0:0  - 0:44                   body: compound_command
-0:0  - 0:44                     conditional_command
-0:0  - 0:2                        conditional_open `[[`
-0:3  - 0:41                       condition: conditional_or_expression
-0:3  - 0:14                         left: conditional_binary_expression
-0:3  - 0:4                            left: word
-0:3  - 0:4                              literal `x`
-0:5  - 0:7                            operator: conditional_match_operator `==`
-0:8  - 0:14                           right: conditional_pattern
-0:8  - 0:14                             extglob_pattern
-0:8  - 0:9                                operator: extglob_operator `@`
-0:9  - 0:10                               "("
-0:10 - 0:11                               alternative: extglob_alternative
-0:10 - 0:11                                 literal `a`
-0:11 - 0:12                               "|"
-0:12 - 0:13                               alternative: extglob_alternative
-0:12 - 0:13                                 literal `b`
-0:13 - 0:14                               ")"
-0:15 - 0:17                         operator: or_if `||`
-0:18 - 0:41                         right: conditional_and_expression
-0:18 - 0:28                           left: conditional_binary_expression
-0:18 - 0:19                             left: word
-0:18 - 0:19                               literal `y`
-0:20 - 0:22                             operator: conditional_regex_operator `=~`
-0:23 - 0:28                             right: regex_operand
-0:23 - 0:28                               expression: extended_reg_exp
-0:23 - 0:28                                 ere_branch
-0:23 - 0:28                                   ere_expression
-0:23 - 0:24                                     "("
-0:24 - 0:27                                     expression: extended_reg_exp
-0:24 - 0:25                                       ere_branch
-0:24 - 0:25                                         ere_expression
-0:24 - 0:25                                           one_char_or_coll_elem_ere
-0:24 - 0:25                                             ordinary_character `c`
-0:25 - 0:26                                       "|"
-0:26 - 0:27                                       ere_branch
-0:26 - 0:27                                         ere_expression
-0:26 - 0:27                                           one_char_or_coll_elem_ere
-0:26 - 0:27                                             ordinary_character `d`
-0:27 - 0:28                                     ")"
-0:29 - 0:31                           operator: and_if `&&`
-0:32 - 0:41                           right: conditional_negation
-0:32 - 0:33                             operator: conditional_not `!`
-0:34 - 0:41                             operand: conditional_unary_expression
-0:34 - 0:36                               operator: conditional_unary_operator `-n`
-0:37 - 0:41                               operand: word
-0:37 - 0:41                                 double_quoted
-0:37 - 0:38                                   "\""
-0:38 - 0:40                                   parameter_expansion
-0:38 - 0:39                                     "$"
-0:39 - 0:40                                     parameter: variable_name `z`
-0:40 - 0:41                                   "\""
-0:42 - 0:44                       conditional_close `]]`
-0:44 - 1:0        separator: newline_list
-0:44 - 1:0          "\n"
-
-==================
-bare conditions allow a newline before the closing delimiter
-==================
-[[ a
-]]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (word
-                      (literal))
-                    (linebreak
-                      (newline_list))
-                    (conditional_close)))))))))
-    (newline_list)))
-
-==================
-bare conditions allow a comment before the closing delimiter
-==================
-[[ a # comment
-]]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (word
-                      (literal))
-                    (linebreak
-                      (newline_list
-                        (comment
-                          (comment_text))))
-                    (conditional_close)))))))))
-    (newline_list)))
-
-==================
-command boundaries reject "[[ a\n== b ]]\n"
-:error
-==================
-[[ a
-== b ]]
-
-------------------
-
-
-
-==================
-command boundaries reject "[[ a ==\nb ]]\n"
-:error
-==================
-[[ a ==
-b ]]
-
-------------------
-
-
-
-==================
-command boundaries reject "[[ a =~\nb ]]\n"
-:error
-==================
-[[ a =~
-b ]]
-
-------------------
-
-
-
-==================
-command boundaries reject "[[ -n\na ]]\n"
-:error
-==================
-[[ -n
-a ]]
-
-------------------
-
-
-
-==================
-negated bare conditions allow a trailing newline
+Negated bare conditions allow a trailing newline
 ==================
 [[ ! a
 ]]
@@ -1023,7 +1060,7 @@ negated bare conditions allow a trailing newline
     (newline_list)))
 
 ==================
-grouped bare conditions allow a trailing newline
+Grouped bare conditions allow a trailing newline
 ==================
 [[ ( a
 ) ]]
@@ -1050,120 +1087,69 @@ grouped bare conditions allow a trailing newline
     (newline_list)))
 
 ==================
-bare conditions allow a newline before a conjunction
+Command boundaries reject "[[ a\n== b ]]\n"
+:error
 ==================
 [[ a
-&& b ]]
+== b ]]
 
 ------------------
 
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_and_expression
-                      (word
-                        (literal))
-                      (linebreak
-                        (newline_list))
-                      (and_if)
-                      (word
-                        (literal)))
-                    (conditional_close)))))))))
-    (newline_list)))
+==================
+Command boundaries reject "[[ a ==\nb ]]\n"
+:error
+==================
+[[ a ==
+b ]]
+
+------------------
 
 ==================
-conditional missing operand "[[ x == ]]\n"
+Command boundaries reject "[[ a =~\nb ]]\n"
+:error
+==================
+[[ a =~
+b ]]
+
+------------------
+
+==================
+Command boundaries reject "[[ -n\na ]]\n"
+:error
+==================
+[[ -n
+a ]]
+
+------------------
+
+==================
+Conditional missing operand "[[ x == ]]\n"
 :error
 ==================
 [[ x == ]]
 
 ------------------
 
-
-
 ==================
-conditional missing end "[[ x == y\n"
+Conditional missing end "[[ x == y\n"
 :error
 ==================
 [[ x == y
 
 ------------------
 
-
-
 ==================
-conditional unary requires operand "[[ -n ]]\n"
+Conditional unary requires operand "[[ -n ]]\n"
 :error
 ==================
 [[ -n ]]
 
 ------------------
 
-
-
 ==================
-conditional misplaced operator "[[ x -eq ]]\n"
+Conditional misplaced operator "[[ x -eq ]]\n"
 :error
 ==================
 [[ x -eq ]]
 
 ------------------
-
-==================
-conditional comments precede conjunctions
-==================
-[[ -n a # c
-&& ( b == c )	# d
-
-|| ! d ]]
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    condition: (conditional_or_expression
-                      left: (conditional_and_expression
-                        left: (conditional_unary_expression
-                          operator: (conditional_unary_operator)
-                          operand: (word
-                            (literal)))
-                        (linebreak
-                          (newline_list
-                            (comment
-                              (comment_text))))
-                        operator: (and_if)
-                        right: (conditional_group
-                          expression: (conditional_binary_expression
-                            left: (word
-                              (literal))
-                            operator: (conditional_match_operator)
-                            right: (conditional_pattern
-                              (literal)))))
-                      (linebreak
-                        (newline_list
-                          (comment
-                            (comment_text))))
-                      operator: (or_if)
-                      right: (conditional_negation
-                        operator: (conditional_not)
-                        operand: (word
-                          (literal))))
-                    (conditional_close)))))))))
-    separator: (newline_list)))

@@ -1,5 +1,5 @@
 ==================
-scalar append
+Scalar append
 ==================
 x+=one y+=two echo "$x"
 
@@ -33,7 +33,7 @@ x+=one y+=two echo "$x"
     (newline_list)))
 
 ==================
-assignments command name arguments and ordered redirects
+Assignments command name arguments and ordered redirects
 ==================
 A=one 2>err echo "$A" tail >out
 
@@ -72,7 +72,7 @@ A=one 2>err echo "$A" tail >out
     separator: (newline_list)))
 
 ==================
-compound assignment values retain source form before ordinary commands and after redirects
+Compound assignment values retain source form before ordinary commands and after redirects
 ==================
 y=(1) cmd
 >f y=(1) cmd
@@ -135,63 +135,7 @@ y=(1) cmd
     separator: (newline_list)))
 
 ==================
-leading redirects permit compound assignments before and after declaration names
-:cst
-==================
->out 2>err a=(one) b+=(two) declare c=(three)
-
-------------------
-
-0:0  - 1:0    program
-0:0  - 1:0      commands: complete_commands
-0:0  - 0:45       command: complete_command
-0:0  - 0:45         body: list
-0:0  - 0:45           and_or: and_or
-0:0  - 0:45             pipeline: pipeline
-0:0  - 0:45               pipe_sequence
-0:0  - 0:45                 command: command
-0:0  - 0:45                   body: simple_command
-0:0  - 0:4                      redirect: io_redirect
-0:0  - 0:4                        body: io_file
-0:0  - 0:1                          ">"
-0:1  - 0:4                          filename: word
-0:1  - 0:4                            literal `out`
-0:5  - 0:10                     redirect: io_redirect
-0:5  - 0:6                        number: io_number `2`
-0:6  - 0:10                       body: io_file
-0:6  - 0:7                          ">"
-0:7  - 0:10                         filename: word
-0:7  - 0:10                           literal `err`
-0:11 - 0:18                     assignment: assignment_word
-0:11 - 0:12                       name: variable_name `a`
-0:12 - 0:13                       "="
-0:13 - 0:18                       value: array_assignment
-0:13 - 0:14                         "("
-0:14 - 0:17                         element: word
-0:14 - 0:17                           literal `one`
-0:17 - 0:18                         ")"
-0:19 - 0:27                     assignment: assignment_word
-0:19 - 0:20                       name: variable_name `b`
-0:20 - 0:22                       operator: assignment_append `+=`
-0:22 - 0:27                       value: array_assignment
-0:22 - 0:23                         "("
-0:23 - 0:26                         element: word
-0:23 - 0:26                           literal `two`
-0:26 - 0:27                         ")"
-0:28 - 0:35                     name: declaration_name `declare`
-0:36 - 0:45                     assignment: assignment_word
-0:36 - 0:37                       name: variable_name `c`
-0:37 - 0:38                       "="
-0:38 - 0:45                       value: array_assignment
-0:38 - 0:39                         "("
-0:39 - 0:44                         element: word
-0:39 - 0:44                           literal `three`
-0:44 - 0:45                         ")"
-0:45 - 1:0        separator: newline_list
-0:45 - 1:0          "\n"
-
-==================
-redirect after an assignment bounds later subscripts to the word
+Redirect after an assignment bounds later subscripts to the word
 ==================
 x=1 >f y[1]=2 z[3 4]=4 cmd
 
@@ -230,7 +174,7 @@ x=1 >f y[1]=2 z[3 4]=4 cmd
     separator: (newline_list)))
 
 ==================
-redirects after an assignment preserve subsequent scalar assignments and declarations
+Redirects after an assignment preserve subsequent scalar assignments and declarations
 :cst
 ==================
 x=(one)>out c=z 2>err declare a=$v b+=~/p; y=()
@@ -302,7 +246,7 @@ x=(one)>out c=z 2>err declare a=$v b+=~/p; y=()
 0:47 - 1:0          "\n"
 
 ==================
-parenthesized assignment subscripts take precedence over function names: "a[(i+1)]=x; a[ (j+2) ]+=y; a[(x)] () { :; }; a[ ] () { :; }\n"
+Parenthesized assignment subscripts take precedence over function names: "a[(i+1)]=x; a[ (j+2) ]+=y; a[(x)] () { :; }; a[ ] () { :; }\n"
 :cst
 ==================
 a[(i+1)]=x; a[ (j+2) ]+=y; a[(x)] () { :; }; a[ ] () { :; }
@@ -415,7 +359,63 @@ a[(i+1)]=x; a[ (j+2) ]+=y; a[(x)] () { :; }; a[ ] () { :; }
 0:59 - 1:0          "\n"
 
 ==================
-parenthesized assignment subscripts take precedence over function names rejects "a[ () { :; }\n"
+Leading redirects permit compound assignments before and after declaration names
+:cst
+==================
+>out 2>err a=(one) b+=(two) declare c=(three)
+
+------------------
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:45       command: complete_command
+0:0  - 0:45         body: list
+0:0  - 0:45           and_or: and_or
+0:0  - 0:45             pipeline: pipeline
+0:0  - 0:45               pipe_sequence
+0:0  - 0:45                 command: command
+0:0  - 0:45                   body: simple_command
+0:0  - 0:4                      redirect: io_redirect
+0:0  - 0:4                        body: io_file
+0:0  - 0:1                          ">"
+0:1  - 0:4                          filename: word
+0:1  - 0:4                            literal `out`
+0:5  - 0:10                     redirect: io_redirect
+0:5  - 0:6                        number: io_number `2`
+0:6  - 0:10                       body: io_file
+0:6  - 0:7                          ">"
+0:7  - 0:10                         filename: word
+0:7  - 0:10                           literal `err`
+0:11 - 0:18                     assignment: assignment_word
+0:11 - 0:12                       name: variable_name `a`
+0:12 - 0:13                       "="
+0:13 - 0:18                       value: array_assignment
+0:13 - 0:14                         "("
+0:14 - 0:17                         element: word
+0:14 - 0:17                           literal `one`
+0:17 - 0:18                         ")"
+0:19 - 0:27                     assignment: assignment_word
+0:19 - 0:20                       name: variable_name `b`
+0:20 - 0:22                       operator: assignment_append `+=`
+0:22 - 0:27                       value: array_assignment
+0:22 - 0:23                         "("
+0:23 - 0:26                         element: word
+0:23 - 0:26                           literal `two`
+0:26 - 0:27                         ")"
+0:28 - 0:35                     name: declaration_name `declare`
+0:36 - 0:45                     assignment: assignment_word
+0:36 - 0:37                       name: variable_name `c`
+0:37 - 0:38                       "="
+0:38 - 0:45                       value: array_assignment
+0:38 - 0:39                         "("
+0:39 - 0:44                         element: word
+0:39 - 0:44                           literal `three`
+0:44 - 0:45                         ")"
+0:45 - 1:0        separator: newline_list
+0:45 - 1:0          "\n"
+
+==================
+Parenthesized assignment subscripts take precedence over function names rejects "a[ () { :; }\n"
 :error
 ==================
 a[ () { :; }

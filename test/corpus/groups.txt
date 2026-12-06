@@ -1,5 +1,5 @@
 ==================
-closing blanks belong to a list after its separator and outside it otherwise
+Closing blanks belong to a list after its separator and outside it otherwise
 :cst
 ==================
 { a; }
@@ -56,78 +56,7 @@ closing blanks belong to a list after its separator and outside it otherwise
 1:5 - 2:0         "\n"
 
 ==================
-groups own nested lists and following redirects
-==================
-{ echo one; echo two; } >out; (echo three) <in
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (compound_command
-                  (brace_group
-                    body: (compound_list
-                      body: (term
-                        and_or: (and_or
-                          pipeline: (pipeline
-                            (pipe_sequence
-                              command: (command
-                                body: (simple_command
-                                  name: (word
-                                    (literal))
-                                  argument: (word
-                                    (literal)))))))
-                        separator: (separator
-                          operator: (separator_op))
-                        and_or: (and_or
-                          pipeline: (pipeline
-                            (pipe_sequence
-                              command: (command
-                                body: (simple_command
-                                  name: (word
-                                    (literal))
-                                  argument: (word
-                                    (literal)))))))
-                        separator: (separator
-                          operator: (separator_op))))))
-                redirects: (redirect_list
-                  redirect: (io_redirect
-                    body: (io_file
-                      filename: (word
-                        (literal)))))))))
-        separator: (separator_op)
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (compound_command
-                  (subshell
-                    body: (compound_list
-                      body: (term
-                        and_or: (and_or
-                          pipeline: (pipeline
-                            (pipe_sequence
-                              command: (command
-                                body: (simple_command
-                                  name: (word
-                                    (literal))
-                                  argument: (word
-                                    (literal)))))))))))
-                redirects: (redirect_list
-                  redirect: (io_redirect
-                    body: (io_file
-                      filename: (word
-                        (literal)))))))))))
-    separator: (newline_list)))
-
-==================
-compound commands close groups and subshells after separators without a terminator
+Compound commands close groups and subshells after separators without a terminator
 ==================
 { :; ( : ) }
 ( :; { :; } )
@@ -210,7 +139,78 @@ compound commands close groups and subshells after separators without a terminat
     separator: (newline_list)))
 
 ==================
-closing reserved words cannot follow a compound redirection target
+Groups own nested lists and following redirects
+==================
+{ echo one; echo two; } >out; (echo three) <in
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (brace_group
+                    body: (compound_list
+                      body: (term
+                        and_or: (and_or
+                          pipeline: (pipeline
+                            (pipe_sequence
+                              command: (command
+                                body: (simple_command
+                                  name: (word
+                                    (literal))
+                                  argument: (word
+                                    (literal)))))))
+                        separator: (separator
+                          operator: (separator_op))
+                        and_or: (and_or
+                          pipeline: (pipeline
+                            (pipe_sequence
+                              command: (command
+                                body: (simple_command
+                                  name: (word
+                                    (literal))
+                                  argument: (word
+                                    (literal)))))))
+                        separator: (separator
+                          operator: (separator_op))))))
+                redirects: (redirect_list
+                  redirect: (io_redirect
+                    body: (io_file
+                      filename: (word
+                        (literal)))))))))
+        separator: (separator_op)
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (subshell
+                    body: (compound_list
+                      body: (term
+                        and_or: (and_or
+                          pipeline: (pipeline
+                            (pipe_sequence
+                              command: (command
+                                body: (simple_command
+                                  name: (word
+                                    (literal))
+                                  argument: (word
+                                    (literal)))))))))))
+                redirects: (redirect_list
+                  redirect: (io_redirect
+                    body: (io_file
+                      filename: (word
+                        (literal)))))))))))
+    separator: (newline_list)))
+
+==================
+Closing reserved words cannot follow a compound redirection target
 :error
 ==================
 if :; then { :; } >out fi

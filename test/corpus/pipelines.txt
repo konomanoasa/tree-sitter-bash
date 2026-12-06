@@ -1,5 +1,5 @@
 ==================
-time remains a command name after one pipe newline
+The word time remains a command name after one pipe newline
 ==================
 : |
 time x
@@ -28,7 +28,7 @@ time x
     separator: (newline_list)))
 
 ==================
-time remains a command name on the pipe stderr line
+The word time remains a command name on the pipe stderr line
 ==================
 : |& time x
 
@@ -55,7 +55,7 @@ time remains a command name on the pipe stderr line
     separator: (newline_list)))
 
 ==================
-quoted time remains a command name after a pipe stderr newline
+Quoted time remains a command name after a pipe stderr newline
 ==================
 : |&
 "time" x
@@ -86,7 +86,7 @@ quoted time remains a command name after a pipe stderr newline
     separator: (newline_list)))
 
 ==================
-time remains a command name after a pipe stderr newline
+The word time remains a command name after a pipe stderr newline
 ==================
 : |&
 time x
@@ -116,7 +116,7 @@ time x
     separator: (newline_list)))
 
 ==================
-time remains a command name after two pipe newlines
+The word time remains a command name after two pipe newlines
 ==================
 : |
 
@@ -146,7 +146,7 @@ time x
     separator: (newline_list)))
 
 ==================
-time remains a command name after pipe comments
+The word time remains a command name after pipe comments
 ==================
 : | # first
 # second
@@ -180,7 +180,7 @@ time x
     (newline_list)))
 
 ==================
-time remains a function name after a pipe stderr newline
+The word time remains a function name after a pipe stderr newline
 ==================
 : |&
 time() { :; }
@@ -221,81 +221,7 @@ time() { :; }
     (newline_list)))
 
 ==================
-Empty negation ends at command separators
-==================
-!; ! &
-if !; then :; fi
-echo $(!
-)
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (bang)))
-        (separator_op)
-        (and_or
-          (pipeline
-            (bang))))
-      (separator_op))
-    (newline_list)
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (if_clause
-                    (if_keyword)
-                    (compound_list
-                      (term
-                        (and_or
-                          (pipeline
-                            (bang)))
-                        (separator
-                          (separator_op))))
-                    (then_keyword)
-                    (compound_list
-                      (term
-                        (and_or
-                          (pipeline
-                            (pipe_sequence
-                              (command
-                                (simple_command
-                                  (word
-                                    (literal)))))))
-                        (separator
-                          (separator_op))))
-                    (fi_keyword)))))))))
-    (newline_list)
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (word
-                    (literal))
-                  (word
-                    (command_substitution
-                      (command_substitution_body
-                        (complete_commands
-                          (complete_command
-                            (list
-                              (and_or
-                                (pipeline
-                                  (bang)))))
-                          (newline_list))))))))))))
-    (newline_list)))
-
-==================
-time and pipe stderr
+The word time and pipe stderr
 ==================
 time -p ! printf x |& cat
 
@@ -326,57 +252,7 @@ time -p ! printf x |& cat
     (newline_list)))
 
 ==================
-time repeated prefixes
-==================
-! time ! time -p :
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (bang)
-            (timing
-              (time_keyword))
-            (bang)
-            (timing
-              (time_keyword)
-              (time_option))
-            (pipe_sequence
-              (command
-                (simple_command
-                  (word
-                    (literal)))))))))
-    (newline_list)))
-
-==================
-time empty pipeline
-==================
-time; time -p
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (timing
-              (time_keyword))))
-        (separator_op)
-        (and_or
-          (pipeline
-            (timing
-              (time_keyword)
-              (time_option))))))
-    (newline_list)))
-
-==================
-time option terminator
+The word time option terminator
 ==================
 time -p -- :; time -- :
 
@@ -411,7 +287,7 @@ time -p -- :; time -- :
     (newline_list)))
 
 ==================
-pipeline negation lists and asynchronous terminators
+Pipeline negation lists and asynchronous terminators
 ==================
 ! echo a | cat && echo yes || echo no; wait &
 
@@ -465,7 +341,7 @@ pipeline negation lists and asynchronous terminators
     separator: (newline_list)))
 
 ==================
-quoted negation and joined substitutions remain pipeline command words
+Quoted negation and joined substitutions remain pipeline command words
 :cst
 ==================
 [[ x == $(
@@ -565,77 +441,187 @@ quoted negation and joined substitutions remain pipeline command words
 2:4  - 3:0          "\n"
 
 ==================
-command boundaries reject ": | ! :\n"
+Empty negation ends at command separators
+==================
+!; ! &
+if !; then :; fi
+echo $(!
+)
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (bang)))
+        (separator_op)
+        (and_or
+          (pipeline
+            (bang))))
+      (separator_op))
+    (newline_list)
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (if_clause
+                    (if_keyword)
+                    (compound_list
+                      (term
+                        (and_or
+                          (pipeline
+                            (bang)))
+                        (separator
+                          (separator_op))))
+                    (then_keyword)
+                    (compound_list
+                      (term
+                        (and_or
+                          (pipeline
+                            (pipe_sequence
+                              (command
+                                (simple_command
+                                  (word
+                                    (literal)))))))
+                        (separator
+                          (separator_op))))
+                    (fi_keyword)))))))))
+    (newline_list)
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (word
+                    (literal))
+                  (word
+                    (command_substitution
+                      (command_substitution_body
+                        (complete_commands
+                          (complete_command
+                            (list
+                              (and_or
+                                (pipeline
+                                  (bang)))))
+                          (newline_list))))))))))))
+    (newline_list)))
+
+==================
+The word time repeated prefixes
+==================
+! time ! time -p :
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (bang)
+            (timing
+              (time_keyword))
+            (bang)
+            (timing
+              (time_keyword)
+              (time_option))
+            (pipe_sequence
+              (command
+                (simple_command
+                  (word
+                    (literal)))))))))
+    (newline_list)))
+
+==================
+The word time empty pipeline
+==================
+time; time -p
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (timing
+              (time_keyword))))
+        (separator_op)
+        (and_or
+          (pipeline
+            (timing
+              (time_keyword)
+              (time_option))))))
+    (newline_list)))
+
+==================
+Command boundaries reject ": | ! :\n"
 :error
 ==================
 : | ! :
 
 ------------------
 
-
-
 ==================
-command boundaries reject ": |& ! :\n"
+Command boundaries reject ": |& ! :\n"
 :error
 ==================
 : |& ! :
 
 ------------------
 
-
-
 ==================
-command boundaries reject ": | !\n"
+Command boundaries reject ": | !\n"
 :error
 ==================
 : | !
 
 ------------------
 
-
-
 ==================
-command boundaries reject ": |& !\n"
+Command boundaries reject ": |& !\n"
 :error
 ==================
 : |& !
 
 ------------------
 
-
-
 ==================
-command boundaries reject "! && :\n"
+Command boundaries reject "! && :\n"
 :error
 ==================
 ! && :
 
 ------------------
 
-
-
 ==================
-command boundaries reject "! || :\n"
+Command boundaries reject "! || :\n"
 :error
 ==================
 ! || :
 
 ------------------
 
-
-
 ==================
-command boundaries reject "! | :\n"
+Command boundaries reject "! | :\n"
 :error
 ==================
 ! | :
 
 ------------------
 
-
-
 ==================
-command boundaries reject "!\n&& :\n"
+Command boundaries reject "!\n&& :\n"
 :error
 ==================
 !
@@ -643,70 +629,56 @@ command boundaries reject "!\n&& :\n"
 
 ------------------
 
-
-
 ==================
-command boundaries reject "echo $(!)\n"
+Command boundaries reject "echo $(!)\n"
 :error
 ==================
 echo $(!)
 
 ------------------
 
-
-
 ==================
-command boundaries reject "case x in x) !;; esac\n"
+Command boundaries reject "case x in x) !;; esac\n"
 :error
 ==================
 case x in x) !;; esac
 
 ------------------
 
-
-
 ==================
-command boundaries reject "case x in x) !;& esac\n"
+Command boundaries reject "case x in x) !;& esac\n"
 :error
 ==================
 case x in x) !;& esac
 
 ------------------
 
-
-
 ==================
-command boundaries reject "]]\n"
+Command boundaries reject "]]\n"
 :error
 ==================
 ]]
 
 ------------------
 
-
-
 ==================
-command boundaries reject "! ]]\n"
+Command boundaries reject "! ]]\n"
 :error
 ==================
 ! ]]
 
 ------------------
 
-
-
 ==================
-command boundaries reject ": | ]]\n"
+Command boundaries reject ": | ]]\n"
 :error
 ==================
 : | ]]
 
 ------------------
 
-
-
 ==================
-command boundaries reject ": $(]])\n"
+Command boundaries reject ": $(]])\n"
 :error
 ==================
 : $(]])

@@ -1,5 +1,5 @@
 ==================
-process substitution in words and redirects
+Process substitution in words and redirects
 ==================
 cat <(echo hi) pre<(echo hi)post > >(cat)
 
@@ -66,87 +66,7 @@ cat <(echo hi) pre<(echo hi)post > >(cat)
     (newline_list)))
 
 ==================
-nested process substitutions
-==================
-echo $(cat <(echo hi)) $((1+$(cat <(echo 2))))
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (word
-                    (literal))
-                  (word
-                    (command_substitution
-                      (command_substitution_body
-                        (complete_commands
-                          (complete_command
-                            (list
-                              (and_or
-                                (pipeline
-                                  (pipe_sequence
-                                    (command
-                                      (simple_command
-                                        (word
-                                          (literal))
-                                        (word
-                                          (process_substitution
-                                            (command_substitution_body
-                                              (complete_commands
-                                                (complete_command
-                                                  (list
-                                                    (and_or
-                                                      (pipeline
-                                                        (pipe_sequence
-                                                          (command
-                                                            (simple_command
-                                                              (word
-                                                                (literal))
-                                                              (word
-                                                                (literal))))))))))))))))))))))))
-                  (word
-                    (arithmetic_expansion
-                      (arithmetic_binary_expression
-                        (arithmetic_number)
-                        (arithmetic_operator)
-                        (command_substitution
-                          (command_substitution_body
-                            (complete_commands
-                              (complete_command
-                                (list
-                                  (and_or
-                                    (pipeline
-                                      (pipe_sequence
-                                        (command
-                                          (simple_command
-                                            (word
-                                              (literal))
-                                            (word
-                                              (process_substitution
-                                                (command_substitution_body
-                                                  (complete_commands
-                                                    (complete_command
-                                                      (list
-                                                        (and_or
-                                                          (pipeline
-                                                            (pipe_sequence
-                                                              (command
-                                                                (simple_command
-                                                                  (word
-                                                                    (literal))
-                                                                  (word
-                                                                    (literal)))))))))))))))))))))))))))))))))
-    (newline_list)))
-
-==================
-descriptor spellings remain word prefixes before process substitutions
+Descriptor spellings remain word prefixes before process substitutions
 :cst
 ==================
 : 2<(printf x) {fd}>(:) {fd[0]}<(printf y)
@@ -227,3 +147,83 @@ descriptor spellings remain word prefixes before process substitutions
 0:41 - 0:42                         ")"
 0:42 - 1:0        separator: newline_list
 0:42 - 1:0          "\n"
+
+==================
+Nested process substitutions
+==================
+echo $(cat <(echo hi)) $((1+$(cat <(echo 2))))
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (word
+                    (literal))
+                  (word
+                    (command_substitution
+                      (command_substitution_body
+                        (complete_commands
+                          (complete_command
+                            (list
+                              (and_or
+                                (pipeline
+                                  (pipe_sequence
+                                    (command
+                                      (simple_command
+                                        (word
+                                          (literal))
+                                        (word
+                                          (process_substitution
+                                            (command_substitution_body
+                                              (complete_commands
+                                                (complete_command
+                                                  (list
+                                                    (and_or
+                                                      (pipeline
+                                                        (pipe_sequence
+                                                          (command
+                                                            (simple_command
+                                                              (word
+                                                                (literal))
+                                                              (word
+                                                                (literal))))))))))))))))))))))))
+                  (word
+                    (arithmetic_expansion
+                      (arithmetic_binary_expression
+                        (arithmetic_number)
+                        (arithmetic_operator)
+                        (command_substitution
+                          (command_substitution_body
+                            (complete_commands
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (simple_command
+                                            (word
+                                              (literal))
+                                            (word
+                                              (process_substitution
+                                                (command_substitution_body
+                                                  (complete_commands
+                                                    (complete_command
+                                                      (list
+                                                        (and_or
+                                                          (pipeline
+                                                            (pipe_sequence
+                                                              (command
+                                                                (simple_command
+                                                                  (word
+                                                                    (literal))
+                                                                  (word
+                                                                    (literal)))))))))))))))))))))))))))))))))
+    (newline_list)))

@@ -1,5 +1,5 @@
 ==================
-case terminators
+Case terminators
 ==================
 case x in a) : ;;& b) : ;& c) : ;; esac
 
@@ -66,7 +66,7 @@ case x in a) : ;;& b) : ;& c) : ;; esac
     (newline_list)))
 
 ==================
-case patterns and fall through terminators
+Case patterns and fall through terminators
 ==================
 case "$x" in a|b) echo one;; c) :;& *) echo other;; esac
 
@@ -141,7 +141,7 @@ case "$x" in a|b) echo one;; c) :;& *) echo other;; esac
     separator: (newline_list)))
 
 ==================
-case pattern extglob
+Case pattern extglob
 ==================
 [[ x == $(
 case x in @(a|b)|!(c)) echo yes;; esac
@@ -215,7 +215,7 @@ case x in @(a|b)|!(c)) echo yes;; esac
     (newline_list)))
 
 ==================
-case words preserve brace literals and assignment-shaped tildes
+Case words preserve brace literals and assignment-shaped tildes
 ==================
 [[ x == $(
 case a=~+ in {a,b}|@(x|y)|a=~+) echo {c,d};; esac
@@ -298,7 +298,7 @@ case a=~+ in {a,b}|@(x|y)|a=~+) echo {c,d};; esac
     (newline_list)))
 
 ==================
-case selectors and patterns retain literal brace spelling
+Case selectors and patterns retain literal brace spelling
 :cst
 ==================
 [[ x == $(
@@ -388,7 +388,7 @@ case {a,b} in {a,b}|@(x|y)) echo {c,d};; esac
 2:4  - 3:0          "\n"
 
 ==================
-case lists share ownership with an omitted final terminator and omit empty lists
+Case lists share ownership with an omitted final terminator and omit empty lists
 :cst
 ==================
 case x in a);; b) esac

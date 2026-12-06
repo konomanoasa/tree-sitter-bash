@@ -98,166 +98,7 @@ ERE ranges retain dynamic endpoints as source
     (newline_list)))
 
 ==================
-conditional regex groups
-==================
-[[ $x =~ ^(a|b)+$ ]]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_binary_expression
-                      (word
-                        (parameter_expansion
-                          (variable_name)))
-                      (conditional_regex_operator)
-                      (regex_operand
-                        (extended_reg_exp
-                          (ere_branch
-                            (ere_expression)
-                            (ere_expression
-                              (extended_reg_exp
-                                (ere_branch
-                                  (ere_expression
-                                    (one_char_or_coll_elem_ere
-                                      (ordinary_character))))
-                                (ere_branch
-                                  (ere_expression
-                                    (one_char_or_coll_elem_ere
-                                      (ordinary_character)))))
-                              (ere_dupl_symbol))
-                            (ere_expression)))))
-                    (conditional_close)))))))))
-    (newline_list)))
-
-==================
-conditional regex whitespace group
-==================
-[[ x =~ (a b) ]]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_binary_expression
-                      (word
-                        (literal))
-                      (conditional_regex_operator)
-                      (regex_operand
-                        (extended_reg_exp
-                          (ere_branch
-                            (ere_expression
-                              (extended_reg_exp
-                                (ere_branch
-                                  (ere_expression
-                                    (one_char_or_coll_elem_ere
-                                      (ordinary_character)))
-                                  (ere_expression
-                                    (one_char_or_coll_elem_ere
-                                      (ordinary_character)))
-                                  (ere_expression
-                                    (one_char_or_coll_elem_ere
-                                      (ordinary_character))))))))))
-                    (conditional_close)))))))))
-    (newline_list)))
-
-==================
-conditional regex escaped parentheses
-==================
-[[ x =~ \(a\) ]]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_binary_expression
-                      (word
-                        (literal))
-                      (conditional_regex_operator)
-                      (regex_operand
-                        (extended_reg_exp
-                          (ere_branch
-                            (regex_source_expression
-                              (escaped_character))
-                            (ere_expression
-                              (one_char_or_coll_elem_ere
-                                (ordinary_character)))
-                            (regex_source_expression
-                              (escaped_character))))))
-                    (conditional_close)))))))))
-    (newline_list)))
-
-==================
-conditional regex brackets
-==================
-[[ x =~ [()] ]]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_binary_expression
-                      (word
-                        (literal))
-                      (conditional_regex_operator)
-                      (regex_operand
-                        (extended_reg_exp
-                          (ere_branch
-                            (ere_expression
-                              (one_char_or_coll_elem_ere
-                                (bracket_expression
-                                  (matching_list
-                                    (bracket_list
-                                      (follow_list
-                                        (expression_term
-                                          (single_expression
-                                            (end_range
-                                              (collating_element_single))))
-                                        (expression_term
-                                          (single_expression
-                                            (end_range
-                                              (collating_element_single))))))))))))))
-                    (conditional_close)))))))))
-    (newline_list)))
-
-==================
-conditional regex deferred validation
+Conditional regex deferred validation
 ==================
 [[ x =~ [ ]]
 
@@ -285,7 +126,7 @@ conditional regex deferred validation
     (newline_list)))
 
 ==================
-conditional regex expansion
+Conditional regex expansion
 ==================
 [[ x =~ "${p}"(a|b) ]]
 
@@ -321,299 +162,6 @@ conditional regex expansion
                                 (ere_expression
                                   (one_char_or_coll_elem_ere
                                     (ordinary_character)))))))))
-                    (conditional_close)))))))))
-    (newline_list)))
-
-==================
-conditional regex adjacent boolean and
-==================
-[[ a =~ a&&b ]]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_and_expression
-                      (conditional_binary_expression
-                        (word
-                          (literal))
-                        (conditional_regex_operator)
-                        (regex_operand
-                          (extended_reg_exp
-                            (ere_branch
-                              (ere_expression
-                                (one_char_or_coll_elem_ere
-                                  (ordinary_character)))))))
-                      (and_if)
-                      (word
-                        (literal)))
-                    (conditional_close)))))))))
-    (newline_list)))
-
-==================
-empty regex operands end before a conditional conjunction and group close
-:cst
-==================
-[[ a =~ &&( b =~ ) ]]
-
-------------------
-
-0:0  - 1:0    program
-0:0  - 1:0      commands: complete_commands
-0:0  - 0:21       command: complete_command
-0:0  - 0:21         body: list
-0:0  - 0:21           and_or: and_or
-0:0  - 0:21             pipeline: pipeline
-0:0  - 0:21               pipe_sequence
-0:0  - 0:21                 command: command
-0:0  - 0:21                   body: compound_command
-0:0  - 0:21                     conditional_command
-0:0  - 0:2                        conditional_open `[[`
-0:3  - 0:18                       condition: conditional_and_expression
-0:3  - 0:8                          left: conditional_binary_expression
-0:3  - 0:4                            left: word
-0:3  - 0:4                              literal `a`
-0:5  - 0:7                            operator: conditional_regex_operator `=~`
-0:8  - 0:8                            right: regex_operand
-0:8  - 0:10                         operator: and_if `&&`
-0:10 - 0:18                         right: conditional_group
-0:10 - 0:11                           "("
-0:12 - 0:17                           expression: conditional_binary_expression
-0:12 - 0:13                             left: word
-0:12 - 0:13                               literal `b`
-0:14 - 0:16                             operator: conditional_regex_operator `=~`
-0:17 - 0:17                             right: regex_operand
-0:17 - 0:18                           ")"
-0:19 - 0:21                       conditional_close `]]`
-0:21 - 1:0        separator: newline_list
-0:21 - 1:0          "\n"
-
-==================
-conditional regex adjacent bars
-==================
-[[ x =~ x|| ]]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_binary_expression
-                      (word
-                        (literal))
-                      (conditional_regex_operator)
-                      (regex_operand
-                        (extended_reg_exp
-                          (ere_branch
-                            (ere_expression
-                              (one_char_or_coll_elem_ere
-                                (ordinary_character)))
-                            (regex_source_expression)))))
-                    (conditional_close)))))))))
-    (newline_list)))
-
-==================
-ERE alternation and concatenation own static repetition
-==================
-[[ x =~ ab|c+ ]]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_binary_expression
-                      (word
-                        (literal))
-                      (conditional_regex_operator)
-                      (regex_operand
-                        (extended_reg_exp
-                          (ere_branch
-                            (ere_expression
-                              (one_char_or_coll_elem_ere
-                                (ordinary_character)))
-                            (ere_expression
-                              (one_char_or_coll_elem_ere
-                                (ordinary_character))))
-                          (ere_branch
-                            (ere_expression
-                              (one_char_or_coll_elem_ere
-                                (ordinary_character))
-                              (ere_dupl_symbol))))))
-                    (conditional_close)))))))))
-    (newline_list)))
-
-==================
-ERE anchors groups intervals and modifiers
-==================
-[[ x =~ ^(ab)+[0-9]{2,4}?.$ ]]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_binary_expression
-                      (word
-                        (literal))
-                      (conditional_regex_operator)
-                      (regex_operand
-                        (extended_reg_exp
-                          (ere_branch
-                            (ere_expression)
-                            (ere_expression
-                              (extended_reg_exp
-                                (ere_branch
-                                  (ere_expression
-                                    (one_char_or_coll_elem_ere
-                                      (ordinary_character)))
-                                  (ere_expression
-                                    (one_char_or_coll_elem_ere
-                                      (ordinary_character)))))
-                              (ere_dupl_symbol))
-                            (ere_expression
-                              (one_char_or_coll_elem_ere
-                                (bracket_expression
-                                  (matching_list
-                                    (bracket_list
-                                      (follow_list
-                                        (expression_term
-                                          (range_expression
-                                            (start_range
-                                              (end_range
-                                                (collating_element_single)))
-                                            (end_range
-                                              (collating_element_single)))))))))
-                              (ere_dupl_symbol
-                                (duplication_count)
-                                (duplication_count)
-                                (repetition_modifier)))
-                            (ere_expression
-                              (one_char_or_coll_elem_ere))
-                            (ere_expression)))))
-                    (conditional_close)))))))))
-    (newline_list)))
-
-==================
-ERE bracket hierarchy and collating content
-==================
-[[ x =~ [^]a-][[:digit:][.ch.][=a=]][a--b][()] ]]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_binary_expression
-                      (word
-                        (literal))
-                      (conditional_regex_operator)
-                      (regex_operand
-                        (extended_reg_exp
-                          (ere_branch
-                            (ere_expression
-                              (one_char_or_coll_elem_ere
-                                (bracket_expression
-                                  (nonmatching_list
-                                    (bracket_list
-                                      (follow_list
-                                        (expression_term
-                                          (single_expression
-                                            (end_range
-                                              (collating_element_single))))
-                                        (expression_term
-                                          (single_expression
-                                            (end_range
-                                              (collating_element_single))))))))))
-                            (ere_expression
-                              (one_char_or_coll_elem_ere
-                                (bracket_expression
-                                  (matching_list
-                                    (bracket_list
-                                      (follow_list
-                                        (expression_term
-                                          (single_expression
-                                            (character_class
-                                              (class_name))))
-                                        (expression_term
-                                          (single_expression
-                                            (end_range
-                                              (collating_symbol
-                                                (collating_element_multi)))))
-                                        (expression_term
-                                          (single_expression
-                                            (equivalence_class
-                                              (collating_element_single))))))))))
-                            (ere_expression
-                              (one_char_or_coll_elem_ere
-                                (bracket_expression
-                                  (matching_list
-                                    (bracket_list
-                                      (follow_list
-                                        (expression_term
-                                          (range_expression
-                                            (start_range
-                                              (end_range
-                                                (collating_element_single)))))
-                                        (expression_term
-                                          (single_expression
-                                            (end_range
-                                              (collating_element_single))))))))))
-                            (ere_expression
-                              (one_char_or_coll_elem_ere
-                                (bracket_expression
-                                  (matching_list
-                                    (bracket_list
-                                      (follow_list
-                                        (expression_term
-                                          (single_expression
-                                            (end_range
-                                              (collating_element_single))))
-                                        (expression_term
-                                          (single_expression
-                                            (end_range
-                                              (collating_element_single))))))))))))))
                     (conditional_close)))))))))
     (newline_list)))
 
@@ -784,6 +332,631 @@ ERE runtime-invalid spellings remain shell operands
     (newline_list)))
 
 ==================
+ERE compound payloads keep quote and expansion ownership
+==================
+[[ x =~ [[.a${p}c.]][[:al"ph"a:]][[=a${p}c=]] ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_regex_operator)
+                      (regex_operand
+                        (extended_reg_exp
+                          (ere_branch
+                            (ere_expression
+                              (one_char_or_coll_elem_ere
+                                (bracket_expression
+                                  (matching_list
+                                    (bracket_list
+                                      (follow_list
+                                        (expression_term
+                                          (single_expression
+                                            (end_range
+                                              (collating_symbol
+                                                (regex_source_expression
+                                                  (collating_element_single)
+                                                  (parameter_expansion
+                                                    (variable_name))
+                                                  (collating_element_single))))))))))))
+                            (ere_expression
+                              (one_char_or_coll_elem_ere
+                                (bracket_expression
+                                  (matching_list
+                                    (bracket_list
+                                      (follow_list
+                                        (expression_term
+                                          (single_expression
+                                            (character_class
+                                              (regex_source_expression
+                                                (class_name)
+                                                (double_quoted
+                                                  (double_quote_text))
+                                                (class_name)))))))))))
+                            (ere_expression
+                              (one_char_or_coll_elem_ere
+                                (bracket_expression
+                                  (matching_list
+                                    (bracket_list
+                                      (follow_list
+                                        (expression_term
+                                          (single_expression
+                                            (equivalence_class
+                                              (regex_source_expression
+                                                (collating_element_single)
+                                                (parameter_expansion
+                                                  (variable_name))
+                                                (collating_element_single)))))))))))))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+A regex operand reads a process substitution in a parameter value word
+==================
+[[ x =~ ${x-<(echo })} ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_regex_operator)
+                      (regex_operand
+                        (regex_source_expression
+                          (parameter_expansion
+                            (variable_name)
+                            (parameter_value_operator)
+                            (parameter_word
+                              (process_substitution
+                                (command_substitution_body
+                                  (complete_commands
+                                    (complete_command
+                                      (list
+                                        (and_or
+                                          (pipeline
+                                            (pipe_sequence
+                                              (command
+                                                (simple_command
+                                                  (word
+                                                    (literal))
+                                                  (word
+                                                    (literal)))))))))))))))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+ERE static duplication and source operators stay distinct
+==================
+[[ x =~ *a++b?? ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_regex_operator)
+                      (regex_operand
+                        (extended_reg_exp
+                          (ere_branch
+                            (regex_source_expression
+                              (ere_dupl_symbol))
+                            (ere_expression
+                              (one_char_or_coll_elem_ere
+                                (ordinary_character))
+                              (ere_dupl_symbol)
+                              (ere_dupl_symbol))
+                            (ere_expression
+                              (one_char_or_coll_elem_ere
+                                (ordinary_character))
+                              (ere_dupl_symbol
+                                (repetition_modifier)))))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+ERE ordinary characters retain individual UTF-8 source ranges
+:cst
+==================
+[[ x =~ 日本🙂日 ]]
+
+------------------
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:24       command: complete_command
+0:0  - 0:24         body: list
+0:0  - 0:24           and_or: and_or
+0:0  - 0:24             pipeline: pipeline
+0:0  - 0:24               pipe_sequence
+0:0  - 0:24                 command: command
+0:0  - 0:24                   body: compound_command
+0:0  - 0:24                     conditional_command
+0:0  - 0:2                        conditional_open `[[`
+0:3  - 0:21                       condition: conditional_binary_expression
+0:3  - 0:4                          left: word
+0:3  - 0:4                            literal `x`
+0:5  - 0:7                          operator: conditional_regex_operator `=~`
+0:8  - 0:21                         right: regex_operand
+0:8  - 0:21                           expression: extended_reg_exp
+0:8  - 0:21                             ere_branch
+0:8  - 0:11                               ere_expression
+0:8  - 0:11                                 one_char_or_coll_elem_ere
+0:8  - 0:11                                   ordinary_character `日`
+0:11 - 0:14                               ere_expression
+0:11 - 0:14                                 one_char_or_coll_elem_ere
+0:11 - 0:14                                   ordinary_character `本`
+0:14 - 0:18                               ere_expression
+0:14 - 0:18                                 one_char_or_coll_elem_ere
+0:14 - 0:18                                   ordinary_character `🙂`
+0:18 - 0:21                               ere_expression
+0:18 - 0:21                                 one_char_or_coll_elem_ere
+0:18 - 0:21                                   ordinary_character `日`
+0:22 - 0:24                       conditional_close `]]`
+0:24 - 1:0        separator: newline_list
+0:24 - 1:0          "\n"
+
+==================
+Conditional regex adjacent boolean and
+==================
+[[ a =~ a&&b ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_and_expression
+                      (conditional_binary_expression
+                        (word
+                          (literal))
+                        (conditional_regex_operator)
+                        (regex_operand
+                          (extended_reg_exp
+                            (ere_branch
+                              (ere_expression
+                                (one_char_or_coll_elem_ere
+                                  (ordinary_character)))))))
+                      (and_if)
+                      (word
+                        (literal)))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+Conditional regex adjacent bars
+==================
+[[ x =~ x|| ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_regex_operator)
+                      (regex_operand
+                        (extended_reg_exp
+                          (ere_branch
+                            (ere_expression
+                              (one_char_or_coll_elem_ere
+                                (ordinary_character)))
+                            (regex_source_expression)))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+ERE substitutions retain nested shell commands
+==================
+[[ x =~ ^$(printf a)${ printf b; }<(printf c)$ ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_regex_operator)
+                      (regex_operand
+                        (extended_reg_exp
+                          (ere_branch
+                            (ere_expression)
+                            (regex_source_expression
+                              (command_substitution
+                                (command_substitution_body
+                                  (complete_commands
+                                    (complete_command
+                                      (list
+                                        (and_or
+                                          (pipeline
+                                            (pipe_sequence
+                                              (command
+                                                (simple_command
+                                                  (word
+                                                    (literal))
+                                                  (word
+                                                    (literal))))))))))))
+                              (current_shell_substitution
+                                (compound_list
+                                  (term
+                                    (and_or
+                                      (pipeline
+                                        (pipe_sequence
+                                          (command
+                                            (simple_command
+                                              (word
+                                                (literal))
+                                              (word
+                                                (literal)))))))
+                                    (separator
+                                      (separator_op)))))
+                              (process_substitution
+                                (command_substitution_body
+                                  (complete_commands
+                                    (complete_command
+                                      (list
+                                        (and_or
+                                          (pipeline
+                                            (pipe_sequence
+                                              (command
+                                                (simple_command
+                                                  (word
+                                                    (literal))
+                                                  (word
+                                                    (literal)))))))))))))
+                            (ere_expression)))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+Conditional close rejects a missing regex operand
+:error
+==================
+[[ a =~ ]]
+
+------------------
+
+==================
+Conditional regex groups
+==================
+[[ $x =~ ^(a|b)+$ ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (parameter_expansion
+                          (variable_name)))
+                      (conditional_regex_operator)
+                      (regex_operand
+                        (extended_reg_exp
+                          (ere_branch
+                            (ere_expression)
+                            (ere_expression
+                              (extended_reg_exp
+                                (ere_branch
+                                  (ere_expression
+                                    (one_char_or_coll_elem_ere
+                                      (ordinary_character))))
+                                (ere_branch
+                                  (ere_expression
+                                    (one_char_or_coll_elem_ere
+                                      (ordinary_character)))))
+                              (ere_dupl_symbol))
+                            (ere_expression)))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+Conditional regex whitespace group
+==================
+[[ x =~ (a b) ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_regex_operator)
+                      (regex_operand
+                        (extended_reg_exp
+                          (ere_branch
+                            (ere_expression
+                              (extended_reg_exp
+                                (ere_branch
+                                  (ere_expression
+                                    (one_char_or_coll_elem_ere
+                                      (ordinary_character)))
+                                  (ere_expression
+                                    (one_char_or_coll_elem_ere
+                                      (ordinary_character)))
+                                  (ere_expression
+                                    (one_char_or_coll_elem_ere
+                                      (ordinary_character))))))))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+Conditional regex escaped parentheses
+==================
+[[ x =~ \(a\) ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_regex_operator)
+                      (regex_operand
+                        (extended_reg_exp
+                          (ere_branch
+                            (regex_source_expression
+                              (escaped_character))
+                            (ere_expression
+                              (one_char_or_coll_elem_ere
+                                (ordinary_character)))
+                            (regex_source_expression
+                              (escaped_character))))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+ERE anchors groups intervals and modifiers
+==================
+[[ x =~ ^(ab)+[0-9]{2,4}?.$ ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_regex_operator)
+                      (regex_operand
+                        (extended_reg_exp
+                          (ere_branch
+                            (ere_expression)
+                            (ere_expression
+                              (extended_reg_exp
+                                (ere_branch
+                                  (ere_expression
+                                    (one_char_or_coll_elem_ere
+                                      (ordinary_character)))
+                                  (ere_expression
+                                    (one_char_or_coll_elem_ere
+                                      (ordinary_character)))))
+                              (ere_dupl_symbol))
+                            (ere_expression
+                              (one_char_or_coll_elem_ere
+                                (bracket_expression
+                                  (matching_list
+                                    (bracket_list
+                                      (follow_list
+                                        (expression_term
+                                          (range_expression
+                                            (start_range
+                                              (end_range
+                                                (collating_element_single)))
+                                            (end_range
+                                              (collating_element_single)))))))))
+                              (ere_dupl_symbol
+                                (duplication_count)
+                                (duplication_count)
+                                (repetition_modifier)))
+                            (ere_expression
+                              (one_char_or_coll_elem_ere))
+                            (ere_expression)))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+ERE groups remain structured immediately after opaque source
+:cst
+==================
+[[ x =~ "${p}"(a|b)+${q}(c) ]]
+
+------------------
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:30       command: complete_command
+0:0  - 0:30         body: list
+0:0  - 0:30           and_or: and_or
+0:0  - 0:30             pipeline: pipeline
+0:0  - 0:30               pipe_sequence
+0:0  - 0:30                 command: command
+0:0  - 0:30                   body: compound_command
+0:0  - 0:30                     conditional_command
+0:0  - 0:2                        conditional_open `[[`
+0:3  - 0:27                       condition: conditional_binary_expression
+0:3  - 0:4                          left: word
+0:3  - 0:4                            literal `x`
+0:5  - 0:7                          operator: conditional_regex_operator `=~`
+0:8  - 0:27                         right: regex_operand
+0:8  - 0:27                           expression: regex_source_expression
+0:8  - 0:14                             double_quoted
+0:8  - 0:9                                "\""
+0:9  - 0:13                               parameter_expansion
+0:9  - 0:10                                 "$"
+0:10 - 0:11                                 "{"
+0:11 - 0:12                                 parameter: variable_name `p`
+0:12 - 0:13                                 "}"
+0:13 - 0:14                               "\""
+0:14 - 0:20                             ere_expression
+0:14 - 0:15                               "("
+0:15 - 0:18                               expression: extended_reg_exp
+0:15 - 0:16                                 ere_branch
+0:15 - 0:16                                   ere_expression
+0:15 - 0:16                                     one_char_or_coll_elem_ere
+0:15 - 0:16                                       ordinary_character `a`
+0:16 - 0:17                                 "|"
+0:17 - 0:18                                 ere_branch
+0:17 - 0:18                                   ere_expression
+0:17 - 0:18                                     one_char_or_coll_elem_ere
+0:17 - 0:18                                       ordinary_character `b`
+0:18 - 0:19                               ")"
+0:19 - 0:20                               ere_dupl_symbol
+0:19 - 0:20                                 "+"
+0:20 - 0:24                             parameter_expansion
+0:20 - 0:21                               "$"
+0:21 - 0:22                               "{"
+0:22 - 0:23                               parameter: variable_name `q`
+0:23 - 0:24                               "}"
+0:24 - 0:27                             ere_expression
+0:24 - 0:25                               "("
+0:25 - 0:26                               expression: extended_reg_exp
+0:25 - 0:26                                 ere_branch
+0:25 - 0:26                                   ere_expression
+0:25 - 0:26                                     one_char_or_coll_elem_ere
+0:25 - 0:26                                       ordinary_character `c`
+0:26 - 0:27                               ")"
+0:28 - 0:30                       conditional_close `]]`
+0:30 - 1:0        separator: newline_list
+0:30 - 1:0          "\n"
+
+==================
+Empty regex operands end before a conditional conjunction and group close
+:cst
+==================
+[[ a =~ &&( b =~ ) ]]
+
+------------------
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:21       command: complete_command
+0:0  - 0:21         body: list
+0:0  - 0:21           and_or: and_or
+0:0  - 0:21             pipeline: pipeline
+0:0  - 0:21               pipe_sequence
+0:0  - 0:21                 command: command
+0:0  - 0:21                   body: compound_command
+0:0  - 0:21                     conditional_command
+0:0  - 0:2                        conditional_open `[[`
+0:3  - 0:18                       condition: conditional_and_expression
+0:3  - 0:8                          left: conditional_binary_expression
+0:3  - 0:4                            left: word
+0:3  - 0:4                              literal `a`
+0:5  - 0:7                            operator: conditional_regex_operator `=~`
+0:8  - 0:8                            right: regex_operand
+0:8  - 0:10                         operator: and_if `&&`
+0:10 - 0:18                         right: conditional_group
+0:10 - 0:11                           "("
+0:12 - 0:17                           expression: conditional_binary_expression
+0:12 - 0:13                             left: word
+0:12 - 0:13                               literal `b`
+0:14 - 0:16                             operator: conditional_regex_operator `=~`
+0:17 - 0:17                             right: regex_operand
+0:17 - 0:18                           ")"
+0:19 - 0:21                       conditional_close `]]`
+0:21 - 1:0        separator: newline_list
+0:21 - 1:0          "\n"
+
+==================
 ERE grouping differs from Bash parenthesis boundaries
 ==================
 [[ x =~ ([a)]b ]]; [[ x =~ [a(]b) ]]
@@ -866,9 +1039,17 @@ ERE grouping differs from Bash parenthesis boundaries
     (newline_list)))
 
 ==================
-ERE compound payloads keep quote and expansion ownership
+Conditional regex unclosed group "[[ x =~ ( ]]\n"
+:error
 ==================
-[[ x =~ [[.a${p}c.]][[:al"ph"a:]][[=a${p}c=]] ]]
+[[ x =~ ( ]]
+
+------------------
+
+==================
+Conditional regex brackets
+==================
+[[ x =~ [()] ]]
 
 ------------------
 
@@ -899,12 +1080,53 @@ ERE compound payloads keep quote and expansion ownership
                                         (expression_term
                                           (single_expression
                                             (end_range
-                                              (collating_symbol
-                                                (regex_source_expression
-                                                  (collating_element_single)
-                                                  (parameter_expansion
-                                                    (variable_name))
-                                                  (collating_element_single))))))))))))
+                                              (collating_element_single))))
+                                        (expression_term
+                                          (single_expression
+                                            (end_range
+                                              (collating_element_single))))))))))))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+ERE bracket hierarchy and collating content
+==================
+[[ x =~ [^]a-][[:digit:][.ch.][=a=]][a--b][()] ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_regex_operator)
+                      (regex_operand
+                        (extended_reg_exp
+                          (ere_branch
+                            (ere_expression
+                              (one_char_or_coll_elem_ere
+                                (bracket_expression
+                                  (nonmatching_list
+                                    (bracket_list
+                                      (follow_list
+                                        (expression_term
+                                          (single_expression
+                                            (end_range
+                                              (collating_element_single))))
+                                        (expression_term
+                                          (single_expression
+                                            (end_range
+                                              (collating_element_single))))))))))
                             (ere_expression
                               (one_char_or_coll_elem_ere
                                 (bracket_expression
@@ -914,11 +1136,31 @@ ERE compound payloads keep quote and expansion ownership
                                         (expression_term
                                           (single_expression
                                             (character_class
-                                              (regex_source_expression
-                                                (class_name)
-                                                (double_quoted
-                                                  (double_quote_text))
-                                                (class_name)))))))))))
+                                              (class_name))))
+                                        (expression_term
+                                          (single_expression
+                                            (end_range
+                                              (collating_symbol
+                                                (collating_element_multi)))))
+                                        (expression_term
+                                          (single_expression
+                                            (equivalence_class
+                                              (collating_element_single))))))))))
+                            (ere_expression
+                              (one_char_or_coll_elem_ere
+                                (bracket_expression
+                                  (matching_list
+                                    (bracket_list
+                                      (follow_list
+                                        (expression_term
+                                          (range_expression
+                                            (start_range
+                                              (end_range
+                                                (collating_element_single)))))
+                                        (expression_term
+                                          (single_expression
+                                            (end_range
+                                              (collating_element_single))))))))))
                             (ere_expression
                               (one_char_or_coll_elem_ere
                                 (bracket_expression
@@ -927,125 +1169,12 @@ ERE compound payloads keep quote and expansion ownership
                                       (follow_list
                                         (expression_term
                                           (single_expression
-                                            (equivalence_class
-                                              (regex_source_expression
-                                                (collating_element_single)
-                                                (parameter_expansion
-                                                  (variable_name))
-                                                (collating_element_single)))))))))))))))
-                    (conditional_close)))))))))
-    (newline_list)))
-
-==================
-ERE substitutions retain nested shell commands
-==================
-[[ x =~ ^$(printf a)${ printf b; }<(printf c)$ ]]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_binary_expression
-                      (word
-                        (literal))
-                      (conditional_regex_operator)
-                      (regex_operand
-                        (extended_reg_exp
-                          (ere_branch
-                            (ere_expression)
-                            (regex_source_expression
-                              (command_substitution
-                                (command_substitution_body
-                                  (complete_commands
-                                    (complete_command
-                                      (list
-                                        (and_or
-                                          (pipeline
-                                            (pipe_sequence
-                                              (command
-                                                (simple_command
-                                                  (word
-                                                    (literal))
-                                                  (word
-                                                    (literal))))))))))))
-                              (current_shell_substitution
-                                (compound_list
-                                  (term
-                                    (and_or
-                                      (pipeline
-                                        (pipe_sequence
-                                          (command
-                                            (simple_command
-                                              (word
-                                                (literal))
-                                              (word
-                                                (literal)))))))
-                                    (separator
-                                      (separator_op)))))
-                              (process_substitution
-                                (command_substitution_body
-                                  (complete_commands
-                                    (complete_command
-                                      (list
-                                        (and_or
-                                          (pipeline
-                                            (pipe_sequence
-                                              (command
-                                                (simple_command
-                                                  (word
-                                                    (literal))
-                                                  (word
-                                                    (literal)))))))))))))
-                            (ere_expression)))))
-                    (conditional_close)))))))))
-    (newline_list)))
-
-==================
-ERE static duplication and source operators stay distinct
-==================
-[[ x =~ *a++b?? ]]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_binary_expression
-                      (word
-                        (literal))
-                      (conditional_regex_operator)
-                      (regex_operand
-                        (extended_reg_exp
-                          (ere_branch
-                            (regex_source_expression
-                              (ere_dupl_symbol))
-                            (ere_expression
-                              (one_char_or_coll_elem_ere
-                                (ordinary_character))
-                              (ere_dupl_symbol)
-                              (ere_dupl_symbol))
-                            (ere_expression
-                              (one_char_or_coll_elem_ere
-                                (ordinary_character))
-                              (ere_dupl_symbol
-                                (repetition_modifier)))))))
+                                            (end_range
+                                              (collating_element_single))))
+                                        (expression_term
+                                          (single_expression
+                                            (end_range
+                                              (collating_element_single))))))))))))))
                     (conditional_close)))))))))
     (newline_list)))
 
@@ -1102,46 +1231,146 @@ ERE ordinary brace and bracket members keep literal roles
     (newline_list)))
 
 ==================
-ERE ordinary characters retain individual UTF-8 source ranges
+ERE groups, brackets and interval payloads retain embedded Bash source
 :cst
 ==================
-[[ x =~ 日本🙂日 ]]
+[[ x =~ (a|${part})+[a-z${part}]{${n}} ]]
 
 ------------------
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
-0:0  - 0:24       command: complete_command
-0:0  - 0:24         body: list
-0:0  - 0:24           and_or: and_or
-0:0  - 0:24             pipeline: pipeline
-0:0  - 0:24               pipe_sequence
-0:0  - 0:24                 command: command
-0:0  - 0:24                   body: compound_command
-0:0  - 0:24                     conditional_command
+0:0  - 0:41       command: complete_command
+0:0  - 0:41         body: list
+0:0  - 0:41           and_or: and_or
+0:0  - 0:41             pipeline: pipeline
+0:0  - 0:41               pipe_sequence
+0:0  - 0:41                 command: command
+0:0  - 0:41                   body: compound_command
+0:0  - 0:41                     conditional_command
 0:0  - 0:2                        conditional_open `[[`
-0:3  - 0:21                       condition: conditional_binary_expression
+0:3  - 0:38                       condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
 0:5  - 0:7                          operator: conditional_regex_operator `=~`
-0:8  - 0:21                         right: regex_operand
-0:8  - 0:21                           expression: extended_reg_exp
-0:8  - 0:21                             ere_branch
-0:8  - 0:11                               ere_expression
-0:8  - 0:11                                 one_char_or_coll_elem_ere
-0:8  - 0:11                                   ordinary_character `日`
-0:11 - 0:14                               ere_expression
-0:11 - 0:14                                 one_char_or_coll_elem_ere
-0:11 - 0:14                                   ordinary_character `本`
-0:14 - 0:18                               ere_expression
-0:14 - 0:18                                 one_char_or_coll_elem_ere
-0:14 - 0:18                                   ordinary_character `🙂`
-0:18 - 0:21                               ere_expression
-0:18 - 0:21                                 one_char_or_coll_elem_ere
-0:18 - 0:21                                   ordinary_character `日`
-0:22 - 0:24                       conditional_close `]]`
-0:24 - 1:0        separator: newline_list
-0:24 - 1:0          "\n"
+0:8  - 0:38                         right: regex_operand
+0:8  - 0:38                           expression: extended_reg_exp
+0:8  - 0:38                             ere_branch
+0:8  - 0:20                               ere_expression
+0:8  - 0:9                                  "("
+0:9  - 0:18                                 expression: extended_reg_exp
+0:9  - 0:10                                   ere_branch
+0:9  - 0:10                                     ere_expression
+0:9  - 0:10                                       one_char_or_coll_elem_ere
+0:9  - 0:10                                         ordinary_character `a`
+0:10 - 0:11                                   "|"
+0:11 - 0:18                                   regex_source_expression
+0:11 - 0:18                                     parameter_expansion
+0:11 - 0:12                                       "$"
+0:12 - 0:13                                       "{"
+0:13 - 0:17                                       parameter: variable_name `part`
+0:17 - 0:18                                       "}"
+0:18 - 0:19                                 ")"
+0:19 - 0:20                                 ere_dupl_symbol
+0:19 - 0:20                                   "+"
+0:20 - 0:38                               ere_expression
+0:20 - 0:32                                 one_char_or_coll_elem_ere
+0:20 - 0:32                                   bracket_expression
+0:20 - 0:21                                     "["
+0:21 - 0:31                                     matching_list
+0:21 - 0:31                                       bracket_list
+0:21 - 0:31                                         follow_list
+0:21 - 0:24                                           expression_term
+0:21 - 0:24                                             range_expression
+0:21 - 0:23                                               start_range
+0:21 - 0:22                                                 end_range
+0:21 - 0:22                                                   collating_element_single `a`
+0:22 - 0:23                                                 "-"
+0:23 - 0:24                                               end_range
+0:23 - 0:24                                                 collating_element_single `z`
+0:24 - 0:31                                           expression_term
+0:24 - 0:31                                             regex_source_expression
+0:24 - 0:31                                               parameter_expansion
+0:24 - 0:25                                                 "$"
+0:25 - 0:26                                                 "{"
+0:26 - 0:30                                                 parameter: variable_name `part`
+0:30 - 0:31                                                 "}"
+0:31 - 0:32                                     "]"
+0:32 - 0:38                                 ere_dupl_symbol
+0:32 - 0:33                                   "{"
+0:33 - 0:37                                   minimum: regex_source_expression
+0:33 - 0:37                                     parameter_expansion
+0:33 - 0:34                                       "$"
+0:34 - 0:35                                       "{"
+0:35 - 0:36                                       parameter: variable_name `n`
+0:36 - 0:37                                       "}"
+0:37 - 0:38                                   "}"
+0:39 - 0:41                       conditional_close `]]`
+0:41 - 1:0        separator: newline_list
+0:41 - 1:0          "\n"
+
+==================
+Conditional regex bracket does not quote parenthesis "[[ x =~ [)] ]]\n"
+:error
+==================
+[[ x =~ [)] ]]
+
+------------------
+
+==================
+Conditional regex unclosed parenthesis inside bracket "[[ x =~ [(] ]]\n"
+:error
+==================
+[[ x =~ [(] ]]
+
+------------------
+
+==================
+Conditional regex bracket does not join words "[[ x =~ [a b] ]]\n"
+:error
+==================
+[[ x =~ [a b] ]]
+
+------------------
+
+==================
+ERE alternation and concatenation own static repetition
+==================
+[[ x =~ ab|c+ ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_regex_operator)
+                      (regex_operand
+                        (extended_reg_exp
+                          (ere_branch
+                            (ere_expression
+                              (one_char_or_coll_elem_ere
+                                (ordinary_character)))
+                            (ere_expression
+                              (one_char_or_coll_elem_ere
+                                (ordinary_character))))
+                          (ere_branch
+                            (ere_expression
+                              (one_char_or_coll_elem_ere
+                                (ordinary_character))
+                              (ere_dupl_symbol))))))
+                    (conditional_close)))))))))
+    (newline_list)))
 
 ==================
 ERE hierarchy owns static repetition, intervals and code point leaves
@@ -1236,7 +1465,7 @@ ERE hierarchy owns static repetition, intervals and code point leaves
 0:45 - 1:0          "\n"
 
 ==================
-opaque ERE source and following repetitions are not single atoms
+Opaque ERE source and following repetitions are not single atoms
 :cst
 ==================
 [[ x =~ "ab"+${part}+\.+ ]]
@@ -1279,85 +1508,6 @@ opaque ERE source and following repetitions are not single atoms
 0:25 - 0:27                       conditional_close `]]`
 0:27 - 1:0        separator: newline_list
 0:27 - 1:0          "\n"
-
-==================
-ERE groups, brackets and interval payloads retain embedded Bash source
-:cst
-==================
-[[ x =~ (a|${part})+[a-z${part}]{${n}} ]]
-
-------------------
-
-0:0  - 1:0    program
-0:0  - 1:0      commands: complete_commands
-0:0  - 0:41       command: complete_command
-0:0  - 0:41         body: list
-0:0  - 0:41           and_or: and_or
-0:0  - 0:41             pipeline: pipeline
-0:0  - 0:41               pipe_sequence
-0:0  - 0:41                 command: command
-0:0  - 0:41                   body: compound_command
-0:0  - 0:41                     conditional_command
-0:0  - 0:2                        conditional_open `[[`
-0:3  - 0:38                       condition: conditional_binary_expression
-0:3  - 0:4                          left: word
-0:3  - 0:4                            literal `x`
-0:5  - 0:7                          operator: conditional_regex_operator `=~`
-0:8  - 0:38                         right: regex_operand
-0:8  - 0:38                           expression: extended_reg_exp
-0:8  - 0:38                             ere_branch
-0:8  - 0:20                               ere_expression
-0:8  - 0:9                                  "("
-0:9  - 0:18                                 expression: extended_reg_exp
-0:9  - 0:10                                   ere_branch
-0:9  - 0:10                                     ere_expression
-0:9  - 0:10                                       one_char_or_coll_elem_ere
-0:9  - 0:10                                         ordinary_character `a`
-0:10 - 0:11                                   "|"
-0:11 - 0:18                                   regex_source_expression
-0:11 - 0:18                                     parameter_expansion
-0:11 - 0:12                                       "$"
-0:12 - 0:13                                       "{"
-0:13 - 0:17                                       parameter: variable_name `part`
-0:17 - 0:18                                       "}"
-0:18 - 0:19                                 ")"
-0:19 - 0:20                                 ere_dupl_symbol
-0:19 - 0:20                                   "+"
-0:20 - 0:38                               ere_expression
-0:20 - 0:32                                 one_char_or_coll_elem_ere
-0:20 - 0:32                                   bracket_expression
-0:20 - 0:21                                     "["
-0:21 - 0:31                                     matching_list
-0:21 - 0:31                                       bracket_list
-0:21 - 0:31                                         follow_list
-0:21 - 0:24                                           expression_term
-0:21 - 0:24                                             range_expression
-0:21 - 0:23                                               start_range
-0:21 - 0:22                                                 end_range
-0:21 - 0:22                                                   collating_element_single `a`
-0:22 - 0:23                                                 "-"
-0:23 - 0:24                                               end_range
-0:23 - 0:24                                                 collating_element_single `z`
-0:24 - 0:31                                           expression_term
-0:24 - 0:31                                             regex_source_expression
-0:24 - 0:31                                               parameter_expansion
-0:24 - 0:25                                                 "$"
-0:25 - 0:26                                                 "{"
-0:26 - 0:30                                                 parameter: variable_name `part`
-0:30 - 0:31                                                 "}"
-0:31 - 0:32                                     "]"
-0:32 - 0:38                                 ere_dupl_symbol
-0:32 - 0:33                                   "{"
-0:33 - 0:37                                   minimum: regex_source_expression
-0:33 - 0:37                                     parameter_expansion
-0:33 - 0:34                                       "$"
-0:34 - 0:35                                       "{"
-0:35 - 0:36                                       parameter: variable_name `n`
-0:36 - 0:37                                       "}"
-0:37 - 0:38                                   "}"
-0:39 - 0:41                       conditional_close `]]`
-0:41 - 1:0        separator: newline_list
-0:41 - 1:0          "\n"
 
 ==================
 ERE delimiter probes preserve process substitution payloads
@@ -1488,116 +1638,3 @@ ERE delimiter probes preserve process substitution payloads
 0:58 - 0:60                       conditional_close `]]`
 0:60 - 1:0        separator: newline_list
 0:60 - 1:0          "\n"
-
-==================
-ERE groups remain structured immediately after opaque source
-:cst
-==================
-[[ x =~ "${p}"(a|b)+${q}(c) ]]
-
-------------------
-
-0:0  - 1:0    program
-0:0  - 1:0      commands: complete_commands
-0:0  - 0:30       command: complete_command
-0:0  - 0:30         body: list
-0:0  - 0:30           and_or: and_or
-0:0  - 0:30             pipeline: pipeline
-0:0  - 0:30               pipe_sequence
-0:0  - 0:30                 command: command
-0:0  - 0:30                   body: compound_command
-0:0  - 0:30                     conditional_command
-0:0  - 0:2                        conditional_open `[[`
-0:3  - 0:27                       condition: conditional_binary_expression
-0:3  - 0:4                          left: word
-0:3  - 0:4                            literal `x`
-0:5  - 0:7                          operator: conditional_regex_operator `=~`
-0:8  - 0:27                         right: regex_operand
-0:8  - 0:27                           expression: regex_source_expression
-0:8  - 0:14                             double_quoted
-0:8  - 0:9                                "\""
-0:9  - 0:13                               parameter_expansion
-0:9  - 0:10                                 "$"
-0:10 - 0:11                                 "{"
-0:11 - 0:12                                 parameter: variable_name `p`
-0:12 - 0:13                                 "}"
-0:13 - 0:14                               "\""
-0:14 - 0:20                             ere_expression
-0:14 - 0:15                               "("
-0:15 - 0:18                               expression: extended_reg_exp
-0:15 - 0:16                                 ere_branch
-0:15 - 0:16                                   ere_expression
-0:15 - 0:16                                     one_char_or_coll_elem_ere
-0:15 - 0:16                                       ordinary_character `a`
-0:16 - 0:17                                 "|"
-0:17 - 0:18                                 ere_branch
-0:17 - 0:18                                   ere_expression
-0:17 - 0:18                                     one_char_or_coll_elem_ere
-0:17 - 0:18                                       ordinary_character `b`
-0:18 - 0:19                               ")"
-0:19 - 0:20                               ere_dupl_symbol
-0:19 - 0:20                                 "+"
-0:20 - 0:24                             parameter_expansion
-0:20 - 0:21                               "$"
-0:21 - 0:22                               "{"
-0:22 - 0:23                               parameter: variable_name `q`
-0:23 - 0:24                               "}"
-0:24 - 0:27                             ere_expression
-0:24 - 0:25                               "("
-0:25 - 0:26                               expression: extended_reg_exp
-0:25 - 0:26                                 ere_branch
-0:25 - 0:26                                   ere_expression
-0:25 - 0:26                                     one_char_or_coll_elem_ere
-0:25 - 0:26                                       ordinary_character `c`
-0:26 - 0:27                               ")"
-0:28 - 0:30                       conditional_close `]]`
-0:30 - 1:0        separator: newline_list
-0:30 - 1:0          "\n"
-
-==================
-conditional close rejects a missing regex operand
-:error
-==================
-[[ a =~ ]]
-
-------------------
-
-
-
-==================
-conditional regex unclosed group "[[ x =~ ( ]]\n"
-:error
-==================
-[[ x =~ ( ]]
-
-------------------
-
-
-
-==================
-conditional regex bracket does not quote parenthesis "[[ x =~ [)] ]]\n"
-:error
-==================
-[[ x =~ [)] ]]
-
-------------------
-
-
-
-==================
-conditional regex unclosed parenthesis inside bracket "[[ x =~ [(] ]]\n"
-:error
-==================
-[[ x =~ [(] ]]
-
-------------------
-
-
-
-==================
-conditional regex bracket does not join words "[[ x =~ [a b] ]]\n"
-:error
-==================
-[[ x =~ [a b] ]]
-
-------------------

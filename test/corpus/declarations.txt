@@ -1,5 +1,5 @@
 ==================
-declaration scalar braces preserve name subscript operator and value fields
+Declaration scalar braces preserve name subscript operator and value fields
 ==================
 declare x[{0,1}]=pre{a,b}post y+={1..3} empty=
 
@@ -47,7 +47,7 @@ declare x[{0,1}]=pre{a,b}post y+={1..3} empty=
     separator: (newline_list)))
 
 ==================
-declaration compound elements retain their individual brace contexts
+Declaration compound elements retain their individual brace contexts
 ==================
 declare x=({a,b} [0]={c,d}) y={e,f}
 
@@ -89,41 +89,7 @@ declare x=({a,b} [0]={c,d}) y={e,f}
     separator: (newline_list)))
 
 ==================
-declaration braces crossing the subscript boundary remain one argument word
-==================
-declare x[{0]=a,1]=b} y={c,d}
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (declaration_name)
-                  argument: (word
-                    (literal)
-                    (brace_expansion
-                      alternative: (brace_alternative
-                        (literal))
-                      alternative: (brace_alternative
-                        (literal))))
-                  assignment: (assignment_word
-                    name: (variable_name)
-                    value: (assignment_value
-                      (brace_expansion
-                        alternative: (brace_alternative
-                          (literal))
-                        alternative: (brace_alternative
-                          (literal))))))))))))
-    separator: (newline_list)))
-
-==================
-quoted and escaped declaration braces stay literal
+Quoted and escaped declaration braces stay literal
 ==================
 declare x="{a,b}" y=\{a,b\} z={c,d}
 
@@ -150,6 +116,359 @@ declare x="{a,b}" y=\{a,b\} z={c,d}
                       (escaped_character)
                       (literal)
                       (escaped_character)))
+                  assignment: (assignment_word
+                    name: (variable_name)
+                    value: (assignment_value
+                      (brace_expansion
+                        alternative: (brace_alternative
+                          (literal))
+                        alternative: (brace_alternative
+                          (literal))))))))))))
+    separator: (newline_list)))
+
+==================
+Declaration arguments
+==================
+declare -A a=([key]=value); typeset a+=(two); local b=(three); export c=(four); readonly d=(five)
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (declaration_name)
+                  (word
+                    (literal))
+                  (assignment_word
+                    (variable_name)
+                    (array_assignment
+                      (array_element_assignment
+                        (array_subscript
+                          (subscript_source
+                            (arithmetic_candidate_variable)))
+                        (assignment_value
+                          (literal))))))))))
+        (separator_op)
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (declaration_name)
+                  (assignment_word
+                    (variable_name)
+                    (assignment_append)
+                    (array_assignment
+                      (word
+                        (literal)))))))))
+        (separator_op)
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (declaration_name)
+                  (assignment_word
+                    (variable_name)
+                    (array_assignment
+                      (word
+                        (literal)))))))))
+        (separator_op)
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (declaration_name)
+                  (assignment_word
+                    (variable_name)
+                    (array_assignment
+                      (word
+                        (literal)))))))))
+        (separator_op)
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (declaration_name)
+                  (assignment_word
+                    (variable_name)
+                    (array_assignment
+                      (word
+                        (literal)))))))))))
+    (newline_list)))
+
+==================
+Declaration prefixed assignments
+==================
+x=1 declare -a a=(one) >out
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (assignment_word
+                    (variable_name)
+                    (assignment_value
+                      (literal)))
+                  (declaration_name)
+                  (word
+                    (literal))
+                  (assignment_word
+                    (variable_name)
+                    (array_assignment
+                      (word
+                        (literal))))
+                  (io_redirect
+                    (io_file
+                      (word
+                        (literal)))))))))))
+    (newline_list)))
+
+==================
+Assignment and redirection order preserves scalar declaration fields
+==================
+
+>out x=y a=(one) declare b=(two); x=() >out c=z declare a=$v b+=~/p
+
+------------------
+
+(program
+  (linebreak
+    (newline_list))
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (io_redirect
+                    (io_file
+                      (word
+                        (literal))))
+                  (assignment_word
+                    (variable_name)
+                    (assignment_value
+                      (literal)))
+                  (assignment_word
+                    (variable_name)
+                    (array_assignment
+                      (word
+                        (literal))))
+                  (declaration_name)
+                  (assignment_word
+                    (variable_name)
+                    (array_assignment
+                      (word
+                        (literal)))))))))
+        (separator_op)
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (assignment_word
+                    (variable_name)
+                    (array_assignment))
+                  (io_redirect
+                    (io_file
+                      (word
+                        (literal))))
+                  (assignment_word
+                    (variable_name)
+                    (assignment_value
+                      (literal)))
+                  (declaration_name)
+                  (assignment_word
+                    (variable_name)
+                    (assignment_value
+                      (parameter_expansion
+                        (variable_name))))
+                  (assignment_word
+                    (variable_name)
+                    (assignment_append)
+                    (assignment_value
+                      (tilde_expansion)
+                      (literal))))))))))
+    (newline_list)))
+
+==================
+A declaration subscript keeps a brace expansion whose process substitution holds a comment
+==================
+declare a[{x,<(: #c
+)}]=1
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (declaration_name)
+                  assignment: (assignment_word
+                    name: (variable_name)
+                    subscript: (array_subscript
+                      source: (subscript_source
+                        candidate: (arithmetic_candidate_source_expression
+                          (brace_expansion
+                            alternative: (brace_alternative
+                              (literal))
+                            alternative: (brace_alternative
+                              (process_substitution
+                                body: (command_substitution_body
+                                  (complete_commands
+                                    command: (complete_command
+                                      body: (list
+                                        and_or: (and_or
+                                          pipeline: (pipeline
+                                            (pipe_sequence
+                                              command: (command
+                                                body: (simple_command
+                                                  name: (word
+                                                    (literal)))))))))
+                                    separator: (newline_list
+                                      (comment
+                                        (comment_text)))))))))))
+                    value: (assignment_value
+                      (literal))))))))))
+    separator: (newline_list)))
+
+==================
+A blank ends a declaration word after a subscript process substitution that holds a comment
+==================
+declare a[<(: #c
+) b]=1
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (declaration_name)
+                  argument: (word
+                    (literal)
+                    (process_substitution
+                      body: (command_substitution_body
+                        (complete_commands
+                          command: (complete_command
+                            body: (list
+                              and_or: (and_or
+                                pipeline: (pipeline
+                                  (pipe_sequence
+                                    command: (command
+                                      body: (simple_command
+                                        name: (word
+                                          (literal)))))))))
+                          separator: (newline_list
+                            (comment
+                              (comment_text)))))))
+                  argument: (word
+                    (literal)))))))))
+    separator: (newline_list)))
+
+==================
+A declaration subscript stays an assignment when its substitution leaves a here-document body to the next line
+==================
+declare a[$(cat <<E)]=1
+k
+E
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (declaration_name)
+                  assignment: (assignment_word
+                    name: (variable_name)
+                    subscript: (array_subscript
+                      source: (subscript_source
+                        candidate: (command_substitution
+                          body: (command_substitution_body
+                            (complete_commands
+                              command: (complete_command
+                                body: (list
+                                  and_or: (and_or
+                                    pipeline: (pipeline
+                                      (pipe_sequence
+                                        command: (command
+                                          body: (simple_command
+                                            name: (word
+                                              (literal))
+                                            redirect: (io_redirect
+                                              body: (io_here
+                                                operator: (dless)
+                                                end: (here_end
+                                                  word: (word
+                                                    (literal)))))))))))))))))
+                    value: (assignment_value
+                      (literal))))))))))
+    separator: (newline_list
+      (here_document_sequence
+        line_end: (here_document_line_end)
+        document: (here_document
+          body: (here_document_body
+            (here_document_text))
+          end: (here_document_end
+            (here_document_end_text)))))))
+
+==================
+Declaration braces crossing the subscript boundary remain one argument word
+==================
+declare x[{0]=a,1]=b} y={c,d}
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (declaration_name)
+                  argument: (word
+                    (literal)
+                    (brace_expansion
+                      alternative: (brace_alternative
+                        (literal))
+                      alternative: (brace_alternative
+                        (literal))))
                   assignment: (assignment_word
                     name: (variable_name)
                     value: (assignment_value
@@ -248,218 +567,7 @@ declare a=(one) <(echo x) b=value
     (newline_list)))
 
 ==================
-declaration arguments
-==================
-declare -A a=([key]=value); typeset a+=(two); local b=(three); export c=(four); readonly d=(five)
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (declaration_name)
-                  (word
-                    (literal))
-                  (assignment_word
-                    (variable_name)
-                    (array_assignment
-                      (array_element_assignment
-                        (array_subscript
-                          (subscript_source
-                            (arithmetic_candidate_variable)))
-                        (assignment_value
-                          (literal))))))))))
-        (separator_op)
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (declaration_name)
-                  (assignment_word
-                    (variable_name)
-                    (assignment_append)
-                    (array_assignment
-                      (word
-                        (literal)))))))))
-        (separator_op)
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (declaration_name)
-                  (assignment_word
-                    (variable_name)
-                    (array_assignment
-                      (word
-                        (literal)))))))))
-        (separator_op)
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (declaration_name)
-                  (assignment_word
-                    (variable_name)
-                    (array_assignment
-                      (word
-                        (literal)))))))))
-        (separator_op)
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (declaration_name)
-                  (assignment_word
-                    (variable_name)
-                    (array_assignment
-                      (word
-                        (literal)))))))))))
-    (newline_list)))
-
-==================
-alias arguments preserve scalar and compound assignment structure
-==================
-alias x=(one) y+=two
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (declaration_name)
-                  assignment: (assignment_word
-                    name: (variable_name)
-                    value: (array_assignment
-                      element: (word
-                        (literal))))
-                  assignment: (assignment_word
-                    name: (variable_name)
-                    operator: (assignment_append)
-                    value: (assignment_value
-                      (literal))))))))))
-    separator: (newline_list)))
-
-==================
-declaration prefixed assignments
-==================
-x=1 declare -a a=(one) >out
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (assignment_word
-                    (variable_name)
-                    (assignment_value
-                      (literal)))
-                  (declaration_name)
-                  (word
-                    (literal))
-                  (assignment_word
-                    (variable_name)
-                    (array_assignment
-                      (word
-                        (literal))))
-                  (io_redirect
-                    (io_file
-                      (word
-                        (literal)))))))))))
-    (newline_list)))
-
-==================
-assignment and redirection order preserves scalar declaration fields
-==================
-
->out x=y a=(one) declare b=(two); x=() >out c=z declare a=$v b+=~/p
-
-------------------
-
-(program
-  (linebreak
-    (newline_list))
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (io_redirect
-                    (io_file
-                      (word
-                        (literal))))
-                  (assignment_word
-                    (variable_name)
-                    (assignment_value
-                      (literal)))
-                  (assignment_word
-                    (variable_name)
-                    (array_assignment
-                      (word
-                        (literal))))
-                  (declaration_name)
-                  (assignment_word
-                    (variable_name)
-                    (array_assignment
-                      (word
-                        (literal)))))))))
-        (separator_op)
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (assignment_word
-                    (variable_name)
-                    (array_assignment))
-                  (io_redirect
-                    (io_file
-                      (word
-                        (literal))))
-                  (assignment_word
-                    (variable_name)
-                    (assignment_value
-                      (literal)))
-                  (declaration_name)
-                  (assignment_word
-                    (variable_name)
-                    (assignment_value
-                      (parameter_expansion
-                        (variable_name))))
-                  (assignment_word
-                    (variable_name)
-                    (assignment_append)
-                    (assignment_value
-                      (tilde_expansion)
-                      (literal))))))))))
-    (newline_list)))
-
-==================
-declarations survive leading redirects and substitutions inside arguments
+Declarations survive leading redirects and substitutions inside arguments
 :cst
 ==================
 >out declare pre<(echo x) a=(one) a=<(echo y) b=(two) "${v}" c=(three)
@@ -558,7 +666,7 @@ declarations survive leading redirects and substitutions inside arguments
 0:70 - 1:0          "\n"
 
 ==================
-declaration subscripts respect ordinary word and command boundaries: "declare a[x y]=z b[\"x y\"]=v; declare a[x; echo next\n"
+Declaration subscripts respect ordinary word and command boundaries: "declare a[x y]=z b[\"x y\"]=v; declare a[x; echo next\n"
 :cst
 ==================
 declare a[x y]=z b["x y"]=v; declare a[x; echo next
@@ -618,119 +726,126 @@ declare a[x y]=z b["x y"]=v; declare a[x; echo next
 0:51 - 1:0          "\n"
 
 ==================
-declaration subscripts respect ordinary word and command boundaries rejects "declare a[(i+1)]=x\n"
+Declaration subscripts respect ordinary word and command boundaries rejects "declare a[(i+1)]=x\n"
 :error
 ==================
 declare a[(i+1)]=x
 
 ------------------
 
-
-
 ==================
-command boundaries reject "declare >out a=(one)\n"
+Command boundaries reject "declare >out a=(one)\n"
 :error
 ==================
 declare >out a=(one)
 
 ------------------
 
-
-
 ==================
-command boundaries reject "declare 2>out a=(one)\n"
+Command boundaries reject "declare 2>out a=(one)\n"
 :error
 ==================
 declare 2>out a=(one)
 
 ------------------
 
-
-
 ==================
-command boundaries reject "declare &>out a=(one)\n"
+Command boundaries reject "declare &>out a=(one)\n"
 :error
 ==================
 declare &>out a=(one)
 
 ------------------
 
-
-
 ==================
-command boundaries reject "declare {fd}>out a=(one)\n"
+Command boundaries reject "declare {fd}>out a=(one)\n"
 :error
 ==================
 declare {fd}>out a=(one)
 
 ------------------
 
-
-
 ==================
-command boundaries reject "declare <<<input a=(one)\n"
+Command boundaries reject "declare <<<input a=(one)\n"
 :error
 ==================
 declare <<<input a=(one)
 
 ------------------
 
-
-
 ==================
-command boundaries reject "declare <(echo x) a=(one)\n"
+Command boundaries reject "declare <(echo x) a=(one)\n"
 :error
 ==================
 declare <(echo x) a=(one)
 
 ------------------
 
-
-
 ==================
-command boundaries reject "declare >(echo x) a=(one)\n"
+Command boundaries reject "declare >(echo x) a=(one)\n"
 :error
 ==================
 declare >(echo x) a=(one)
 
 ------------------
 
-
-
 ==================
-command boundaries reject "declare a=(one)>out b=(two)\n"
+Command boundaries reject "declare a=(one)>out b=(two)\n"
 :error
 ==================
 declare a=(one)>out b=(two)
 
 ------------------
 
-
-
 ==================
-quoted declaration array argument "\"declare\" a=(one two)\n"
-:error
-==================
-"declare" a=(one two)
-
-------------------
-
-
-
-==================
-command prefixed declaration "command declare a=(one)\n"
+Command prefixed declaration "command declare a=(one)\n"
 :error
 ==================
 command declare a=(one)
 
 ------------------
 
-
-
 ==================
-builtin prefixed declaration "builtin declare a=(one)\n"
+Builtin prefixed declaration "builtin declare a=(one)\n"
 :error
 ==================
 builtin declare a=(one)
+
+------------------
+
+==================
+Alias arguments preserve scalar and compound assignment structure
+==================
+alias x=(one) y+=two
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (declaration_name)
+                  assignment: (assignment_word
+                    name: (variable_name)
+                    value: (array_assignment
+                      element: (word
+                        (literal))))
+                  assignment: (assignment_word
+                    name: (variable_name)
+                    operator: (assignment_append)
+                    value: (assignment_value
+                      (literal))))))))))
+    separator: (newline_list)))
+
+==================
+Quoted declaration array argument "\"declare\" a=(one two)\n"
+:error
+==================
+"declare" a=(one two)
 
 ------------------

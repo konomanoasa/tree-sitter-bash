@@ -1,5 +1,5 @@
 ==================
-array compound append
+Array compound append
 ==================
 [[ x == $(
 a=(one "two three" ${x} {a,b} @(x|y)); a+=(four)
@@ -76,7 +76,7 @@ a=(one "two three" ${x} {a,b} @(x|y)); a+=(four)
     (newline_list)))
 
 ==================
-array subscript assignments
+Array subscript assignments
 ==================
 a[x + y]=value a["key"]+=more
 
@@ -114,7 +114,7 @@ a[x + y]=value a["key"]+=more
     (newline_list)))
 
 ==================
-array compound indexed elements
+Array compound indexed elements
 ==================
 a=([0]=zero [i+1]+=one two)
 
@@ -153,7 +153,7 @@ a=([0]=zero [i+1]+=one two)
     (newline_list)))
 
 ==================
-array ordinary bracket word
+Array ordinary bracket word
 ==================
 a=([x] [a-z] [0]=value)
 
@@ -191,7 +191,7 @@ a=([x] [a-z] [0]=value)
     (newline_list)))
 
 ==================
-array multiline and comment
+Array multiline and comment
 ==================
 a=(
  one # comment
@@ -227,28 +227,7 @@ a=(
     (newline_list)))
 
 ==================
-array empty
-==================
-a=()
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (assignment_word
-                    (variable_name)
-                    (array_assignment)))))))))
-    (newline_list)))
-
-==================
-array process substitution
+Array process substitution
 ==================
 a=(<(printf x) $(printf y) ${ printf z; })
 
@@ -314,7 +293,7 @@ a=(<(printf x) $(printf y) ${ printf z; })
     (newline_list)))
 
 ==================
-array compound assignment value braces literal
+Array compound assignment value braces literal
 ==================
 a=([0]=x{a,b} {a,b})
 
@@ -347,7 +326,7 @@ a=([0]=x{a,b} {a,b})
     (newline_list)))
 
 ==================
-array spaces
+Array spaces
 ==================
 echo ${a[ one two ]} $((a[ one two ]+1))
 
@@ -388,7 +367,7 @@ echo ${a[ one two ]} $((a[ one two ]+1))
     (newline_list)))
 
 ==================
-subscript parentheses are type neutral source text
+Subscript parentheses are type neutral source text
 ==================
 a[(]=x; a[)]+=y; declare -A a=([)(]=z [(key)]=v); a[(b[)c])]=w
 
@@ -473,155 +452,6 @@ a[(]=x; a[)]+=y; declare -A a=([)(]=z [(key)]=v); a[(b[)c])]=w
                                   (arithmetic_candidate_variable))))))))
                     (assignment_value
                       (literal))))))))))
-    (newline_list)))
-
-==================
-array words retain leading lexical brackets
-==================
-
-a=([a b] [(] [)] [key]=value)
-
-------------------
-
-(program
-  (linebreak
-    (newline_list))
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (assignment_word
-                    (variable_name)
-                    (array_assignment
-                      (word
-                        (pattern_bracket_source
-                          (pattern_bracket_members_source
-                            (pattern_bracket_character_source)
-                            (pattern_bracket_character_source)
-                            (pattern_bracket_character_source))))
-                      (word
-                        (pattern_bracket_source
-                          (pattern_bracket_members_source
-                            (pattern_bracket_character_source))))
-                      (word
-                        (pattern_bracket_source
-                          (pattern_bracket_members_source
-                            (pattern_bracket_character_source))))
-                      (array_element_assignment
-                        (array_subscript
-                          (subscript_source
-                            (arithmetic_candidate_variable)))
-                        (assignment_value
-                          (literal))))))))))))
-    (newline_list)))
-
-==================
-extglob operators are plain inside leading bracket payloads
-==================
-
-a=([@(x] [x@(y] [[:@(x{a,b}:]])
-a[@(x] b
-
-------------------
-
-(program
-  (linebreak
-    (newline_list))
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (assignment_word
-                    (variable_name)
-                    (array_assignment
-                      (word
-                        (pattern_bracket_source
-                          (pattern_bracket_members_source
-                            (pattern_bracket_character_source)
-                            (pattern_bracket_character_source)
-                            (pattern_bracket_character_source))))
-                      (word
-                        (pattern_bracket_source
-                          (pattern_bracket_members_source
-                            (pattern_bracket_character_source)
-                            (pattern_bracket_character_source)
-                            (pattern_bracket_character_source)
-                            (pattern_bracket_character_source))))
-                      (word
-                        (pattern_bracket_source
-                          (pattern_bracket_members_source
-                            (pattern_character_class_source
-                              (pattern_character_class_content_source)
-                              (brace_expansion
-                                (brace_alternative
-                                  (literal))
-                                (brace_alternative
-                                  (literal))))))))))))))))
-    (newline_list)
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (word
-                    (literal)
-                    (pattern_bracket_source
-                      (pattern_bracket_members_source
-                        (pattern_bracket_character_source)
-                        (pattern_bracket_character_source)
-                        (pattern_bracket_character_source))))
-                  (word
-                    (literal)))))))))
-    (newline_list)))
-
-==================
-array words apply lexical brackets only at an unquoted start
-==================
-
-a=([x][a b] \[a b] a[x y])
-
-------------------
-
-(program
-  (linebreak
-    (newline_list))
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (assignment_word
-                    (variable_name)
-                    (array_assignment
-                      (word
-                        (pattern_bracket_source
-                          (pattern_bracket_members_source
-                            (pattern_bracket_character_source)))
-                        (literal))
-                      (word
-                        (literal))
-                      (word
-                        (escaped_character)
-                        (literal))
-                      (word
-                        (literal))
-                      (word
-                        (literal))
-                      (word
-                        (literal)))))))))))
     (newline_list)))
 
 ==================
@@ -832,7 +662,7 @@ a[i=1,j?2:3]=value
     (newline_list)))
 
 ==================
-array assignments preserve type neutral keys and element order
+Array assignments preserve type neutral keys and element order
 :cst
 ==================
 declare -A a=(["日本語"]=one [x+y]+=two three)
@@ -888,229 +718,7 @@ declare -A a=(["日本語"]=one [x+y]+=two three)
 0:49 - 1:0          "\n"
 
 ==================
-array elements retain ordinary quoting and reserved spellings in nested contexts
-:cst
-==================
-a=(for); : "$(a=(\( \)))"; coproc worker a=(for time "if")
-
-------------------
-
-0:0  - 1:0    program
-0:0  - 1:0      commands: complete_commands
-0:0  - 0:58       command: complete_command
-0:0  - 0:58         body: list
-0:0  - 0:7            and_or: and_or
-0:0  - 0:7              pipeline: pipeline
-0:0  - 0:7                pipe_sequence
-0:0  - 0:7                  command: command
-0:0  - 0:7                    body: simple_command
-0:0  - 0:7                      assignment: assignment_word
-0:0  - 0:1                        name: variable_name `a`
-0:1  - 0:2                        "="
-0:2  - 0:7                        value: array_assignment
-0:2  - 0:3                          "("
-0:3  - 0:6                          element: word
-0:3  - 0:6                            literal `for`
-0:6  - 0:7                          ")"
-0:7  - 0:8            separator: separator_op
-0:7  - 0:8              ";"
-0:9  - 0:25           and_or: and_or
-0:9  - 0:25             pipeline: pipeline
-0:9  - 0:25               pipe_sequence
-0:9  - 0:25                 command: command
-0:9  - 0:25                   body: simple_command
-0:9  - 0:10                     name: word
-0:9  - 0:10                       literal `:`
-0:11 - 0:25                     argument: word
-0:11 - 0:25                       double_quoted
-0:11 - 0:12                         "\""
-0:12 - 0:24                         command_substitution
-0:12 - 0:13                           "$"
-0:13 - 0:14                           "("
-0:14 - 0:23                           body: command_substitution_body
-0:14 - 0:23                             complete_commands
-0:14 - 0:23                               command: complete_command
-0:14 - 0:23                                 body: list
-0:14 - 0:23                                   and_or: and_or
-0:14 - 0:23                                     pipeline: pipeline
-0:14 - 0:23                                       pipe_sequence
-0:14 - 0:23                                         command: command
-0:14 - 0:23                                           body: simple_command
-0:14 - 0:23                                             assignment: assignment_word
-0:14 - 0:15                                               name: variable_name `a`
-0:15 - 0:16                                               "="
-0:16 - 0:23                                               value: array_assignment
-0:16 - 0:17                                                 "("
-0:17 - 0:19                                                 element: word
-0:17 - 0:19                                                   escaped_character `\\(`
-0:20 - 0:22                                                 element: word
-0:20 - 0:22                                                   escaped_character `\\)`
-0:22 - 0:23                                                 ")"
-0:23 - 0:24                           ")"
-0:24 - 0:25                         "\""
-0:25 - 0:26           separator: separator_op
-0:25 - 0:26             ";"
-0:27 - 0:58           and_or: and_or
-0:27 - 0:58             pipeline: pipeline
-0:27 - 0:58               pipe_sequence
-0:27 - 0:58                 command: command
-0:27 - 0:58                   body: coproc
-0:27 - 0:33                     coproc_keyword `coproc`
-0:34 - 0:58                     body: simple_command
-0:34 - 0:40                       name: word
-0:34 - 0:40                         literal `worker`
-0:41 - 0:58                       argument: assignment_word
-0:41 - 0:42                         name: variable_name `a`
-0:42 - 0:43                         "="
-0:43 - 0:58                         value: array_assignment
-0:43 - 0:44                           "("
-0:44 - 0:47                           element: word
-0:44 - 0:47                             literal `for`
-0:48 - 0:52                           element: word
-0:48 - 0:52                             literal `time`
-0:53 - 0:57                           element: word
-0:53 - 0:57                             double_quoted
-0:53 - 0:54                               "\""
-0:54 - 0:56                               double_quote_text `if`
-0:56 - 0:57                               "\""
-0:57 - 0:58                           ")"
-0:58 - 1:0        separator: newline_list
-0:58 - 1:0          "\n"
-
-==================
-array words keep leading lexical brackets across whitespace and operators
-:cst
-==================
-declare -A a=([a b] [a;b] [a|b] [a<b] [(] [)] [a
-b])
-
-------------------
-
-0:0  - 2:0    program
-0:0  - 2:0      commands: complete_commands
-0:0  - 1:3        command: complete_command
-0:0  - 1:3          body: list
-0:0  - 1:3            and_or: and_or
-0:0  - 1:3              pipeline: pipeline
-0:0  - 1:3                pipe_sequence
-0:0  - 1:3                  command: command
-0:0  - 1:3                    body: simple_command
-0:0  - 0:7                      name: declaration_name `declare`
-0:8  - 0:10                     argument: word
-0:8  - 0:10                       literal `-A`
-0:11 - 1:3                      assignment: assignment_word
-0:11 - 0:12                       name: variable_name `a`
-0:12 - 0:13                       "="
-0:13 - 1:3                        value: array_assignment
-0:13 - 0:14                         "("
-0:14 - 0:19                         element: word
-0:14 - 0:19                           pattern_bracket_source
-0:14 - 0:15                             "["
-0:15 - 0:18                             members: pattern_bracket_members_source
-0:15 - 0:16                               member: pattern_bracket_character_source `a`
-0:16 - 0:17                               member: pattern_bracket_character_source ` `
-0:17 - 0:18                               member: pattern_bracket_character_source `b`
-0:18 - 0:19                             "]"
-0:20 - 0:25                         element: word
-0:20 - 0:25                           pattern_bracket_source
-0:20 - 0:21                             "["
-0:21 - 0:24                             members: pattern_bracket_members_source
-0:21 - 0:22                               member: pattern_bracket_character_source `a`
-0:22 - 0:23                               member: pattern_bracket_character_source `;`
-0:23 - 0:24                               member: pattern_bracket_character_source `b`
-0:24 - 0:25                             "]"
-0:26 - 0:31                         element: word
-0:26 - 0:31                           pattern_bracket_source
-0:26 - 0:27                             "["
-0:27 - 0:30                             members: pattern_bracket_members_source
-0:27 - 0:28                               member: pattern_bracket_character_source `a`
-0:28 - 0:29                               member: pattern_bracket_character_source `|`
-0:29 - 0:30                               member: pattern_bracket_character_source `b`
-0:30 - 0:31                             "]"
-0:32 - 0:37                         element: word
-0:32 - 0:37                           pattern_bracket_source
-0:32 - 0:33                             "["
-0:33 - 0:36                             members: pattern_bracket_members_source
-0:33 - 0:34                               member: pattern_bracket_character_source `a`
-0:34 - 0:35                               member: pattern_bracket_character_source `<`
-0:35 - 0:36                               member: pattern_bracket_character_source `b`
-0:36 - 0:37                             "]"
-0:38 - 0:41                         element: word
-0:38 - 0:41                           pattern_bracket_source
-0:38 - 0:39                             "["
-0:39 - 0:40                             members: pattern_bracket_members_source
-0:39 - 0:40                               member: pattern_bracket_character_source `(`
-0:40 - 0:41                             "]"
-0:42 - 0:45                         element: word
-0:42 - 0:45                           pattern_bracket_source
-0:42 - 0:43                             "["
-0:43 - 0:44                             members: pattern_bracket_members_source
-0:43 - 0:44                               member: pattern_bracket_character_source `)`
-0:44 - 0:45                             "]"
-0:46 - 1:2                          element: word
-0:46 - 1:2                            pattern_bracket_source
-0:46 - 0:47                             "["
-0:47 - 1:1                              members: pattern_bracket_members_source
-0:47 - 0:48                               member: pattern_bracket_character_source `a`
-0:48 - 1:0                                member: pattern_bracket_character_source
-0:48 - 0:49                                 `\n`
-1:0  - 1:1                                member: pattern_bracket_character_source `b`
-1:1  - 1:2                              "]"
-1:2  - 1:3                          ")"
-1:3  - 2:0        separator: newline_list
-1:3  - 2:0          "\n"
-
-==================
-array lexical brackets apply only at an unquoted element start
-:cst
-==================
-a=([x][a b] "[a b]" \[a b] a[x y])
-
-------------------
-
-0:0  - 1:0    program
-0:0  - 1:0      commands: complete_commands
-0:0  - 0:34       command: complete_command
-0:0  - 0:34         body: list
-0:0  - 0:34           and_or: and_or
-0:0  - 0:34             pipeline: pipeline
-0:0  - 0:34               pipe_sequence
-0:0  - 0:34                 command: command
-0:0  - 0:34                   body: simple_command
-0:0  - 0:34                     assignment: assignment_word
-0:0  - 0:1                        name: variable_name `a`
-0:1  - 0:2                        "="
-0:2  - 0:34                       value: array_assignment
-0:2  - 0:3                          "("
-0:3  - 0:8                          element: word
-0:3  - 0:6                            pattern_bracket_source
-0:3  - 0:4                              "["
-0:4  - 0:5                              members: pattern_bracket_members_source
-0:4  - 0:5                                member: pattern_bracket_character_source `x`
-0:5  - 0:6                              "]"
-0:6  - 0:8                            literal `[a`
-0:9  - 0:11                         element: word
-0:9  - 0:11                           literal `b]`
-0:12 - 0:19                         element: word
-0:12 - 0:19                           double_quoted
-0:12 - 0:13                             "\""
-0:13 - 0:18                             double_quote_text `[a b]`
-0:18 - 0:19                             "\""
-0:20 - 0:23                         element: word
-0:20 - 0:22                           escaped_character `\\[`
-0:22 - 0:23                           literal `a`
-0:24 - 0:26                         element: word
-0:24 - 0:26                           literal `b]`
-0:27 - 0:30                         element: word
-0:27 - 0:30                           literal `a[x`
-0:31 - 0:33                         element: word
-0:31 - 0:33                           literal `y]`
-0:33 - 0:34                         ")"
-0:34 - 1:0        separator: newline_list
-0:34 - 1:0          "\n"
-
-==================
-array subscripts retain type-neutral source in both expansion contexts
+Array subscripts retain type-neutral source in both expansion contexts
 :cst
 ==================
 echo ${a[x+y]} $((a[x+y]+1))
@@ -1167,7 +775,7 @@ echo ${a[x+y]} $((a[x+y]+1))
 0:28 - 1:0          "\n"
 
 ==================
-subscript parentheses distinguish unmatched source from arithmetic candidates
+Subscript parentheses distinguish unmatched source from arithmetic candidates
 :cst
 ==================
 a[(]=x; a[)]+=y; declare -A a=([)(]=z); echo "${a[(key)]}" $((a[(key)]+1))
@@ -1290,7 +898,541 @@ a[(]=x; a[)]+=y; declare -A a=([)(]=z); echo "${a[(key)]}" $((a[(key)]+1))
 0:74 - 1:0          "\n"
 
 ==================
-nested substitutions and coprocess arguments retain unmatched subscript parentheses
+Subscript candidates retain arithmetic precedence without resolving array types
+:cst
+==================
+a[x+2*3]=v; : "${a[(i+1)]}"
+------------------
+
+0:0  - 0:27   program
+0:0  - 0:27     commands: complete_commands
+0:0  - 0:27       command: complete_command
+0:0  - 0:27         body: list
+0:0  - 0:10           and_or: and_or
+0:0  - 0:10             pipeline: pipeline
+0:0  - 0:10               pipe_sequence
+0:0  - 0:10                 command: command
+0:0  - 0:10                   body: simple_command
+0:0  - 0:10                     assignment: assignment_word
+0:0  - 0:1                        name: variable_name `a`
+0:1  - 0:8                        subscript: array_subscript
+0:1  - 0:2                          "["
+0:2  - 0:7                          source: subscript_source
+0:2  - 0:7                            candidate: arithmetic_candidate_binary_expression
+0:2  - 0:3                              left: arithmetic_candidate_variable `x`
+0:3  - 0:4                              operator: arithmetic_candidate_operator `+`
+0:4  - 0:7                              right: arithmetic_candidate_binary_expression
+0:4  - 0:5                                left: arithmetic_candidate_number `2`
+0:5  - 0:6                                operator: arithmetic_candidate_operator `*`
+0:6  - 0:7                                right: arithmetic_candidate_number `3`
+0:7  - 0:8                          "]"
+0:8  - 0:9                        "="
+0:9  - 0:10                       value: assignment_value
+0:9  - 0:10                         literal `v`
+0:10 - 0:11           separator: separator_op
+0:10 - 0:11             ";"
+0:12 - 0:27           and_or: and_or
+0:12 - 0:27             pipeline: pipeline
+0:12 - 0:27               pipe_sequence
+0:12 - 0:27                 command: command
+0:12 - 0:27                   body: simple_command
+0:12 - 0:13                     name: word
+0:12 - 0:13                       literal `:`
+0:14 - 0:27                     argument: word
+0:14 - 0:27                       double_quoted
+0:14 - 0:15                         "\""
+0:15 - 0:26                         parameter_expansion
+0:15 - 0:16                           "$"
+0:16 - 0:17                           "{"
+0:17 - 0:25                           parameter: array_reference
+0:17 - 0:18                             name: variable_name `a`
+0:18 - 0:25                             subscript: array_subscript
+0:18 - 0:19                               "["
+0:19 - 0:24                               source: subscript_source
+0:19 - 0:24                                 candidate: parenthesized_arithmetic_candidate
+0:19 - 0:20                                   "("
+0:20 - 0:23                                   expression: arithmetic_candidate_binary_expression
+0:20 - 0:21                                     left: arithmetic_candidate_variable `i`
+0:21 - 0:22                                     operator: arithmetic_candidate_operator `+`
+0:22 - 0:23                                     right: arithmetic_candidate_number `1`
+0:23 - 0:24                                   ")"
+0:24 - 0:25                               "]"
+0:25 - 0:26                           "}"
+0:26 - 0:27                         "\""
+
+==================
+Incomplete arithmetic retains candidate tokens while blank subscripts have no candidate
+:cst
+==================
+: "${a[x+]}" "${a[08]}" "${a[  ]}" "${a[]}"
+------------------
+
+0:0  - 0:43   program
+0:0  - 0:43     commands: complete_commands
+0:0  - 0:43       command: complete_command
+0:0  - 0:43         body: list
+0:0  - 0:43           and_or: and_or
+0:0  - 0:43             pipeline: pipeline
+0:0  - 0:43               pipe_sequence
+0:0  - 0:43                 command: command
+0:0  - 0:43                   body: simple_command
+0:0  - 0:1                      name: word
+0:0  - 0:1                        literal `:`
+0:2  - 0:12                     argument: word
+0:2  - 0:12                       double_quoted
+0:2  - 0:3                          "\""
+0:3  - 0:11                         parameter_expansion
+0:3  - 0:4                            "$"
+0:4  - 0:5                            "{"
+0:5  - 0:10                           parameter: array_reference
+0:5  - 0:6                              name: variable_name `a`
+0:6  - 0:10                             subscript: array_subscript
+0:6  - 0:7                                "["
+0:7  - 0:9                                source: subscript_source
+0:7  - 0:9                                  candidate: arithmetic_candidate_source_expression
+0:7  - 0:8                                    arithmetic_candidate_variable `x`
+0:8  - 0:9                                    arithmetic_candidate_operator `+`
+0:9  - 0:10                               "]"
+0:10 - 0:11                           "}"
+0:11 - 0:12                         "\""
+0:13 - 0:23                     argument: word
+0:13 - 0:23                       double_quoted
+0:13 - 0:14                         "\""
+0:14 - 0:22                         parameter_expansion
+0:14 - 0:15                           "$"
+0:15 - 0:16                           "{"
+0:16 - 0:21                           parameter: array_reference
+0:16 - 0:17                             name: variable_name `a`
+0:17 - 0:21                             subscript: array_subscript
+0:17 - 0:18                               "["
+0:18 - 0:20                               source: subscript_source
+0:18 - 0:20                                 candidate: arithmetic_candidate_source_expression
+0:18 - 0:20                                   subscript_text `08`
+0:20 - 0:21                               "]"
+0:21 - 0:22                           "}"
+0:22 - 0:23                         "\""
+0:24 - 0:34                     argument: word
+0:24 - 0:34                       double_quoted
+0:24 - 0:25                         "\""
+0:25 - 0:33                         parameter_expansion
+0:25 - 0:26                           "$"
+0:26 - 0:27                           "{"
+0:27 - 0:32                           parameter: array_reference
+0:27 - 0:28                             name: variable_name `a`
+0:28 - 0:32                             subscript: array_subscript
+0:28 - 0:29                               "["
+0:29 - 0:31                               source: subscript_source `  `
+0:31 - 0:32                               "]"
+0:32 - 0:33                           "}"
+0:33 - 0:34                         "\""
+0:35 - 0:43                     argument: word
+0:35 - 0:43                       double_quoted
+0:35 - 0:36                         "\""
+0:36 - 0:42                         parameter_expansion
+0:36 - 0:37                           "$"
+0:37 - 0:38                           "{"
+0:38 - 0:41                           parameter: array_reference
+0:38 - 0:39                             name: variable_name `a`
+0:39 - 0:41                             subscript: array_subscript
+0:39 - 0:40                               "["
+0:40 - 0:41                               "]"
+0:41 - 0:42                           "}"
+0:42 - 0:43                         "\""
+
+==================
+Array empty
+==================
+a=()
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (assignment_word
+                    (variable_name)
+                    (array_assignment)))))))))
+    (newline_list)))
+
+==================
+Array words retain leading lexical brackets
+==================
+
+a=([a b] [(] [)] [key]=value)
+
+------------------
+
+(program
+  (linebreak
+    (newline_list))
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (assignment_word
+                    (variable_name)
+                    (array_assignment
+                      (word
+                        (pattern_bracket_source
+                          (pattern_bracket_members_source
+                            (pattern_bracket_character_source)
+                            (pattern_bracket_character_source)
+                            (pattern_bracket_character_source))))
+                      (word
+                        (pattern_bracket_source
+                          (pattern_bracket_members_source
+                            (pattern_bracket_character_source))))
+                      (word
+                        (pattern_bracket_source
+                          (pattern_bracket_members_source
+                            (pattern_bracket_character_source))))
+                      (array_element_assignment
+                        (array_subscript
+                          (subscript_source
+                            (arithmetic_candidate_variable)))
+                        (assignment_value
+                          (literal))))))))))))
+    (newline_list)))
+
+==================
+The extglob operators are plain inside leading bracket payloads
+==================
+
+a=([@(x] [x@(y] [[:@(x{a,b}:]])
+a[@(x] b
+
+------------------
+
+(program
+  (linebreak
+    (newline_list))
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (assignment_word
+                    (variable_name)
+                    (array_assignment
+                      (word
+                        (pattern_bracket_source
+                          (pattern_bracket_members_source
+                            (pattern_bracket_character_source)
+                            (pattern_bracket_character_source)
+                            (pattern_bracket_character_source))))
+                      (word
+                        (pattern_bracket_source
+                          (pattern_bracket_members_source
+                            (pattern_bracket_character_source)
+                            (pattern_bracket_character_source)
+                            (pattern_bracket_character_source)
+                            (pattern_bracket_character_source))))
+                      (word
+                        (pattern_bracket_source
+                          (pattern_bracket_members_source
+                            (pattern_character_class_source
+                              (pattern_character_class_content_source)
+                              (brace_expansion
+                                (brace_alternative
+                                  (literal))
+                                (brace_alternative
+                                  (literal))))))))))))))))
+    (newline_list)
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (word
+                    (literal)
+                    (pattern_bracket_source
+                      (pattern_bracket_members_source
+                        (pattern_bracket_character_source)
+                        (pattern_bracket_character_source)
+                        (pattern_bracket_character_source))))
+                  (word
+                    (literal)))))))))
+    (newline_list)))
+
+==================
+Array words apply lexical brackets only at an unquoted start
+==================
+
+a=([x][a b] \[a b] a[x y])
+
+------------------
+
+(program
+  (linebreak
+    (newline_list))
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (assignment_word
+                    (variable_name)
+                    (array_assignment
+                      (word
+                        (pattern_bracket_source
+                          (pattern_bracket_members_source
+                            (pattern_bracket_character_source)))
+                        (literal))
+                      (word
+                        (literal))
+                      (word
+                        (escaped_character)
+                        (literal))
+                      (word
+                        (literal))
+                      (word
+                        (literal))
+                      (word
+                        (literal)))))))))))
+    (newline_list)))
+
+==================
+Array elements retain ordinary quoting and reserved spellings in nested contexts
+:cst
+==================
+a=(for); : "$(a=(\( \)))"; coproc worker a=(for time "if")
+
+------------------
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:58       command: complete_command
+0:0  - 0:58         body: list
+0:0  - 0:7            and_or: and_or
+0:0  - 0:7              pipeline: pipeline
+0:0  - 0:7                pipe_sequence
+0:0  - 0:7                  command: command
+0:0  - 0:7                    body: simple_command
+0:0  - 0:7                      assignment: assignment_word
+0:0  - 0:1                        name: variable_name `a`
+0:1  - 0:2                        "="
+0:2  - 0:7                        value: array_assignment
+0:2  - 0:3                          "("
+0:3  - 0:6                          element: word
+0:3  - 0:6                            literal `for`
+0:6  - 0:7                          ")"
+0:7  - 0:8            separator: separator_op
+0:7  - 0:8              ";"
+0:9  - 0:25           and_or: and_or
+0:9  - 0:25             pipeline: pipeline
+0:9  - 0:25               pipe_sequence
+0:9  - 0:25                 command: command
+0:9  - 0:25                   body: simple_command
+0:9  - 0:10                     name: word
+0:9  - 0:10                       literal `:`
+0:11 - 0:25                     argument: word
+0:11 - 0:25                       double_quoted
+0:11 - 0:12                         "\""
+0:12 - 0:24                         command_substitution
+0:12 - 0:13                           "$"
+0:13 - 0:14                           "("
+0:14 - 0:23                           body: command_substitution_body
+0:14 - 0:23                             complete_commands
+0:14 - 0:23                               command: complete_command
+0:14 - 0:23                                 body: list
+0:14 - 0:23                                   and_or: and_or
+0:14 - 0:23                                     pipeline: pipeline
+0:14 - 0:23                                       pipe_sequence
+0:14 - 0:23                                         command: command
+0:14 - 0:23                                           body: simple_command
+0:14 - 0:23                                             assignment: assignment_word
+0:14 - 0:15                                               name: variable_name `a`
+0:15 - 0:16                                               "="
+0:16 - 0:23                                               value: array_assignment
+0:16 - 0:17                                                 "("
+0:17 - 0:19                                                 element: word
+0:17 - 0:19                                                   escaped_character `\\(`
+0:20 - 0:22                                                 element: word
+0:20 - 0:22                                                   escaped_character `\\)`
+0:22 - 0:23                                                 ")"
+0:23 - 0:24                           ")"
+0:24 - 0:25                         "\""
+0:25 - 0:26           separator: separator_op
+0:25 - 0:26             ";"
+0:27 - 0:58           and_or: and_or
+0:27 - 0:58             pipeline: pipeline
+0:27 - 0:58               pipe_sequence
+0:27 - 0:58                 command: command
+0:27 - 0:58                   body: coproc
+0:27 - 0:33                     coproc_keyword `coproc`
+0:34 - 0:58                     body: simple_command
+0:34 - 0:40                       name: word
+0:34 - 0:40                         literal `worker`
+0:41 - 0:58                       argument: assignment_word
+0:41 - 0:42                         name: variable_name `a`
+0:42 - 0:43                         "="
+0:43 - 0:58                         value: array_assignment
+0:43 - 0:44                           "("
+0:44 - 0:47                           element: word
+0:44 - 0:47                             literal `for`
+0:48 - 0:52                           element: word
+0:48 - 0:52                             literal `time`
+0:53 - 0:57                           element: word
+0:53 - 0:57                             double_quoted
+0:53 - 0:54                               "\""
+0:54 - 0:56                               double_quote_text `if`
+0:56 - 0:57                               "\""
+0:57 - 0:58                           ")"
+0:58 - 1:0        separator: newline_list
+0:58 - 1:0          "\n"
+
+==================
+Array words keep leading lexical brackets across whitespace and operators
+:cst
+==================
+declare -A a=([a b] [a;b] [a|b] [a<b] [(] [)] [a
+b])
+
+------------------
+
+0:0  - 2:0    program
+0:0  - 2:0      commands: complete_commands
+0:0  - 1:3        command: complete_command
+0:0  - 1:3          body: list
+0:0  - 1:3            and_or: and_or
+0:0  - 1:3              pipeline: pipeline
+0:0  - 1:3                pipe_sequence
+0:0  - 1:3                  command: command
+0:0  - 1:3                    body: simple_command
+0:0  - 0:7                      name: declaration_name `declare`
+0:8  - 0:10                     argument: word
+0:8  - 0:10                       literal `-A`
+0:11 - 1:3                      assignment: assignment_word
+0:11 - 0:12                       name: variable_name `a`
+0:12 - 0:13                       "="
+0:13 - 1:3                        value: array_assignment
+0:13 - 0:14                         "("
+0:14 - 0:19                         element: word
+0:14 - 0:19                           pattern_bracket_source
+0:14 - 0:15                             "["
+0:15 - 0:18                             members: pattern_bracket_members_source
+0:15 - 0:16                               member: pattern_bracket_character_source `a`
+0:16 - 0:17                               member: pattern_bracket_character_source ` `
+0:17 - 0:18                               member: pattern_bracket_character_source `b`
+0:18 - 0:19                             "]"
+0:20 - 0:25                         element: word
+0:20 - 0:25                           pattern_bracket_source
+0:20 - 0:21                             "["
+0:21 - 0:24                             members: pattern_bracket_members_source
+0:21 - 0:22                               member: pattern_bracket_character_source `a`
+0:22 - 0:23                               member: pattern_bracket_character_source `;`
+0:23 - 0:24                               member: pattern_bracket_character_source `b`
+0:24 - 0:25                             "]"
+0:26 - 0:31                         element: word
+0:26 - 0:31                           pattern_bracket_source
+0:26 - 0:27                             "["
+0:27 - 0:30                             members: pattern_bracket_members_source
+0:27 - 0:28                               member: pattern_bracket_character_source `a`
+0:28 - 0:29                               member: pattern_bracket_character_source `|`
+0:29 - 0:30                               member: pattern_bracket_character_source `b`
+0:30 - 0:31                             "]"
+0:32 - 0:37                         element: word
+0:32 - 0:37                           pattern_bracket_source
+0:32 - 0:33                             "["
+0:33 - 0:36                             members: pattern_bracket_members_source
+0:33 - 0:34                               member: pattern_bracket_character_source `a`
+0:34 - 0:35                               member: pattern_bracket_character_source `<`
+0:35 - 0:36                               member: pattern_bracket_character_source `b`
+0:36 - 0:37                             "]"
+0:38 - 0:41                         element: word
+0:38 - 0:41                           pattern_bracket_source
+0:38 - 0:39                             "["
+0:39 - 0:40                             members: pattern_bracket_members_source
+0:39 - 0:40                               member: pattern_bracket_character_source `(`
+0:40 - 0:41                             "]"
+0:42 - 0:45                         element: word
+0:42 - 0:45                           pattern_bracket_source
+0:42 - 0:43                             "["
+0:43 - 0:44                             members: pattern_bracket_members_source
+0:43 - 0:44                               member: pattern_bracket_character_source `)`
+0:44 - 0:45                             "]"
+0:46 - 1:2                          element: word
+0:46 - 1:2                            pattern_bracket_source
+0:46 - 0:47                             "["
+0:47 - 1:1                              members: pattern_bracket_members_source
+0:47 - 0:48                               member: pattern_bracket_character_source `a`
+0:48 - 1:0                                member: pattern_bracket_character_source
+0:48 - 0:49                                 `\n`
+1:0  - 1:1                                member: pattern_bracket_character_source `b`
+1:1  - 1:2                              "]"
+1:2  - 1:3                          ")"
+1:3  - 2:0        separator: newline_list
+1:3  - 2:0          "\n"
+
+==================
+Array lexical brackets apply only at an unquoted element start
+:cst
+==================
+a=([x][a b] "[a b]" \[a b] a[x y])
+
+------------------
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:34       command: complete_command
+0:0  - 0:34         body: list
+0:0  - 0:34           and_or: and_or
+0:0  - 0:34             pipeline: pipeline
+0:0  - 0:34               pipe_sequence
+0:0  - 0:34                 command: command
+0:0  - 0:34                   body: simple_command
+0:0  - 0:34                     assignment: assignment_word
+0:0  - 0:1                        name: variable_name `a`
+0:1  - 0:2                        "="
+0:2  - 0:34                       value: array_assignment
+0:2  - 0:3                          "("
+0:3  - 0:8                          element: word
+0:3  - 0:6                            pattern_bracket_source
+0:3  - 0:4                              "["
+0:4  - 0:5                              members: pattern_bracket_members_source
+0:4  - 0:5                                member: pattern_bracket_character_source `x`
+0:5  - 0:6                              "]"
+0:6  - 0:8                            literal `[a`
+0:9  - 0:11                         element: word
+0:9  - 0:11                           literal `b]`
+0:12 - 0:19                         element: word
+0:12 - 0:19                           double_quoted
+0:12 - 0:13                             "\""
+0:13 - 0:18                             double_quote_text `[a b]`
+0:18 - 0:19                             "\""
+0:20 - 0:23                         element: word
+0:20 - 0:22                           escaped_character `\\[`
+0:22 - 0:23                           literal `a`
+0:24 - 0:26                         element: word
+0:24 - 0:26                           literal `b]`
+0:27 - 0:30                         element: word
+0:27 - 0:30                           literal `a[x`
+0:31 - 0:33                         element: word
+0:31 - 0:33                           literal `y]`
+0:33 - 0:34                         ")"
+0:34 - 1:0        separator: newline_list
+0:34 - 1:0          "\n"
+
+==================
+Nested substitutions and coprocess arguments retain unmatched subscript parentheses
 :cst
 ==================
 a[$(coproc worker b[ ) ]=x c=(1))]=y; echo $(a[(]=x)
@@ -1389,70 +1531,7 @@ a[$(coproc worker b[ ) ]=x c=(1))]=y; echo $(a[(]=x)
 0:52 - 1:0          "\n"
 
 ==================
-subscript candidates retain arithmetic precedence without resolving array types
-:cst
-==================
-a[x+2*3]=v; : "${a[(i+1)]}"
-------------------
-
-0:0  - 0:27   program
-0:0  - 0:27     commands: complete_commands
-0:0  - 0:27       command: complete_command
-0:0  - 0:27         body: list
-0:0  - 0:10           and_or: and_or
-0:0  - 0:10             pipeline: pipeline
-0:0  - 0:10               pipe_sequence
-0:0  - 0:10                 command: command
-0:0  - 0:10                   body: simple_command
-0:0  - 0:10                     assignment: assignment_word
-0:0  - 0:1                        name: variable_name `a`
-0:1  - 0:8                        subscript: array_subscript
-0:1  - 0:2                          "["
-0:2  - 0:7                          source: subscript_source
-0:2  - 0:7                            candidate: arithmetic_candidate_binary_expression
-0:2  - 0:3                              left: arithmetic_candidate_variable `x`
-0:3  - 0:4                              operator: arithmetic_candidate_operator `+`
-0:4  - 0:7                              right: arithmetic_candidate_binary_expression
-0:4  - 0:5                                left: arithmetic_candidate_number `2`
-0:5  - 0:6                                operator: arithmetic_candidate_operator `*`
-0:6  - 0:7                                right: arithmetic_candidate_number `3`
-0:7  - 0:8                          "]"
-0:8  - 0:9                        "="
-0:9  - 0:10                       value: assignment_value
-0:9  - 0:10                         literal `v`
-0:10 - 0:11           separator: separator_op
-0:10 - 0:11             ";"
-0:12 - 0:27           and_or: and_or
-0:12 - 0:27             pipeline: pipeline
-0:12 - 0:27               pipe_sequence
-0:12 - 0:27                 command: command
-0:12 - 0:27                   body: simple_command
-0:12 - 0:13                     name: word
-0:12 - 0:13                       literal `:`
-0:14 - 0:27                     argument: word
-0:14 - 0:27                       double_quoted
-0:14 - 0:15                         "\""
-0:15 - 0:26                         parameter_expansion
-0:15 - 0:16                           "$"
-0:16 - 0:17                           "{"
-0:17 - 0:25                           parameter: array_reference
-0:17 - 0:18                             name: variable_name `a`
-0:18 - 0:25                             subscript: array_subscript
-0:18 - 0:19                               "["
-0:19 - 0:24                               source: subscript_source
-0:19 - 0:24                                 candidate: parenthesized_arithmetic_candidate
-0:19 - 0:20                                   "("
-0:20 - 0:23                                   expression: arithmetic_candidate_binary_expression
-0:20 - 0:21                                     left: arithmetic_candidate_variable `i`
-0:21 - 0:22                                     operator: arithmetic_candidate_operator `+`
-0:22 - 0:23                                     right: arithmetic_candidate_number `1`
-0:23 - 0:24                                   ")"
-0:24 - 0:25                               "]"
-0:25 - 0:26                           "}"
-0:26 - 0:27                         "\""
-
-==================
-subscript candidates share expansions and retain independently neutral nested subscripts
+Subscript candidates share expansions and retain independently neutral nested subscripts
 :cst
 ==================
 : "${a[b[)]+$(printf 2)+$((1+2))]}"
@@ -1524,186 +1603,87 @@ subscript candidates share expansions and retain independently neutral nested su
 0:34 - 0:35                         "\""
 
 ==================
-incomplete arithmetic retains candidate tokens while blank subscripts have no candidate
-:cst
-==================
-: "${a[x+]}" "${a[08]}" "${a[  ]}" "${a[]}"
-------------------
-
-0:0  - 0:43   program
-0:0  - 0:43     commands: complete_commands
-0:0  - 0:43       command: complete_command
-0:0  - 0:43         body: list
-0:0  - 0:43           and_or: and_or
-0:0  - 0:43             pipeline: pipeline
-0:0  - 0:43               pipe_sequence
-0:0  - 0:43                 command: command
-0:0  - 0:43                   body: simple_command
-0:0  - 0:1                      name: word
-0:0  - 0:1                        literal `:`
-0:2  - 0:12                     argument: word
-0:2  - 0:12                       double_quoted
-0:2  - 0:3                          "\""
-0:3  - 0:11                         parameter_expansion
-0:3  - 0:4                            "$"
-0:4  - 0:5                            "{"
-0:5  - 0:10                           parameter: array_reference
-0:5  - 0:6                              name: variable_name `a`
-0:6  - 0:10                             subscript: array_subscript
-0:6  - 0:7                                "["
-0:7  - 0:9                                source: subscript_source
-0:7  - 0:9                                  candidate: arithmetic_candidate_source_expression
-0:7  - 0:8                                    arithmetic_candidate_variable `x`
-0:8  - 0:9                                    arithmetic_candidate_operator `+`
-0:9  - 0:10                               "]"
-0:10 - 0:11                           "}"
-0:11 - 0:12                         "\""
-0:13 - 0:23                     argument: word
-0:13 - 0:23                       double_quoted
-0:13 - 0:14                         "\""
-0:14 - 0:22                         parameter_expansion
-0:14 - 0:15                           "$"
-0:15 - 0:16                           "{"
-0:16 - 0:21                           parameter: array_reference
-0:16 - 0:17                             name: variable_name `a`
-0:17 - 0:21                             subscript: array_subscript
-0:17 - 0:18                               "["
-0:18 - 0:20                               source: subscript_source
-0:18 - 0:20                                 candidate: arithmetic_candidate_source_expression
-0:18 - 0:20                                   subscript_text `08`
-0:20 - 0:21                               "]"
-0:21 - 0:22                           "}"
-0:22 - 0:23                         "\""
-0:24 - 0:34                     argument: word
-0:24 - 0:34                       double_quoted
-0:24 - 0:25                         "\""
-0:25 - 0:33                         parameter_expansion
-0:25 - 0:26                           "$"
-0:26 - 0:27                           "{"
-0:27 - 0:32                           parameter: array_reference
-0:27 - 0:28                             name: variable_name `a`
-0:28 - 0:32                             subscript: array_subscript
-0:28 - 0:29                               "["
-0:29 - 0:31                               source: subscript_source `  `
-0:31 - 0:32                               "]"
-0:32 - 0:33                           "}"
-0:33 - 0:34                         "\""
-0:35 - 0:43                     argument: word
-0:35 - 0:43                       double_quoted
-0:35 - 0:36                         "\""
-0:36 - 0:42                         parameter_expansion
-0:36 - 0:37                           "$"
-0:37 - 0:38                           "{"
-0:38 - 0:41                           parameter: array_reference
-0:38 - 0:39                             name: variable_name `a`
-0:39 - 0:41                             subscript: array_subscript
-0:39 - 0:40                               "["
-0:40 - 0:41                               "]"
-0:41 - 0:42                           "}"
-0:42 - 0:43                         "\""
-
-==================
-compound assignment boundaries reject "a=([)\n"
+Compound assignment boundaries reject "a=([)\n"
 :error
 ==================
 a=([)
 
 ------------------
 
-
-
 ==================
-compound assignment boundaries reject "a=([x)\n"
+Compound assignment boundaries reject "a=([x)\n"
 :error
 ==================
 a=([x)
 
 ------------------
 
-
-
 ==================
-compound assignment boundaries reject "declare -A a=([x)\n"
+Compound assignment boundaries reject "declare -A a=([x)\n"
 :error
 ==================
 declare -A a=([x)
 
 ------------------
 
-
-
 ==================
-compound assignment boundaries reject "x=y >out b=(one)\n"
+Compound assignment boundaries reject "x=y >out b=(one)\n"
 :error
 ==================
 x=y >out b=(one)
 
 ------------------
 
-
-
 ==================
-compound assignment boundaries reject "x=y>out b=(one)\n"
+Compound assignment boundaries reject "x=y>out b=(one)\n"
 :error
 ==================
 x=y>out b=(one)
 
 ------------------
 
-
-
 ==================
-compound assignment boundaries reject "x=y >out c=z b=(one)\n"
+Compound assignment boundaries reject "x=y >out c=z b=(one)\n"
 :error
 ==================
 x=y >out c=z b=(one)
 
 ------------------
 
-
-
 ==================
-compound assignment boundaries reject ">out x=y 2>err b=(one)\n"
+Compound assignment boundaries reject ">out x=y 2>err b=(one)\n"
 :error
 ==================
 >out x=y 2>err b=(one)
 
 ------------------
 
-
-
 ==================
-compound assignment boundaries reject "x=() >out declare b=(one)\n"
+Compound assignment boundaries reject "x=() >out declare b=(one)\n"
 :error
 ==================
 x=() >out declare b=(one)
 
 ------------------
 
-
-
 ==================
-compound assignment boundaries reject "x=y >out declare a=x b+=(one)\n"
+Compound assignment boundaries reject "x=y >out declare a=x b+=(one)\n"
 :error
 ==================
 x=y >out declare a=x b+=(one)
 
 ------------------
 
-
-
 ==================
-array missing close "a=(one two\n"
+Array missing close "a=(one two\n"
 :error
 ==================
 a=(one two
 
 ------------------
 
-
-
 ==================
-ordinary command array argument "echo a=(one two)\n"
+Ordinary command array argument "echo a=(one two)\n"
 :error
 ==================
 echo a=(one two)

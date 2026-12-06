@@ -1,45 +1,5 @@
 ==================
-backquote substitution retains nested command source
-==================
-echo `printf '%s' "$x"`
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (backquote_substitution
-                      body: (backquote_substitution_body
-                        (complete_commands
-                          command: (complete_command
-                            body: (list
-                              and_or: (and_or
-                                pipeline: (pipeline
-                                  (pipe_sequence
-                                    command: (command
-                                      body: (simple_command
-                                        name: (word
-                                          (literal))
-                                        argument: (word
-                                          (single_quoted
-                                            (single_quote_content)))
-                                        argument: (word
-                                          (double_quoted
-                                            (parameter_expansion
-                                              parameter: (variable_name))))))))))))))))))))))
-    separator: (newline_list)))
-
-==================
-backquote nesting
+Backquote nesting
 ==================
 [[ x == $(
 echo `printf "%s" @(a|b) ${x//a/b}`
@@ -115,7 +75,297 @@ echo `printf "%s" @(a|b) ${x//a/b}`
     (newline_list)))
 
 ==================
-backquotes join continued lines inside single quotes
+Backquote substitution retains nested command source
+==================
+echo `printf '%s' "$x"`
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (backquote_substitution
+                      body: (backquote_substitution_body
+                        (complete_commands
+                          command: (complete_command
+                            body: (list
+                              and_or: (and_or
+                                pipeline: (pipeline
+                                  (pipe_sequence
+                                    command: (command
+                                      body: (simple_command
+                                        name: (word
+                                          (literal))
+                                        argument: (word
+                                          (single_quoted
+                                            (single_quote_content)))
+                                        argument: (word
+                                          (double_quoted
+                                            (parameter_expansion
+                                              parameter: (variable_name))))))))))))))))))))))
+    separator: (newline_list)))
+
+==================
+Nested parameter values retain inherited quote removal
+==================
+: "${x:-${y:-"`echo \"1\"`"}}" "${x:-"${y:-"`echo \"1\"`"}"}"
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (double_quoted
+                      (parameter_expansion
+                        parameter: (variable_name)
+                        operator: (parameter_value_operator)
+                        word: (parameter_word
+                          (parameter_expansion
+                            parameter: (variable_name)
+                            operator: (parameter_value_operator)
+                            word: (parameter_word
+                              (double_quoted
+                                (backquote_substitution
+                                  body: (backquote_substitution_body
+                                    (complete_commands
+                                      command: (complete_command
+                                        body: (list
+                                          and_or: (and_or
+                                            pipeline: (pipeline
+                                              (pipe_sequence
+                                                command: (command
+                                                  body: (simple_command
+                                                    name: (word
+                                                      (literal))
+                                                    argument: (word
+                                                      (escaped_character)
+                                                      (literal)
+                                                      (escaped_character)))))))))))))))))))
+                  argument: (word
+                    (double_quoted
+                      (parameter_expansion
+                        parameter: (variable_name)
+                        operator: (parameter_value_operator)
+                        word: (parameter_word
+                          (double_quoted
+                            (parameter_expansion
+                              parameter: (variable_name)
+                              operator: (parameter_value_operator)
+                              word: (parameter_word
+                                (double_quoted
+                                  (backquote_substitution
+                                    body: (backquote_substitution_body
+                                      (complete_commands
+                                        command: (complete_command
+                                          body: (list
+                                            and_or: (and_or
+                                              pipeline: (pipeline
+                                                (pipe_sequence
+                                                  command: (command
+                                                    body: (simple_command
+                                                      name: (word
+                                                        (literal))
+                                                      argument: (word
+                                                        (escaped_character)
+                                                        (literal)
+                                                        (escaped_character)))))))))))))))))))))))))))
+    separator: (newline_list)))
+
+==================
+Parameter errors and nested values apply their own quote context
+==================
+: "${x:?${y:-"`echo \"1\"`"}}" "${x:?"${y:-"`echo \"1\"`"}"}" "${x:-"${y:?"`echo \"1\"`"}"}"
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (double_quoted
+                      (parameter_expansion
+                        parameter: (variable_name)
+                        operator: (parameter_value_operator)
+                        word: (parameter_word
+                          (parameter_expansion
+                            parameter: (variable_name)
+                            operator: (parameter_value_operator)
+                            word: (parameter_word
+                              (double_quoted
+                                (backquote_substitution
+                                  body: (backquote_substitution_body
+                                    (complete_commands
+                                      command: (complete_command
+                                        body: (list
+                                          and_or: (and_or
+                                            pipeline: (pipeline
+                                              (pipe_sequence
+                                                command: (command
+                                                  body: (simple_command
+                                                    name: (word
+                                                      (literal))
+                                                    argument: (word
+                                                      (double_quoted
+                                                        (double_quote_text))))))))))))))))))))
+                  argument: (word
+                    (double_quoted
+                      (parameter_expansion
+                        parameter: (variable_name)
+                        operator: (parameter_value_operator)
+                        word: (parameter_word
+                          (double_quoted
+                            (parameter_expansion
+                              parameter: (variable_name)
+                              operator: (parameter_value_operator)
+                              word: (parameter_word
+                                (double_quoted
+                                  (backquote_substitution
+                                    body: (backquote_substitution_body
+                                      (complete_commands
+                                        command: (complete_command
+                                          body: (list
+                                            and_or: (and_or
+                                              pipeline: (pipeline
+                                                (pipe_sequence
+                                                  command: (command
+                                                    body: (simple_command
+                                                      name: (word
+                                                        (literal))
+                                                      argument: (word
+                                                        (escaped_character)
+                                                        (literal)
+                                                        (escaped_character))))))))))))))))))))
+                  argument: (word
+                    (double_quoted
+                      (parameter_expansion
+                        parameter: (variable_name)
+                        operator: (parameter_value_operator)
+                        word: (parameter_word
+                          (double_quoted
+                            (parameter_expansion
+                              parameter: (variable_name)
+                              operator: (parameter_value_operator)
+                              word: (parameter_word
+                                (double_quoted
+                                  (backquote_substitution
+                                    body: (backquote_substitution_body
+                                      (complete_commands
+                                        command: (complete_command
+                                          body: (list
+                                            and_or: (and_or
+                                              pipeline: (pipeline
+                                                (pipe_sequence
+                                                  command: (command
+                                                    body: (simple_command
+                                                      name: (word
+                                                        (literal))
+                                                      argument: (word
+                                                        (double_quoted
+                                                          (double_quote_text))))))))))))))))))))))))))))
+    separator: (newline_list)))
+
+==================
+Nested pattern values acquire quotation only from an inner quote
+==================
+: "${x#${y:-"`echo \"1\"`"}}" "${x#"${y:-"`echo \"1\"`"}"}"
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (double_quoted
+                      (parameter_expansion
+                        parameter: (variable_name)
+                        operator: (parameter_pattern_operator)
+                        pattern: (parameter_pattern
+                          (parameter_expansion
+                            parameter: (variable_name)
+                            operator: (parameter_value_operator)
+                            word: (parameter_word
+                              (double_quoted
+                                (backquote_substitution
+                                  body: (backquote_substitution_body
+                                    (complete_commands
+                                      command: (complete_command
+                                        body: (list
+                                          and_or: (and_or
+                                            pipeline: (pipeline
+                                              (pipe_sequence
+                                                command: (command
+                                                  body: (simple_command
+                                                    name: (word
+                                                      (literal))
+                                                    argument: (word
+                                                      (double_quoted
+                                                        (double_quote_text))))))))))))))))))))
+                  argument: (word
+                    (double_quoted
+                      (parameter_expansion
+                        parameter: (variable_name)
+                        operator: (parameter_pattern_operator)
+                        pattern: (parameter_pattern
+                          (double_quoted
+                            (parameter_expansion
+                              parameter: (variable_name)
+                              operator: (parameter_value_operator)
+                              word: (parameter_word
+                                (double_quoted
+                                  (backquote_substitution
+                                    body: (backquote_substitution_body
+                                      (complete_commands
+                                        command: (complete_command
+                                          body: (list
+                                            and_or: (and_or
+                                              pipeline: (pipeline
+                                                (pipe_sequence
+                                                  command: (command
+                                                    body: (simple_command
+                                                      name: (word
+                                                        (literal))
+                                                      argument: (word
+                                                        (escaped_character)
+                                                        (literal)
+                                                        (escaped_character)))))))))))))))))))))))))))
+    separator: (newline_list)))
+
+==================
+Backquotes join continued lines inside single quotes
 ==================
 : `printf %s 'a\
 b'`
@@ -155,150 +405,7 @@ b'`
     (newline_list)))
 
 ==================
-closing backquote ends arithmetic and quoted source
-:error
-==================
-: `$((`))`
-x=`((`))`
-: `for ((`;;)); do :; done`
-
-------------------
-
-==================
-escaped double quotes decode only directly inside double quotes
-==================
-echo "`echo \"a\"`" "${x:-`echo \"a\"`}" $((`echo \"1\"`)) ${!x`echo \"a\"`*}
-[[ a =~ `echo \"a\"` ]]
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (double_quoted
-                      (backquote_substitution
-                        body: (backquote_substitution_body
-                          (complete_commands
-                            command: (complete_command
-                              body: (list
-                                and_or: (and_or
-                                  pipeline: (pipeline
-                                    (pipe_sequence
-                                      command: (command
-                                        body: (simple_command
-                                          name: (word
-                                            (literal))
-                                          argument: (word
-                                            (double_quoted
-                                              (double_quote_text)))))))))))))))
-                  argument: (word
-                    (double_quoted
-                      (parameter_expansion
-                        parameter: (variable_name)
-                        operator: (parameter_value_operator)
-                        word: (parameter_word
-                          (backquote_substitution
-                            body: (backquote_substitution_body
-                              (complete_commands
-                                command: (complete_command
-                                  body: (list
-                                    and_or: (and_or
-                                      pipeline: (pipeline
-                                        (pipe_sequence
-                                          command: (command
-                                            body: (simple_command
-                                              name: (word
-                                                (literal))
-                                              argument: (word
-                                                (escaped_character)
-                                                (literal)
-                                                (escaped_character))))))))))))))))
-                  argument: (word
-                    (arithmetic_expansion
-                      expression: (backquote_substitution
-                        body: (backquote_substitution_body
-                          (complete_commands
-                            command: (complete_command
-                              body: (list
-                                and_or: (and_or
-                                  pipeline: (pipeline
-                                    (pipe_sequence
-                                      command: (command
-                                        body: (simple_command
-                                          name: (word
-                                            (literal))
-                                          argument: (word
-                                            (escaped_character)
-                                            (literal)
-                                            (escaped_character))))))))))))))
-                  argument: (word
-                    (parameter_expansion
-                      operator: (parameter_indirection_operator)
-                      prefix: (parameter_name_prefix
-                        (literal)
-                        (backquote_substitution
-                          body: (backquote_substitution_body
-                            (complete_commands
-                              command: (complete_command
-                                body: (list
-                                  and_or: (and_or
-                                    pipeline: (pipeline
-                                      (pipe_sequence
-                                        command: (command
-                                          body: (simple_command
-                                            name: (word
-                                              (literal))
-                                            argument: (word
-                                              (escaped_character)
-                                              (literal)
-                                              (escaped_character)))))))))))))
-                      operator: (parameter_names_operator))))))))))
-    separator: (newline_list)
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    condition: (conditional_binary_expression
-                      left: (word
-                        (literal))
-                      operator: (conditional_regex_operator)
-                      right: (regex_operand
-                        expression: (regex_source_expression
-                          (backquote_substitution
-                            body: (backquote_substitution_body
-                              (complete_commands
-                                command: (complete_command
-                                  body: (list
-                                    and_or: (and_or
-                                      pipeline: (pipeline
-                                        (pipe_sequence
-                                          command: (command
-                                            body: (simple_command
-                                              name: (word
-                                                (literal))
-                                              argument: (word
-                                                (escaped_character)
-                                                (literal)
-                                                (escaped_character)))))))))))))))
-                    (conditional_close)))))))))
-    separator: (newline_list)))
-
-==================
-command words after escaped backslashes and a continuation keep quoted segments
+Command words after escaped backslashes and a continuation keep quoted segments
 ==================
 echo `\\\
 \'a'`
@@ -373,7 +480,7 @@ echo `x; \\\
     separator: (newline_list)))
 
 ==================
-quoted parameter value operators preserve escaped backquote quotes
+Quoted parameter value operators preserve escaped backquote quotes
 ==================
 : "${x-"`echo \"1\"`"}" "${x:-"`echo \"1\"`"}" "${x="`echo \"1\"`"}" "${x:="`echo \"1\"`"}" "${x+"`echo \"1\"`"}" "${x:+"`echo \"1\"`"}"
 
@@ -531,7 +638,7 @@ quoted parameter value operators preserve escaped backquote quotes
     separator: (newline_list)))
 
 ==================
-unquoted parameter words decode quotes in their own double quotes
+Unquoted parameter words decode quotes in their own double quotes
 ==================
 : ${x:-"`echo \"1\"`"}
 
@@ -572,82 +679,7 @@ unquoted parameter words decode quotes in their own double quotes
     separator: (newline_list)))
 
 ==================
-nested parameter values retain inherited quote removal
-==================
-: "${x:-${y:-"`echo \"1\"`"}}" "${x:-"${y:-"`echo \"1\"`"}"}"
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (double_quoted
-                      (parameter_expansion
-                        parameter: (variable_name)
-                        operator: (parameter_value_operator)
-                        word: (parameter_word
-                          (parameter_expansion
-                            parameter: (variable_name)
-                            operator: (parameter_value_operator)
-                            word: (parameter_word
-                              (double_quoted
-                                (backquote_substitution
-                                  body: (backquote_substitution_body
-                                    (complete_commands
-                                      command: (complete_command
-                                        body: (list
-                                          and_or: (and_or
-                                            pipeline: (pipeline
-                                              (pipe_sequence
-                                                command: (command
-                                                  body: (simple_command
-                                                    name: (word
-                                                      (literal))
-                                                    argument: (word
-                                                      (escaped_character)
-                                                      (literal)
-                                                      (escaped_character)))))))))))))))))))
-                  argument: (word
-                    (double_quoted
-                      (parameter_expansion
-                        parameter: (variable_name)
-                        operator: (parameter_value_operator)
-                        word: (parameter_word
-                          (double_quoted
-                            (parameter_expansion
-                              parameter: (variable_name)
-                              operator: (parameter_value_operator)
-                              word: (parameter_word
-                                (double_quoted
-                                  (backquote_substitution
-                                    body: (backquote_substitution_body
-                                      (complete_commands
-                                        command: (complete_command
-                                          body: (list
-                                            and_or: (and_or
-                                              pipeline: (pipeline
-                                                (pipe_sequence
-                                                  command: (command
-                                                    body: (simple_command
-                                                      name: (word
-                                                        (literal))
-                                                      argument: (word
-                                                        (escaped_character)
-                                                        (literal)
-                                                        (escaped_character)))))))))))))))))))))))))))
-    separator: (newline_list)))
-
-==================
-parameter error words reset inherited backquote quoting
+Parameter error words reset inherited backquote quoting
 ==================
 : "${x?"`echo \"1\"`"}" "${x:?"`echo \"1\"`"}"
 
@@ -711,108 +743,7 @@ parameter error words reset inherited backquote quoting
     separator: (newline_list)))
 
 ==================
-parameter errors and nested values apply their own quote context
-==================
-: "${x:?${y:-"`echo \"1\"`"}}" "${x:?"${y:-"`echo \"1\"`"}"}" "${x:-"${y:?"`echo \"1\"`"}"}"
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (double_quoted
-                      (parameter_expansion
-                        parameter: (variable_name)
-                        operator: (parameter_value_operator)
-                        word: (parameter_word
-                          (parameter_expansion
-                            parameter: (variable_name)
-                            operator: (parameter_value_operator)
-                            word: (parameter_word
-                              (double_quoted
-                                (backquote_substitution
-                                  body: (backquote_substitution_body
-                                    (complete_commands
-                                      command: (complete_command
-                                        body: (list
-                                          and_or: (and_or
-                                            pipeline: (pipeline
-                                              (pipe_sequence
-                                                command: (command
-                                                  body: (simple_command
-                                                    name: (word
-                                                      (literal))
-                                                    argument: (word
-                                                      (double_quoted
-                                                        (double_quote_text))))))))))))))))))))
-                  argument: (word
-                    (double_quoted
-                      (parameter_expansion
-                        parameter: (variable_name)
-                        operator: (parameter_value_operator)
-                        word: (parameter_word
-                          (double_quoted
-                            (parameter_expansion
-                              parameter: (variable_name)
-                              operator: (parameter_value_operator)
-                              word: (parameter_word
-                                (double_quoted
-                                  (backquote_substitution
-                                    body: (backquote_substitution_body
-                                      (complete_commands
-                                        command: (complete_command
-                                          body: (list
-                                            and_or: (and_or
-                                              pipeline: (pipeline
-                                                (pipe_sequence
-                                                  command: (command
-                                                    body: (simple_command
-                                                      name: (word
-                                                        (literal))
-                                                      argument: (word
-                                                        (escaped_character)
-                                                        (literal)
-                                                        (escaped_character))))))))))))))))))))
-                  argument: (word
-                    (double_quoted
-                      (parameter_expansion
-                        parameter: (variable_name)
-                        operator: (parameter_value_operator)
-                        word: (parameter_word
-                          (double_quoted
-                            (parameter_expansion
-                              parameter: (variable_name)
-                              operator: (parameter_value_operator)
-                              word: (parameter_word
-                                (double_quoted
-                                  (backquote_substitution
-                                    body: (backquote_substitution_body
-                                      (complete_commands
-                                        command: (complete_command
-                                          body: (list
-                                            and_or: (and_or
-                                              pipeline: (pipeline
-                                                (pipe_sequence
-                                                  command: (command
-                                                    body: (simple_command
-                                                      name: (word
-                                                        (literal))
-                                                      argument: (word
-                                                        (double_quoted
-                                                          (double_quote_text))))))))))))))))))))))))))))
-    separator: (newline_list)))
-
-==================
-parameter patterns reset inherited backquote quoting
+Parameter patterns reset inherited backquote quoting
 ==================
 : "${x#"`echo \"1\"`"}" "${x##"`echo \"1\"`"}" "${x%"`echo \"1\"`"}" "${x^"`echo \"1\"`"}" "${x~"`echo \"1\"`"}"
 
@@ -944,7 +875,7 @@ parameter patterns reset inherited backquote quoting
     separator: (newline_list)))
 
 ==================
-parameter replacement pattern and value decode their quoted backquotes
+Parameter replacement pattern and value decode their quoted backquotes
 ==================
 : "${x/"`echo \"1\"`"/"`echo \"1\"`"}"
 
@@ -1005,81 +936,7 @@ parameter replacement pattern and value decode their quoted backquotes
     separator: (newline_list)))
 
 ==================
-nested pattern values acquire quotation only from an inner quote
-==================
-: "${x#${y:-"`echo \"1\"`"}}" "${x#"${y:-"`echo \"1\"`"}"}"
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (double_quoted
-                      (parameter_expansion
-                        parameter: (variable_name)
-                        operator: (parameter_pattern_operator)
-                        pattern: (parameter_pattern
-                          (parameter_expansion
-                            parameter: (variable_name)
-                            operator: (parameter_value_operator)
-                            word: (parameter_word
-                              (double_quoted
-                                (backquote_substitution
-                                  body: (backquote_substitution_body
-                                    (complete_commands
-                                      command: (complete_command
-                                        body: (list
-                                          and_or: (and_or
-                                            pipeline: (pipeline
-                                              (pipe_sequence
-                                                command: (command
-                                                  body: (simple_command
-                                                    name: (word
-                                                      (literal))
-                                                    argument: (word
-                                                      (double_quoted
-                                                        (double_quote_text))))))))))))))))))))
-                  argument: (word
-                    (double_quoted
-                      (parameter_expansion
-                        parameter: (variable_name)
-                        operator: (parameter_pattern_operator)
-                        pattern: (parameter_pattern
-                          (double_quoted
-                            (parameter_expansion
-                              parameter: (variable_name)
-                              operator: (parameter_value_operator)
-                              word: (parameter_word
-                                (double_quoted
-                                  (backquote_substitution
-                                    body: (backquote_substitution_body
-                                      (complete_commands
-                                        command: (complete_command
-                                          body: (list
-                                            and_or: (and_or
-                                              pipeline: (pipeline
-                                                (pipe_sequence
-                                                  command: (command
-                                                    body: (simple_command
-                                                      name: (word
-                                                        (literal))
-                                                      argument: (word
-                                                        (escaped_character)
-                                                        (literal)
-                                                        (escaped_character)))))))))))))))))))))))))))
-    separator: (newline_list)))
-
-==================
-command bodies reset parameter quote inheritance
+Command bodies reset parameter quote inheritance
 ==================
 : "${x:-"$(: "`echo \"1\"`")"}"
 
@@ -1135,7 +992,365 @@ command bodies reset parameter quote inheritance
     separator: (newline_list)))
 
 ==================
-arithmetic parameter values preserve escaped backquote quotes
+Substring explicit quotes decode their backquotes
+==================
+: ${x:"`echo \"1\"`"}
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (parameter_expansion
+                      parameter: (variable_name)
+                      (parameter_substring
+                        operator: (parameter_substring_operator)
+                        offset: (substring_source
+                          (arithmetic_source_expression
+                            (double_quoted
+                              (backquote_substitution
+                                body: (backquote_substitution_body
+                                  (complete_commands
+                                    command: (complete_command
+                                      body: (list
+                                        and_or: (and_or
+                                          pipeline: (pipeline
+                                            (pipe_sequence
+                                              command: (command
+                                                body: (simple_command
+                                                  name: (word
+                                                    (literal))
+                                                  argument: (word
+                                                    (double_quoted
+                                                      (double_quote_text))))))))))))))))))))))))))
+    separator: (newline_list)))
+
+==================
+Unquoted parameter backquotes protect decoded grouping characters
+==================
+: ${x:-"`echo \"(1)\"`"}
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (parameter_expansion
+                      parameter: (variable_name)
+                      operator: (parameter_value_operator)
+                      word: (parameter_word
+                        (double_quoted
+                          (backquote_substitution
+                            body: (backquote_substitution_body
+                              (complete_commands
+                                command: (complete_command
+                                  body: (list
+                                    and_or: (and_or
+                                      pipeline: (pipeline
+                                        (pipe_sequence
+                                          command: (command
+                                            body: (simple_command
+                                              name: (word
+                                                (literal))
+                                              argument: (word
+                                                (double_quoted
+                                                  (double_quote_text))))))))))))))))))))))))
+    separator: (newline_list)))
+
+==================
+Array subscript quotes directly around backquotes still decode
+==================
+: ${a["`echo \"1\"`"]}
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (word
+                    (literal))
+                  (word
+                    (parameter_expansion
+                      (array_reference
+                        (variable_name)
+                        (array_subscript
+                          (subscript_source
+                            (arithmetic_candidate_source_expression
+                              (double_quoted
+                                (backquote_substitution
+                                  (backquote_substitution_body
+                                    (complete_commands
+                                      (complete_command
+                                        (list
+                                          (and_or
+                                            (pipeline
+                                              (pipe_sequence
+                                                (command
+                                                  (simple_command
+                                                    (word
+                                                      (literal))
+                                                    (word
+                                                      (double_quoted
+                                                        (double_quote_text)))))))))))))))))))))))))))
+    (newline_list)))
+
+==================
+Regex operand quotes decode backquote quotes
+==================
+[[ 1 =~ "`echo \"1\"`" ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_regex_operator)
+                      (regex_operand
+                        (regex_source_expression
+                          (double_quoted
+                            (backquote_substitution
+                              (backquote_substitution_body
+                                (complete_commands
+                                  (complete_command
+                                    (list
+                                      (and_or
+                                        (pipeline
+                                          (pipe_sequence
+                                            (command
+                                              (simple_command
+                                                (word
+                                                  (literal))
+                                                (word
+                                                  (double_quoted
+                                                    (double_quote_text)))))))))))))))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+Regex parameter values decode backquote quotes in their own quotes
+==================
+[[ 1 =~ ${x:-"`echo \"1\"`"} ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_regex_operator)
+                      (regex_operand
+                        (regex_source_expression
+                          (parameter_expansion
+                            (variable_name)
+                            (parameter_value_operator)
+                            (parameter_word
+                              (double_quoted
+                                (backquote_substitution
+                                  (backquote_substitution_body
+                                    (complete_commands
+                                      (complete_command
+                                        (list
+                                          (and_or
+                                            (pipeline
+                                              (pipe_sequence
+                                                (command
+                                                  (simple_command
+                                                    (word
+                                                      (literal))
+                                                    (word
+                                                      (double_quoted
+                                                        (double_quote_text)))))))))))))))))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+Escaped double quotes decode only directly inside double quotes
+==================
+echo "`echo \"a\"`" "${x:-`echo \"a\"`}" $((`echo \"1\"`)) ${!x`echo \"a\"`*}
+[[ a =~ `echo \"a\"` ]]
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (double_quoted
+                      (backquote_substitution
+                        body: (backquote_substitution_body
+                          (complete_commands
+                            command: (complete_command
+                              body: (list
+                                and_or: (and_or
+                                  pipeline: (pipeline
+                                    (pipe_sequence
+                                      command: (command
+                                        body: (simple_command
+                                          name: (word
+                                            (literal))
+                                          argument: (word
+                                            (double_quoted
+                                              (double_quote_text)))))))))))))))
+                  argument: (word
+                    (double_quoted
+                      (parameter_expansion
+                        parameter: (variable_name)
+                        operator: (parameter_value_operator)
+                        word: (parameter_word
+                          (backquote_substitution
+                            body: (backquote_substitution_body
+                              (complete_commands
+                                command: (complete_command
+                                  body: (list
+                                    and_or: (and_or
+                                      pipeline: (pipeline
+                                        (pipe_sequence
+                                          command: (command
+                                            body: (simple_command
+                                              name: (word
+                                                (literal))
+                                              argument: (word
+                                                (escaped_character)
+                                                (literal)
+                                                (escaped_character))))))))))))))))
+                  argument: (word
+                    (arithmetic_expansion
+                      expression: (backquote_substitution
+                        body: (backquote_substitution_body
+                          (complete_commands
+                            command: (complete_command
+                              body: (list
+                                and_or: (and_or
+                                  pipeline: (pipeline
+                                    (pipe_sequence
+                                      command: (command
+                                        body: (simple_command
+                                          name: (word
+                                            (literal))
+                                          argument: (word
+                                            (escaped_character)
+                                            (literal)
+                                            (escaped_character))))))))))))))
+                  argument: (word
+                    (parameter_expansion
+                      operator: (parameter_indirection_operator)
+                      prefix: (parameter_name_prefix
+                        (literal)
+                        (backquote_substitution
+                          body: (backquote_substitution_body
+                            (complete_commands
+                              command: (complete_command
+                                body: (list
+                                  and_or: (and_or
+                                    pipeline: (pipeline
+                                      (pipe_sequence
+                                        command: (command
+                                          body: (simple_command
+                                            name: (word
+                                              (literal))
+                                            argument: (word
+                                              (escaped_character)
+                                              (literal)
+                                              (escaped_character)))))))))))))
+                      operator: (parameter_names_operator))))))))))
+    separator: (newline_list)
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
+                        (literal))
+                      operator: (conditional_regex_operator)
+                      right: (regex_operand
+                        expression: (regex_source_expression
+                          (backquote_substitution
+                            body: (backquote_substitution_body
+                              (complete_commands
+                                command: (complete_command
+                                  body: (list
+                                    and_or: (and_or
+                                      pipeline: (pipeline
+                                        (pipe_sequence
+                                          command: (command
+                                            body: (simple_command
+                                              name: (word
+                                                (literal))
+                                              argument: (word
+                                                (escaped_character)
+                                                (literal)
+                                                (escaped_character)))))))))))))))
+                    (conditional_close)))))))))
+    separator: (newline_list)))
+
+==================
+Quoted parameter backquotes expose grouping characters
+:error
+==================
+: "${x:-"`echo \"(1)\"`"}"
+
+------------------
+
+==================
+Arithmetic parameter values preserve escaped backquote quotes
 ==================
 : $(( ${x:-"`echo \"1\"`"} )) $[ ${x:-"`echo \"1\"`"} ]
 
@@ -1201,7 +1416,7 @@ arithmetic parameter values preserve escaped backquote quotes
     separator: (newline_list)))
 
 ==================
-arithmetic quotes directly around backquotes still decode
+Arithmetic quotes directly around backquotes still decode
 ==================
 : $(( "`echo \"1\"`" ))
 
@@ -1240,154 +1455,7 @@ arithmetic quotes directly around backquotes still decode
     separator: (newline_list)))
 
 ==================
-substring nested values inherit arithmetic quoting
-==================
-: ${x:${y:-"`echo \"1\"`"}}
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (parameter_expansion
-                      parameter: (variable_name)
-                      (parameter_substring
-                        operator: (parameter_substring_operator)
-                        offset: (substring_source
-                          (parameter_expansion
-                            parameter: (variable_name)
-                            operator: (parameter_value_operator)
-                            word: (parameter_word
-                              (double_quoted
-                                (backquote_substitution
-                                  body: (backquote_substitution_body
-                                    (complete_commands
-                                      command: (complete_command
-                                        body: (list
-                                          and_or: (and_or
-                                            pipeline: (pipeline
-                                              (pipe_sequence
-                                                command: (command
-                                                  body: (simple_command
-                                                    name: (word
-                                                      (literal))
-                                                    argument: (word
-                                                      (escaped_character)
-                                                      (literal)
-                                                      (escaped_character))))))))))))))))))))))))))
-    separator: (newline_list)))
-
-==================
-substring explicit quotes decode their backquotes
-==================
-: ${x:"`echo \"1\"`"}
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (parameter_expansion
-                      parameter: (variable_name)
-                      (parameter_substring
-                        operator: (parameter_substring_operator)
-                        offset: (substring_source
-                          (arithmetic_source_expression
-                            (double_quoted
-                              (backquote_substitution
-                                body: (backquote_substitution_body
-                                  (complete_commands
-                                    command: (complete_command
-                                      body: (list
-                                        and_or: (and_or
-                                          pipeline: (pipeline
-                                            (pipe_sequence
-                                              command: (command
-                                                body: (simple_command
-                                                  name: (word
-                                                    (literal))
-                                                  argument: (word
-                                                    (double_quoted
-                                                      (double_quote_text))))))))))))))))))))))))))
-    separator: (newline_list)))
-
-==================
-unquoted parameter backquotes protect decoded grouping characters
-==================
-: ${x:-"`echo \"(1)\"`"}
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (parameter_expansion
-                      parameter: (variable_name)
-                      operator: (parameter_value_operator)
-                      word: (parameter_word
-                        (double_quoted
-                          (backquote_substitution
-                            body: (backquote_substitution_body
-                              (complete_commands
-                                command: (complete_command
-                                  body: (list
-                                    and_or: (and_or
-                                      pipeline: (pipeline
-                                        (pipe_sequence
-                                          command: (command
-                                            body: (simple_command
-                                              name: (word
-                                                (literal))
-                                              argument: (word
-                                                (double_quoted
-                                                  (double_quote_text))))))))))))))))))))))))
-    separator: (newline_list)))
-
-==================
-quoted parameter backquotes expose grouping characters
-:error
-==================
-: "${x:-"`echo \"(1)\"`"}"
-
-------------------
-
-==================
-arithmetic parameter backquotes expose grouping characters
-:error
-==================
-: $(( ${x:-"`echo \"(1)\"`"} ))
-
-------------------
-
-==================
-arithmetic commands pass quoting into parameter values
+Arithmetic commands pass quoting into parameter values
 ==================
 (( ${x:-"`echo \"1\"`"} ))
 
@@ -1427,187 +1495,7 @@ arithmetic commands pass quoting into parameter values
     (newline_list)))
 
 ==================
-array subscripts pass quoting into parameter values
-==================
-: ${a[${x:-"`echo \"1\"`"}]}
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (word
-                    (literal))
-                  (word
-                    (parameter_expansion
-                      (array_reference
-                        (variable_name)
-                        (array_subscript
-                          (subscript_source
-                            (parameter_expansion
-                              (variable_name)
-                              (parameter_value_operator)
-                              (parameter_word
-                                (double_quoted
-                                  (backquote_substitution
-                                    (backquote_substitution_body
-                                      (complete_commands
-                                        (complete_command
-                                          (list
-                                            (and_or
-                                              (pipeline
-                                                (pipe_sequence
-                                                  (command
-                                                    (simple_command
-                                                      (word
-                                                        (literal))
-                                                      (word
-                                                        (escaped_character)
-                                                        (literal)
-                                                        (escaped_character)))))))))))))))))))))))))))
-    (newline_list)))
-
-==================
-array subscript quotes directly around backquotes still decode
-==================
-: ${a["`echo \"1\"`"]}
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (word
-                    (literal))
-                  (word
-                    (parameter_expansion
-                      (array_reference
-                        (variable_name)
-                        (array_subscript
-                          (subscript_source
-                            (arithmetic_candidate_source_expression
-                              (double_quoted
-                                (backquote_substitution
-                                  (backquote_substitution_body
-                                    (complete_commands
-                                      (complete_command
-                                        (list
-                                          (and_or
-                                            (pipeline
-                                              (pipe_sequence
-                                                (command
-                                                  (simple_command
-                                                    (word
-                                                      (literal))
-                                                    (word
-                                                      (double_quoted
-                                                        (double_quote_text)))))))))))))))))))))))))))
-    (newline_list)))
-
-==================
-regex operand quotes decode backquote quotes
-==================
-[[ 1 =~ "`echo \"1\"`" ]]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_binary_expression
-                      (word
-                        (literal))
-                      (conditional_regex_operator)
-                      (regex_operand
-                        (regex_source_expression
-                          (double_quoted
-                            (backquote_substitution
-                              (backquote_substitution_body
-                                (complete_commands
-                                  (complete_command
-                                    (list
-                                      (and_or
-                                        (pipeline
-                                          (pipe_sequence
-                                            (command
-                                              (simple_command
-                                                (word
-                                                  (literal))
-                                                (word
-                                                  (double_quoted
-                                                    (double_quote_text)))))))))))))))))
-                    (conditional_close)))))))))
-    (newline_list)))
-
-==================
-regex parameter values decode backquote quotes in their own quotes
-==================
-[[ 1 =~ ${x:-"`echo \"1\"`"} ]]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_binary_expression
-                      (word
-                        (literal))
-                      (conditional_regex_operator)
-                      (regex_operand
-                        (regex_source_expression
-                          (parameter_expansion
-                            (variable_name)
-                            (parameter_value_operator)
-                            (parameter_word
-                              (double_quoted
-                                (backquote_substitution
-                                  (backquote_substitution_body
-                                    (complete_commands
-                                      (complete_command
-                                        (list
-                                          (and_or
-                                            (pipeline
-                                              (pipe_sequence
-                                                (command
-                                                  (simple_command
-                                                    (word
-                                                      (literal))
-                                                    (word
-                                                      (double_quoted
-                                                        (double_quote_text)))))))))))))))))))
-                    (conditional_close)))))))))
-    (newline_list)))
-
-==================
-parenthesized arithmetic resets parameter quotation while bracket arithmetic retains it
+Parenthesized arithmetic resets parameter quotation while bracket arithmetic retains it
 ==================
 : "${x:-$(( "`echo \"(1)\"`" ))}" "${x:-$[ "`echo \"1\"`" ]}" "${x:-"$[ "`echo \"1\"`" ]"}"
 
@@ -1702,9 +1590,121 @@ parenthesized arithmetic resets parameter quotation while bracket arithmetic ret
     (newline_list)))
 
 ==================
-bracket arithmetic inside a quoted parameter exposes escaped grouping characters
+Substring nested values inherit arithmetic quoting
+==================
+: ${x:${y:-"`echo \"1\"`"}}
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (parameter_expansion
+                      parameter: (variable_name)
+                      (parameter_substring
+                        operator: (parameter_substring_operator)
+                        offset: (substring_source
+                          (parameter_expansion
+                            parameter: (variable_name)
+                            operator: (parameter_value_operator)
+                            word: (parameter_word
+                              (double_quoted
+                                (backquote_substitution
+                                  body: (backquote_substitution_body
+                                    (complete_commands
+                                      command: (complete_command
+                                        body: (list
+                                          and_or: (and_or
+                                            pipeline: (pipeline
+                                              (pipe_sequence
+                                                command: (command
+                                                  body: (simple_command
+                                                    name: (word
+                                                      (literal))
+                                                    argument: (word
+                                                      (escaped_character)
+                                                      (literal)
+                                                      (escaped_character))))))))))))))))))))))))))
+    separator: (newline_list)))
+
+==================
+Closing backquote ends arithmetic and quoted source
+:error
+==================
+: `$((`))`
+x=`((`))`
+: `for ((`;;)); do :; done`
+
+------------------
+
+==================
+Arithmetic parameter backquotes expose grouping characters
+:error
+==================
+: $(( ${x:-"`echo \"(1)\"`"} ))
+
+------------------
+
+==================
+Bracket arithmetic inside a quoted parameter exposes escaped grouping characters
 :error
 ==================
 : "${x:-$[ "`echo \"(1)\"`" ]}"
 
 ------------------
+
+==================
+Array subscripts pass quoting into parameter values
+==================
+: ${a[${x:-"`echo \"1\"`"}]}
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (word
+                    (literal))
+                  (word
+                    (parameter_expansion
+                      (array_reference
+                        (variable_name)
+                        (array_subscript
+                          (subscript_source
+                            (parameter_expansion
+                              (variable_name)
+                              (parameter_value_operator)
+                              (parameter_word
+                                (double_quoted
+                                  (backquote_substitution
+                                    (backquote_substitution_body
+                                      (complete_commands
+                                        (complete_command
+                                          (list
+                                            (and_or
+                                              (pipeline
+                                                (pipe_sequence
+                                                  (command
+                                                    (simple_command
+                                                      (word
+                                                        (literal))
+                                                      (word
+                                                        (escaped_character)
+                                                        (literal)
+                                                        (escaped_character)))))))))))))))))))))))))))
+    (newline_list)))

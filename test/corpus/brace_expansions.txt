@@ -1,5 +1,5 @@
 ==================
-parameter brace suppression extends past its syntax end and then resumes
+Parameter brace suppression extends past its syntax end and then resumes
 :cst
 ==================
 : ${x:-{a}{b,c}}{d,e}
@@ -39,79 +39,7 @@ parameter brace suppression extends past its syntax end and then resumes
 0:21 - 1:0          "\n"
 
 ==================
-parameter brace suppression protects enclosing alternative boundaries
-:cst
-==================
-: {L,${x:-{a}{b,c}}}
-
-------------------
-
-0:0  - 1:0    program
-0:0  - 1:0      commands: complete_commands
-0:0  - 0:20       command: complete_command
-0:0  - 0:20         body: list
-0:0  - 0:20           and_or: and_or
-0:0  - 0:20             pipeline: pipeline
-0:0  - 0:20               pipe_sequence
-0:0  - 0:20                 command: command
-0:0  - 0:20                   body: simple_command
-0:0  - 0:1                      name: word
-0:0  - 0:1                        literal `:`
-0:2  - 0:20                     argument: word
-0:2  - 0:20                       brace_expansion
-0:2  - 0:3                          "{"
-0:3  - 0:4                          alternative: brace_alternative
-0:3  - 0:4                            literal `L`
-0:4  - 0:5                          ","
-0:5  - 0:19                         alternative: brace_alternative
-0:5  - 0:13                           parameter_expansion
-0:5  - 0:6                              "$"
-0:6  - 0:7                              "{"
-0:7  - 0:8                              parameter: variable_name `x`
-0:8  - 0:10                             operator: parameter_value_operator `:-`
-0:10 - 0:12                             word: parameter_word
-0:10 - 0:12                               literal `{a`
-0:12 - 0:13                             "}"
-0:13 - 0:19                           literal `{b,c}}`
-0:19 - 0:20                         "}"
-0:20 - 1:0        separator: newline_list
-0:20 - 1:0          "\n"
-
-==================
-parameter brace suppression ends at word boundaries when braces remain open
-==================
-: ${x:-{a}{1..3} {d,e}
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (parameter_expansion
-                      parameter: (variable_name)
-                      operator: (parameter_value_operator)
-                      word: (parameter_word
-                        (literal)))
-                    (literal))
-                  argument: (word
-                    (brace_expansion
-                      alternative: (brace_alternative
-                        (literal))
-                      alternative: (brace_alternative
-                        (literal)))))))))))
-    separator: (newline_list)))
-
-==================
-quoted and escaped opening braces do not extend parameter brace suppression
+Quoted and escaped opening braces do not extend parameter brace suppression
 ==================
 : ${x:-\{a}{b,c} ${x:-"{a"}{b,c}
 
@@ -155,7 +83,7 @@ quoted and escaped opening braces do not extend parameter brace suppression
     separator: (newline_list)))
 
 ==================
-later parameter whitespace remains inside the surrounding brace suppression
+Later parameter whitespace remains inside the surrounding brace suppression
 ==================
 : {L,${x:-{a}${y:-a b}{b,c}}}{d,e}
 
@@ -196,7 +124,7 @@ later parameter whitespace remains inside the surrounding brace suppression
     separator: (newline_list)))
 
 ==================
-brace alternatives and sequences
+Brace alternatives and sequences
 ==================
 echo pre{a,b}post {1..9..2} {z..a..-2} {,x,} {a,{b,c}}
 
@@ -254,7 +182,7 @@ echo pre{a,b}post {1..9..2} {z..a..-2} {,x,} {a,{b,c}}
     (newline_list)))
 
 ==================
-invalid brace candidates
+Invalid brace candidates
 ==================
 echo {x} {1..x} {1..9..x} {{a,b}} {a,{x}}
 
@@ -296,7 +224,7 @@ echo {x} {1..x} {1..9..x} {{a,b}} {a,{x}}
     (newline_list)))
 
 ==================
-quoted braces
+Quoted braces
 ==================
 echo "{a,b}" \{a,b} {a\,b} a\@\(x\)
 
@@ -332,7 +260,7 @@ echo "{a,b}" \{a,b} {a\,b} a\@\(x\)
     (newline_list)))
 
 ==================
-substitution inside brace alternatives
+Substitution inside brace alternatives
 ==================
 echo {$(echo "{a,b}"),x}
 
@@ -372,7 +300,7 @@ echo {$(echo "{a,b}"),x}
     (newline_list)))
 
 ==================
-extglob in brace alternative
+The extglob in brace alternative
 ==================
 [[ x == $(
 echo {@(a|b),x}
@@ -426,7 +354,7 @@ echo {@(a|b),x}
     (newline_list)))
 
 ==================
-brace alternatives retain both process substitution directions
+Brace alternatives retain both process substitution directions
 ==================
 : {a,<(:),>(:)}
 
@@ -476,7 +404,7 @@ brace alternatives retain both process substitution directions
     separator: (newline_list)))
 
 ==================
-brace separators take priority over bracket and extglob source
+Brace separators take priority over bracket and extglob source
 ==================
 [[ x == $(
 : {[a,b]} {@(a,b)}
@@ -532,80 +460,7 @@ brace separators take priority over bracket and extglob source
     (newline_list)))
 
 ==================
-braces retain nested pattern fields and class payloads
-==================
-[[ x == $(
-: [{a,b}-z] @({a,b}) [[:pre{a,b}:]]
-) ]]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_binary_expression
-                      (word
-                        (literal))
-                      (conditional_match_operator)
-                      (conditional_pattern
-                        (command_substitution
-                          (command_substitution_body
-                            (linebreak
-                              (newline_list))
-                            (complete_commands
-                              (complete_command
-                                (list
-                                  (and_or
-                                    (pipeline
-                                      (pipe_sequence
-                                        (command
-                                          (simple_command
-                                            (word
-                                              (literal))
-                                            (word
-                                              (pattern_bracket_source
-                                                (pattern_bracket_members_source
-                                                  (pattern_bracket_range_source
-                                                    (brace_expansion
-                                                      (brace_alternative
-                                                        (literal))
-                                                      (brace_alternative
-                                                        (literal)))
-                                                    (pattern_bracket_range_operator_source)
-                                                    (pattern_bracket_character_source)))))
-                                            (word
-                                              (extglob_pattern
-                                                (extglob_operator)
-                                                (extglob_alternative
-                                                  (brace_expansion
-                                                    (brace_alternative
-                                                      (literal))
-                                                    (brace_alternative
-                                                      (literal))))))
-                                            (word
-                                              (pattern_bracket_source
-                                                (pattern_bracket_members_source
-                                                  (pattern_character_class_source
-                                                    (pattern_character_class_content_source)
-                                                    (brace_expansion
-                                                      (brace_alternative
-                                                        (literal))
-                                                      (brace_alternative
-                                                        (literal))))))))))))))
-                              (newline_list))))))
-                    (conditional_close)))))))))
-    (newline_list)))
-
-==================
-brace crossings preserve source through lexical extglob ends
+Brace crossings preserve source through lexical extglob ends
 ==================
 [[ x == $(
 : @({a,b),c} {@(a,b},c) @(({a,b),c})
@@ -671,90 +526,6 @@ brace crossings preserve source through lexical extglob ends
                                                 (brace_alternative
                                                   (literal)))
                                               (literal)))))))))
-                              (newline_list))))))
-                    (conditional_close)))))))))
-    (newline_list)))
-
-==================
-brace word extents keep layout and nested substitutions
-==================
-[[ x == $(
-a=([{日,本 c}]); : {a,@($(printf x,y)|c)}
-) ]]
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    (conditional_binary_expression
-                      (word
-                        (literal))
-                      (conditional_match_operator)
-                      (conditional_pattern
-                        (command_substitution
-                          (command_substitution_body
-                            (linebreak
-                              (newline_list))
-                            (complete_commands
-                              (complete_command
-                                (list
-                                  (and_or
-                                    (pipeline
-                                      (pipe_sequence
-                                        (command
-                                          (simple_command
-                                            (assignment_word
-                                              (variable_name)
-                                              (array_assignment
-                                                (word
-                                                  (pattern_bracket_source
-                                                    (pattern_bracket_members_source
-                                                      (brace_expansion
-                                                        (brace_alternative
-                                                          (literal))
-                                                        (brace_alternative
-                                                          (literal)))))))))))))
-                                  (separator_op)
-                                  (and_or
-                                    (pipeline
-                                      (pipe_sequence
-                                        (command
-                                          (simple_command
-                                            (word
-                                              (literal))
-                                            (word
-                                              (brace_expansion
-                                                (brace_alternative
-                                                  (literal))
-                                                (brace_alternative
-                                                  (extglob_pattern
-                                                    (extglob_operator)
-                                                    (extglob_alternative
-                                                      (command_substitution
-                                                        (command_substitution_body
-                                                          (complete_commands
-                                                            (complete_command
-                                                              (list
-                                                                (and_or
-                                                                  (pipeline
-                                                                    (pipe_sequence
-                                                                      (command
-                                                                        (simple_command
-                                                                          (word
-                                                                            (literal))
-                                                                          (word
-                                                                            (literal)))))))))))))
-                                                    (extglob_alternative
-                                                      (literal)))))))))))))
                               (newline_list))))))
                     (conditional_close)))))))))
     (newline_list)))
@@ -1428,7 +1199,7 @@ Parameter headers and pattern quoting preserve enclosing braces
     (newline_list)))
 
 ==================
-brace sequences expose endpoints and increments without evaluation
+Brace sequences expose endpoints and increments without evaluation
 :cst
 ==================
 echo pre{01..09..2}post {x} {1..x}
@@ -1466,7 +1237,7 @@ echo pre{01..09..2}post {x} {1..x}
 0:34 - 1:0          "\n"
 
 ==================
-brace separators split crossing bracket and extglob source
+Brace separators split crossing bracket and extglob source
 :cst
 ==================
 [[ x == $(
@@ -1571,372 +1342,7 @@ brace separators split crossing bracket and extglob source
 2:4  - 3:0          "\n"
 
 ==================
-nested braces retain bracket member range endpoint and class fields
-:cst
-==================
-[[ x == $(
-: [{a,b}] @({a,b}) [{a,b}-z] [a-{b,c}] [[:pre{upper,lower}post:]]
-) ]]
-
-------------------
-
-0:0  - 3:0    program
-0:0  - 3:0      commands: complete_commands
-0:0  - 2:4        command: complete_command
-0:0  - 2:4          body: list
-0:0  - 2:4            and_or: and_or
-0:0  - 2:4              pipeline: pipeline
-0:0  - 2:4                pipe_sequence
-0:0  - 2:4                  command: command
-0:0  - 2:4                    body: compound_command
-0:0  - 2:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
-0:3  - 2:1                        condition: conditional_binary_expression
-0:3  - 0:4                          left: word
-0:3  - 0:4                            literal `x`
-0:5  - 0:7                          operator: conditional_match_operator `==`
-0:8  - 2:1                          right: conditional_pattern
-0:8  - 2:1                            command_substitution
-0:8  - 0:9                              "$"
-0:9  - 0:10                             "("
-0:10 - 2:0                              body: command_substitution_body
-0:10 - 1:0                                linebreak
-0:10 - 1:0                                  newline_list
-0:10 - 1:0                                    "\n"
-1:0  - 2:0                                complete_commands
-1:0  - 1:65                                 command: complete_command
-1:0  - 1:65                                   body: list
-1:0  - 1:65                                     and_or: and_or
-1:0  - 1:65                                       pipeline: pipeline
-1:0  - 1:65                                         pipe_sequence
-1:0  - 1:65                                           command: command
-1:0  - 1:65                                             body: simple_command
-1:0  - 1:1                                                name: word
-1:0  - 1:1                                                  literal `:`
-1:2  - 1:9                                                argument: word
-1:2  - 1:9                                                  pattern_bracket_source
-1:2  - 1:3                                                    "["
-1:3  - 1:8                                                    members: pattern_bracket_members_source
-1:3  - 1:8                                                      member: brace_expansion
-1:3  - 1:4                                                        "{"
-1:4  - 1:5                                                        alternative: brace_alternative
-1:4  - 1:5                                                          literal `a`
-1:5  - 1:6                                                        ","
-1:6  - 1:7                                                        alternative: brace_alternative
-1:6  - 1:7                                                          literal `b`
-1:7  - 1:8                                                        "}"
-1:8  - 1:9                                                    "]"
-1:10 - 1:18                                               argument: word
-1:10 - 1:18                                                 extglob_pattern
-1:10 - 1:11                                                   operator: extglob_operator `@`
-1:11 - 1:12                                                   "("
-1:12 - 1:17                                                   alternative: extglob_alternative
-1:12 - 1:17                                                     brace_expansion
-1:12 - 1:13                                                       "{"
-1:13 - 1:14                                                       alternative: brace_alternative
-1:13 - 1:14                                                         literal `a`
-1:14 - 1:15                                                       ","
-1:15 - 1:16                                                       alternative: brace_alternative
-1:15 - 1:16                                                         literal `b`
-1:16 - 1:17                                                       "}"
-1:17 - 1:18                                                   ")"
-1:19 - 1:28                                               argument: word
-1:19 - 1:28                                                 pattern_bracket_source
-1:19 - 1:20                                                   "["
-1:20 - 1:27                                                   members: pattern_bracket_members_source
-1:20 - 1:27                                                     member: pattern_bracket_range_source
-1:20 - 1:25                                                       start: brace_expansion
-1:20 - 1:21                                                         "{"
-1:21 - 1:22                                                         alternative: brace_alternative
-1:21 - 1:22                                                           literal `a`
-1:22 - 1:23                                                         ","
-1:23 - 1:24                                                         alternative: brace_alternative
-1:23 - 1:24                                                           literal `b`
-1:24 - 1:25                                                         "}"
-1:25 - 1:26                                                       operator: pattern_bracket_range_operator_source `-`
-1:26 - 1:27                                                       end: pattern_bracket_character_source `z`
-1:27 - 1:28                                                   "]"
-1:29 - 1:38                                               argument: word
-1:29 - 1:38                                                 pattern_bracket_source
-1:29 - 1:30                                                   "["
-1:30 - 1:37                                                   members: pattern_bracket_members_source
-1:30 - 1:37                                                     member: pattern_bracket_range_source
-1:30 - 1:31                                                       start: pattern_bracket_character_source `a`
-1:31 - 1:32                                                       operator: pattern_bracket_range_operator_source `-`
-1:32 - 1:37                                                       end: brace_expansion
-1:32 - 1:33                                                         "{"
-1:33 - 1:34                                                         alternative: brace_alternative
-1:33 - 1:34                                                           literal `b`
-1:34 - 1:35                                                         ","
-1:35 - 1:36                                                         alternative: brace_alternative
-1:35 - 1:36                                                           literal `c`
-1:36 - 1:37                                                         "}"
-1:37 - 1:38                                                   "]"
-1:39 - 1:65                                               argument: word
-1:39 - 1:65                                                 pattern_bracket_source
-1:39 - 1:40                                                   "["
-1:40 - 1:64                                                   members: pattern_bracket_members_source
-1:40 - 1:64                                                     member: pattern_character_class_source
-1:40 - 1:41                                                       "["
-1:41 - 1:42                                                       ":"
-1:42 - 1:45                                                       content: pattern_character_class_content_source `pre`
-1:45 - 1:58                                                       content: brace_expansion
-1:45 - 1:46                                                         "{"
-1:46 - 1:51                                                         alternative: brace_alternative
-1:46 - 1:51                                                           literal `upper`
-1:51 - 1:52                                                         ","
-1:52 - 1:57                                                         alternative: brace_alternative
-1:52 - 1:57                                                           literal `lower`
-1:57 - 1:58                                                         "}"
-1:58 - 1:62                                                       content: pattern_character_class_content_source `post`
-1:62 - 1:63                                                       ":"
-1:63 - 1:64                                                       "]"
-1:64 - 1:65                                                   "]"
-1:65 - 2:0                                  separator: newline_list
-1:65 - 2:0                                    "\n"
-2:0  - 2:1                              ")"
-2:2  - 2:4                        conditional_close `]]`
-2:4  - 3:0        separator: newline_list
-2:4  - 3:0          "\n"
-
-==================
-quotes escapes substitutions and nested braces protect their own separators
-:cst
-==================
-[[ x == $(
-: {a,[b\,c]} {a,@("b,c"|d)} {a,@($(printf x,y)|c)} {a,@({x,y}|z)}
-) ]]
-
-------------------
-
-0:0  - 3:0    program
-0:0  - 3:0      commands: complete_commands
-0:0  - 2:4        command: complete_command
-0:0  - 2:4          body: list
-0:0  - 2:4            and_or: and_or
-0:0  - 2:4              pipeline: pipeline
-0:0  - 2:4                pipe_sequence
-0:0  - 2:4                  command: command
-0:0  - 2:4                    body: compound_command
-0:0  - 2:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
-0:3  - 2:1                        condition: conditional_binary_expression
-0:3  - 0:4                          left: word
-0:3  - 0:4                            literal `x`
-0:5  - 0:7                          operator: conditional_match_operator `==`
-0:8  - 2:1                          right: conditional_pattern
-0:8  - 2:1                            command_substitution
-0:8  - 0:9                              "$"
-0:9  - 0:10                             "("
-0:10 - 2:0                              body: command_substitution_body
-0:10 - 1:0                                linebreak
-0:10 - 1:0                                  newline_list
-0:10 - 1:0                                    "\n"
-1:0  - 2:0                                complete_commands
-1:0  - 1:65                                 command: complete_command
-1:0  - 1:65                                   body: list
-1:0  - 1:65                                     and_or: and_or
-1:0  - 1:65                                       pipeline: pipeline
-1:0  - 1:65                                         pipe_sequence
-1:0  - 1:65                                           command: command
-1:0  - 1:65                                             body: simple_command
-1:0  - 1:1                                                name: word
-1:0  - 1:1                                                  literal `:`
-1:2  - 1:12                                               argument: word
-1:2  - 1:12                                                 brace_expansion
-1:2  - 1:3                                                    "{"
-1:3  - 1:4                                                    alternative: brace_alternative
-1:3  - 1:4                                                      literal `a`
-1:4  - 1:5                                                    ","
-1:5  - 1:11                                                   alternative: brace_alternative
-1:5  - 1:11                                                     pattern_bracket_source
-1:5  - 1:6                                                        "["
-1:6  - 1:10                                                       members: pattern_bracket_members_source
-1:6  - 1:7                                                          member: pattern_bracket_character_source `b`
-1:7  - 1:9                                                          member: escaped_character `\\,`
-1:9  - 1:10                                                         member: pattern_bracket_character_source `c`
-1:10 - 1:11                                                       "]"
-1:11 - 1:12                                                   "}"
-1:13 - 1:27                                               argument: word
-1:13 - 1:27                                                 brace_expansion
-1:13 - 1:14                                                   "{"
-1:14 - 1:15                                                   alternative: brace_alternative
-1:14 - 1:15                                                     literal `a`
-1:15 - 1:16                                                   ","
-1:16 - 1:26                                                   alternative: brace_alternative
-1:16 - 1:26                                                     extglob_pattern
-1:16 - 1:17                                                       operator: extglob_operator `@`
-1:17 - 1:18                                                       "("
-1:18 - 1:23                                                       alternative: extglob_alternative
-1:18 - 1:23                                                         double_quoted
-1:18 - 1:19                                                           "\""
-1:19 - 1:22                                                           double_quote_text `b,c`
-1:22 - 1:23                                                           "\""
-1:23 - 1:24                                                       "|"
-1:24 - 1:25                                                       alternative: extglob_alternative
-1:24 - 1:25                                                         literal `d`
-1:25 - 1:26                                                       ")"
-1:26 - 1:27                                                   "}"
-1:28 - 1:50                                               argument: word
-1:28 - 1:50                                                 brace_expansion
-1:28 - 1:29                                                   "{"
-1:29 - 1:30                                                   alternative: brace_alternative
-1:29 - 1:30                                                     literal `a`
-1:30 - 1:31                                                   ","
-1:31 - 1:49                                                   alternative: brace_alternative
-1:31 - 1:49                                                     extglob_pattern
-1:31 - 1:32                                                       operator: extglob_operator `@`
-1:32 - 1:33                                                       "("
-1:33 - 1:46                                                       alternative: extglob_alternative
-1:33 - 1:46                                                         command_substitution
-1:33 - 1:34                                                           "$"
-1:34 - 1:35                                                           "("
-1:35 - 1:45                                                           body: command_substitution_body
-1:35 - 1:45                                                             complete_commands
-1:35 - 1:45                                                               command: complete_command
-1:35 - 1:45                                                                 body: list
-1:35 - 1:45                                                                   and_or: and_or
-1:35 - 1:45                                                                     pipeline: pipeline
-1:35 - 1:45                                                                       pipe_sequence
-1:35 - 1:45                                                                         command: command
-1:35 - 1:45                                                                           body: simple_command
-1:35 - 1:41                                                                             name: word
-1:35 - 1:41                                                                               literal `printf`
-1:42 - 1:45                                                                             argument: word
-1:42 - 1:45                                                                               literal `x,y`
-1:45 - 1:46                                                           ")"
-1:46 - 1:47                                                       "|"
-1:47 - 1:48                                                       alternative: extglob_alternative
-1:47 - 1:48                                                         literal `c`
-1:48 - 1:49                                                       ")"
-1:49 - 1:50                                                   "}"
-1:51 - 1:65                                               argument: word
-1:51 - 1:65                                                 brace_expansion
-1:51 - 1:52                                                   "{"
-1:52 - 1:53                                                   alternative: brace_alternative
-1:52 - 1:53                                                     literal `a`
-1:53 - 1:54                                                   ","
-1:54 - 1:64                                                   alternative: brace_alternative
-1:54 - 1:64                                                     extglob_pattern
-1:54 - 1:55                                                       operator: extglob_operator `@`
-1:55 - 1:56                                                       "("
-1:56 - 1:61                                                       alternative: extglob_alternative
-1:56 - 1:61                                                         brace_expansion
-1:56 - 1:57                                                           "{"
-1:57 - 1:58                                                           alternative: brace_alternative
-1:57 - 1:58                                                             literal `x`
-1:58 - 1:59                                                           ","
-1:59 - 1:60                                                           alternative: brace_alternative
-1:59 - 1:60                                                             literal `y`
-1:60 - 1:61                                                           "}"
-1:61 - 1:62                                                       "|"
-1:62 - 1:63                                                       alternative: extglob_alternative
-1:62 - 1:63                                                         literal `z`
-1:63 - 1:64                                                       ")"
-1:64 - 1:65                                                   "}"
-1:65 - 2:0                                  separator: newline_list
-1:65 - 2:0                                    "\n"
-2:0  - 2:1                              ")"
-2:2  - 2:4                        conditional_close `]]`
-2:4  - 3:0        separator: newline_list
-2:4  - 3:0          "\n"
-
-==================
-brace crossings flatten an extglob while balanced nested groups survive
-:cst
-==================
-[[ x == $(
-: @(({a,b),c}) @({(a,b},c)) @(({a,b}))
-) ]]
-
-------------------
-
-0:0  - 3:0    program
-0:0  - 3:0      commands: complete_commands
-0:0  - 2:4        command: complete_command
-0:0  - 2:4          body: list
-0:0  - 2:4            and_or: and_or
-0:0  - 2:4              pipeline: pipeline
-0:0  - 2:4                pipe_sequence
-0:0  - 2:4                  command: command
-0:0  - 2:4                    body: compound_command
-0:0  - 2:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
-0:3  - 2:1                        condition: conditional_binary_expression
-0:3  - 0:4                          left: word
-0:3  - 0:4                            literal `x`
-0:5  - 0:7                          operator: conditional_match_operator `==`
-0:8  - 2:1                          right: conditional_pattern
-0:8  - 2:1                            command_substitution
-0:8  - 0:9                              "$"
-0:9  - 0:10                             "("
-0:10 - 2:0                              body: command_substitution_body
-0:10 - 1:0                                linebreak
-0:10 - 1:0                                  newline_list
-0:10 - 1:0                                    "\n"
-1:0  - 2:0                                complete_commands
-1:0  - 1:38                                 command: complete_command
-1:0  - 1:38                                   body: list
-1:0  - 1:38                                     and_or: and_or
-1:0  - 1:38                                       pipeline: pipeline
-1:0  - 1:38                                         pipe_sequence
-1:0  - 1:38                                           command: command
-1:0  - 1:38                                             body: simple_command
-1:0  - 1:1                                                name: word
-1:0  - 1:1                                                  literal `:`
-1:2  - 1:14                                               argument: word
-1:2  - 1:4                                                  literal `@(`
-1:4  - 1:5                                                  literal `(`
-1:5  - 1:13                                                 brace_expansion
-1:5  - 1:6                                                    "{"
-1:6  - 1:7                                                    alternative: brace_alternative
-1:6  - 1:7                                                      literal `a`
-1:7  - 1:8                                                    ","
-1:8  - 1:10                                                   alternative: brace_alternative
-1:8  - 1:10                                                     literal `b)`
-1:10 - 1:11                                                   ","
-1:11 - 1:12                                                   alternative: brace_alternative
-1:11 - 1:12                                                     literal `c`
-1:12 - 1:13                                                   "}"
-1:13 - 1:14                                                 literal `)`
-1:15 - 1:27                                               argument: word
-1:15 - 1:17                                                 literal `@(`
-1:17 - 1:23                                                 brace_expansion
-1:17 - 1:18                                                   "{"
-1:18 - 1:20                                                   alternative: brace_alternative
-1:18 - 1:20                                                     literal `(a`
-1:20 - 1:21                                                   ","
-1:21 - 1:22                                                   alternative: brace_alternative
-1:21 - 1:22                                                     literal `b`
-1:22 - 1:23                                                   "}"
-1:23 - 1:27                                                 literal `,c))`
-1:28 - 1:38                                               argument: word
-1:28 - 1:38                                                 extglob_pattern
-1:28 - 1:29                                                   operator: extglob_operator `@`
-1:29 - 1:30                                                   "("
-1:30 - 1:37                                                   alternative: extglob_alternative
-1:30 - 1:37                                                     extglob_group
-1:30 - 1:31                                                       "("
-1:31 - 1:36                                                       alternative: extglob_alternative
-1:31 - 1:36                                                         brace_expansion
-1:31 - 1:32                                                           "{"
-1:32 - 1:33                                                           alternative: brace_alternative
-1:32 - 1:33                                                             literal `a`
-1:33 - 1:34                                                           ","
-1:34 - 1:35                                                           alternative: brace_alternative
-1:34 - 1:35                                                             literal `b`
-1:35 - 1:36                                                           "}"
-1:36 - 1:37                                                       ")"
-1:37 - 1:38                                                   ")"
-1:38 - 2:0                                  separator: newline_list
-1:38 - 2:0                                    "\n"
-2:0  - 2:1                              ")"
-2:2  - 2:4                        conditional_close `]]`
-2:4  - 3:0        separator: newline_list
-2:4  - 3:0          "\n"
-
-==================
-extglob literal runs preserve process substitutions and tilde payload slashes
+The extglob literal runs preserve process substitutions and tilde payload slashes
 :cst
 ==================
 [[ x == $(
@@ -2057,7 +1463,7 @@ extglob literal runs preserve process substitutions and tilde payload slashes
 2:4  - 3:0          "\n"
 
 ==================
-crossing extglobs inside bracket payloads retain brace ownership
+Crossing extglobs inside bracket payloads retain brace ownership
 :cst
 ==================
 a=([@({a,b),c}] [[:@({a,b),c}:]] [[.@({a,b),c}.]] [[=@({a,b),c}=]])
@@ -2169,131 +1575,7 @@ a=([@({a,b),c}] [[:@({a,b),c}:]] [[.@({a,b),c}.]] [[=@({a,b),c}=]])
 0:67 - 1:0          "\n"
 
 ==================
-brace alternatives retain lexical word extents across pattern boundaries
-:cst
-==================
-[[ x == $(
-: @({日,本 c}) {@(a,b},c) next; a=([{a,b c}]); a[b[c d] e] tail
-) ]]
-
-------------------
-
-0:0  - 3:0    program
-0:0  - 3:0      commands: complete_commands
-0:0  - 2:4        command: complete_command
-0:0  - 2:4          body: list
-0:0  - 2:4            and_or: and_or
-0:0  - 2:4              pipeline: pipeline
-0:0  - 2:4                pipe_sequence
-0:0  - 2:4                  command: command
-0:0  - 2:4                    body: compound_command
-0:0  - 2:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
-0:3  - 2:1                        condition: conditional_binary_expression
-0:3  - 0:4                          left: word
-0:3  - 0:4                            literal `x`
-0:5  - 0:7                          operator: conditional_match_operator `==`
-0:8  - 2:1                          right: conditional_pattern
-0:8  - 2:1                            command_substitution
-0:8  - 0:9                              "$"
-0:9  - 0:10                             "("
-0:10 - 2:0                              body: command_substitution_body
-0:10 - 1:0                                linebreak
-0:10 - 1:0                                  newline_list
-0:10 - 1:0                                    "\n"
-1:0  - 2:0                                complete_commands
-1:0  - 1:65                                 command: complete_command
-1:0  - 1:65                                   body: list
-1:0  - 1:32                                     and_or: and_or
-1:0  - 1:32                                       pipeline: pipeline
-1:0  - 1:32                                         pipe_sequence
-1:0  - 1:32                                           command: command
-1:0  - 1:32                                             body: simple_command
-1:0  - 1:1                                                name: word
-1:0  - 1:1                                                  literal `:`
-1:2  - 1:16                                               argument: word
-1:2  - 1:16                                                 extglob_pattern
-1:2  - 1:3                                                    operator: extglob_operator `@`
-1:3  - 1:4                                                    "("
-1:4  - 1:15                                                   alternative: extglob_alternative
-1:4  - 1:15                                                     brace_expansion
-1:4  - 1:5                                                        "{"
-1:5  - 1:8                                                        alternative: brace_alternative
-1:5  - 1:8                                                          literal `日`
-1:8  - 1:9                                                        ","
-1:9  - 1:14                                                       alternative: brace_alternative
-1:9  - 1:14                                                         literal `本 c`
-1:14 - 1:15                                                       "}"
-1:15 - 1:16                                                   ")"
-1:17 - 1:27                                               argument: word
-1:17 - 1:24                                                 brace_expansion
-1:17 - 1:18                                                   "{"
-1:18 - 1:21                                                   alternative: brace_alternative
-1:18 - 1:20                                                     literal `@(`
-1:20 - 1:21                                                     literal `a`
-1:21 - 1:22                                                   ","
-1:22 - 1:23                                                   alternative: brace_alternative
-1:22 - 1:23                                                     literal `b`
-1:23 - 1:24                                                   "}"
-1:24 - 1:27                                                 literal `,c)`
-1:28 - 1:32                                               argument: word
-1:28 - 1:32                                                 literal `next`
-1:32 - 1:33                                     separator: separator_op
-1:32 - 1:33                                       ";"
-1:34 - 1:47                                     and_or: and_or
-1:34 - 1:47                                       pipeline: pipeline
-1:34 - 1:47                                         pipe_sequence
-1:34 - 1:47                                           command: command
-1:34 - 1:47                                             body: simple_command
-1:34 - 1:47                                               assignment: assignment_word
-1:34 - 1:35                                                 name: variable_name `a`
-1:35 - 1:36                                                 "="
-1:36 - 1:47                                                 value: array_assignment
-1:36 - 1:37                                                   "("
-1:37 - 1:46                                                   element: word
-1:37 - 1:46                                                     pattern_bracket_source
-1:37 - 1:38                                                       "["
-1:38 - 1:45                                                       members: pattern_bracket_members_source
-1:38 - 1:45                                                         member: brace_expansion
-1:38 - 1:39                                                           "{"
-1:39 - 1:40                                                           alternative: brace_alternative
-1:39 - 1:40                                                             literal `a`
-1:40 - 1:41                                                           ","
-1:41 - 1:44                                                           alternative: brace_alternative
-1:41 - 1:44                                                             literal `b c`
-1:44 - 1:45                                                           "}"
-1:45 - 1:46                                                       "]"
-1:46 - 1:47                                                   ")"
-1:47 - 1:48                                     separator: separator_op
-1:47 - 1:48                                       ";"
-1:49 - 1:65                                     and_or: and_or
-1:49 - 1:65                                       pipeline: pipeline
-1:49 - 1:65                                         pipe_sequence
-1:49 - 1:65                                           command: command
-1:49 - 1:65                                             body: simple_command
-1:49 - 1:60                                               name: word
-1:49 - 1:50                                                 literal `a`
-1:50 - 1:57                                                 pattern_bracket_source
-1:50 - 1:51                                                   "["
-1:51 - 1:56                                                   members: pattern_bracket_members_source
-1:51 - 1:52                                                     member: pattern_bracket_character_source `b`
-1:52 - 1:53                                                     member: pattern_bracket_character_source `[`
-1:53 - 1:54                                                     member: pattern_bracket_character_source `c`
-1:54 - 1:55                                                     member: pattern_bracket_character_source ` `
-1:55 - 1:56                                                     member: pattern_bracket_character_source `d`
-1:56 - 1:57                                                   "]"
-1:57 - 1:60                                                 literal ` e]`
-1:61 - 1:65                                               argument: word
-1:61 - 1:65                                                 literal `tail`
-1:65 - 2:0                                  separator: newline_list
-1:65 - 2:0                                    "\n"
-2:0  - 2:1                              ")"
-2:2  - 2:4                        conditional_close `]]`
-2:4  - 3:0        separator: newline_list
-2:4  - 3:0          "\n"
-
-==================
-brace source inside patterns respects the enclosing word mode
+Brace source inside patterns respects the enclosing word mode
 :cst
 ==================
 [[ x == $(
@@ -2443,3 +1725,911 @@ x=[{a,b}]; case @({a,b}) in [{a,b}]) :;; esac; [[ x == @({a,b}) ]]; : ${v/@({a,b
 2:2  - 2:4                        conditional_close `]]`
 2:4  - 3:0        separator: newline_list
 2:4  - 3:0          "\n"
+
+==================
+A brace expansion keeps a parameter whose offset reads as a here-document in a process substitution
+==================
+echo {a,${u:1<(2<<E
++1+
+E
+) },c}
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (brace_expansion
+                      alternative: (brace_alternative
+                        (literal))
+                      alternative: (brace_alternative
+                        (parameter_expansion
+                          parameter: (variable_name)
+                          (parameter_substring
+                            operator: (parameter_substring_operator)
+                            offset: (substring_source
+                              (arithmetic_binary_expression
+                                left: (arithmetic_number)
+                                operator: (arithmetic_operator)
+                                right: (parenthesized_arithmetic
+                                  expression: (arithmetic_binary_expression
+                                    left: (arithmetic_number)
+                                    operator: (arithmetic_operator)
+                                    right: (arithmetic_binary_expression
+                                      left: (arithmetic_binary_expression
+                                        left: (arithmetic_variable)
+                                        operator: (arithmetic_operator)
+                                        right: (arithmetic_number))
+                                      operator: (arithmetic_operator)
+                                      right: (arithmetic_variable)))))))))
+                      alternative: (brace_alternative
+                        (literal)))))))))))
+    separator: (newline_list)))
+
+==================
+Parameter brace suppression protects enclosing alternative boundaries
+:cst
+==================
+: {L,${x:-{a}{b,c}}}
+
+------------------
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:20       command: complete_command
+0:0  - 0:20         body: list
+0:0  - 0:20           and_or: and_or
+0:0  - 0:20             pipeline: pipeline
+0:0  - 0:20               pipe_sequence
+0:0  - 0:20                 command: command
+0:0  - 0:20                   body: simple_command
+0:0  - 0:1                      name: word
+0:0  - 0:1                        literal `:`
+0:2  - 0:20                     argument: word
+0:2  - 0:20                       brace_expansion
+0:2  - 0:3                          "{"
+0:3  - 0:4                          alternative: brace_alternative
+0:3  - 0:4                            literal `L`
+0:4  - 0:5                          ","
+0:5  - 0:19                         alternative: brace_alternative
+0:5  - 0:13                           parameter_expansion
+0:5  - 0:6                              "$"
+0:6  - 0:7                              "{"
+0:7  - 0:8                              parameter: variable_name `x`
+0:8  - 0:10                             operator: parameter_value_operator `:-`
+0:10 - 0:12                             word: parameter_word
+0:10 - 0:12                               literal `{a`
+0:12 - 0:13                             "}"
+0:13 - 0:19                           literal `{b,c}}`
+0:19 - 0:20                         "}"
+0:20 - 1:0        separator: newline_list
+0:20 - 1:0          "\n"
+
+==================
+Parameter brace suppression ends at word boundaries when braces remain open
+==================
+: ${x:-{a}{1..3} {d,e}
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (parameter_expansion
+                      parameter: (variable_name)
+                      operator: (parameter_value_operator)
+                      word: (parameter_word
+                        (literal)))
+                    (literal))
+                  argument: (word
+                    (brace_expansion
+                      alternative: (brace_alternative
+                        (literal))
+                      alternative: (brace_alternative
+                        (literal)))))))))))
+    separator: (newline_list)))
+
+==================
+Braces retain nested pattern fields and class payloads
+==================
+[[ x == $(
+: [{a,b}-z] @({a,b}) [[:pre{a,b}:]]
+) ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_match_operator)
+                      (conditional_pattern
+                        (command_substitution
+                          (command_substitution_body
+                            (linebreak
+                              (newline_list))
+                            (complete_commands
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (simple_command
+                                            (word
+                                              (literal))
+                                            (word
+                                              (pattern_bracket_source
+                                                (pattern_bracket_members_source
+                                                  (pattern_bracket_range_source
+                                                    (brace_expansion
+                                                      (brace_alternative
+                                                        (literal))
+                                                      (brace_alternative
+                                                        (literal)))
+                                                    (pattern_bracket_range_operator_source)
+                                                    (pattern_bracket_character_source)))))
+                                            (word
+                                              (extglob_pattern
+                                                (extglob_operator)
+                                                (extglob_alternative
+                                                  (brace_expansion
+                                                    (brace_alternative
+                                                      (literal))
+                                                    (brace_alternative
+                                                      (literal))))))
+                                            (word
+                                              (pattern_bracket_source
+                                                (pattern_bracket_members_source
+                                                  (pattern_character_class_source
+                                                    (pattern_character_class_content_source)
+                                                    (brace_expansion
+                                                      (brace_alternative
+                                                        (literal))
+                                                      (brace_alternative
+                                                        (literal))))))))))))))
+                              (newline_list))))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+Brace word extents keep layout and nested substitutions
+==================
+[[ x == $(
+a=([{日,本 c}]); : {a,@($(printf x,y)|c)}
+) ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_match_operator)
+                      (conditional_pattern
+                        (command_substitution
+                          (command_substitution_body
+                            (linebreak
+                              (newline_list))
+                            (complete_commands
+                              (complete_command
+                                (list
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (simple_command
+                                            (assignment_word
+                                              (variable_name)
+                                              (array_assignment
+                                                (word
+                                                  (pattern_bracket_source
+                                                    (pattern_bracket_members_source
+                                                      (brace_expansion
+                                                        (brace_alternative
+                                                          (literal))
+                                                        (brace_alternative
+                                                          (literal)))))))))))))
+                                  (separator_op)
+                                  (and_or
+                                    (pipeline
+                                      (pipe_sequence
+                                        (command
+                                          (simple_command
+                                            (word
+                                              (literal))
+                                            (word
+                                              (brace_expansion
+                                                (brace_alternative
+                                                  (literal))
+                                                (brace_alternative
+                                                  (extglob_pattern
+                                                    (extglob_operator)
+                                                    (extglob_alternative
+                                                      (command_substitution
+                                                        (command_substitution_body
+                                                          (complete_commands
+                                                            (complete_command
+                                                              (list
+                                                                (and_or
+                                                                  (pipeline
+                                                                    (pipe_sequence
+                                                                      (command
+                                                                        (simple_command
+                                                                          (word
+                                                                            (literal))
+                                                                          (word
+                                                                            (literal)))))))))))))
+                                                    (extglob_alternative
+                                                      (literal)))))))))))))
+                              (newline_list))))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+Nested braces retain bracket member range endpoint and class fields
+:cst
+==================
+[[ x == $(
+: [{a,b}] @({a,b}) [{a,b}-z] [a-{b,c}] [[:pre{upper,lower}post:]]
+) ]]
+
+------------------
+
+0:0  - 3:0    program
+0:0  - 3:0      commands: complete_commands
+0:0  - 2:4        command: complete_command
+0:0  - 2:4          body: list
+0:0  - 2:4            and_or: and_or
+0:0  - 2:4              pipeline: pipeline
+0:0  - 2:4                pipe_sequence
+0:0  - 2:4                  command: command
+0:0  - 2:4                    body: compound_command
+0:0  - 2:4                      conditional_command
+0:0  - 0:2                        conditional_open `[[`
+0:3  - 2:1                        condition: conditional_binary_expression
+0:3  - 0:4                          left: word
+0:3  - 0:4                            literal `x`
+0:5  - 0:7                          operator: conditional_match_operator `==`
+0:8  - 2:1                          right: conditional_pattern
+0:8  - 2:1                            command_substitution
+0:8  - 0:9                              "$"
+0:9  - 0:10                             "("
+0:10 - 2:0                              body: command_substitution_body
+0:10 - 1:0                                linebreak
+0:10 - 1:0                                  newline_list
+0:10 - 1:0                                    "\n"
+1:0  - 2:0                                complete_commands
+1:0  - 1:65                                 command: complete_command
+1:0  - 1:65                                   body: list
+1:0  - 1:65                                     and_or: and_or
+1:0  - 1:65                                       pipeline: pipeline
+1:0  - 1:65                                         pipe_sequence
+1:0  - 1:65                                           command: command
+1:0  - 1:65                                             body: simple_command
+1:0  - 1:1                                                name: word
+1:0  - 1:1                                                  literal `:`
+1:2  - 1:9                                                argument: word
+1:2  - 1:9                                                  pattern_bracket_source
+1:2  - 1:3                                                    "["
+1:3  - 1:8                                                    members: pattern_bracket_members_source
+1:3  - 1:8                                                      member: brace_expansion
+1:3  - 1:4                                                        "{"
+1:4  - 1:5                                                        alternative: brace_alternative
+1:4  - 1:5                                                          literal `a`
+1:5  - 1:6                                                        ","
+1:6  - 1:7                                                        alternative: brace_alternative
+1:6  - 1:7                                                          literal `b`
+1:7  - 1:8                                                        "}"
+1:8  - 1:9                                                    "]"
+1:10 - 1:18                                               argument: word
+1:10 - 1:18                                                 extglob_pattern
+1:10 - 1:11                                                   operator: extglob_operator `@`
+1:11 - 1:12                                                   "("
+1:12 - 1:17                                                   alternative: extglob_alternative
+1:12 - 1:17                                                     brace_expansion
+1:12 - 1:13                                                       "{"
+1:13 - 1:14                                                       alternative: brace_alternative
+1:13 - 1:14                                                         literal `a`
+1:14 - 1:15                                                       ","
+1:15 - 1:16                                                       alternative: brace_alternative
+1:15 - 1:16                                                         literal `b`
+1:16 - 1:17                                                       "}"
+1:17 - 1:18                                                   ")"
+1:19 - 1:28                                               argument: word
+1:19 - 1:28                                                 pattern_bracket_source
+1:19 - 1:20                                                   "["
+1:20 - 1:27                                                   members: pattern_bracket_members_source
+1:20 - 1:27                                                     member: pattern_bracket_range_source
+1:20 - 1:25                                                       start: brace_expansion
+1:20 - 1:21                                                         "{"
+1:21 - 1:22                                                         alternative: brace_alternative
+1:21 - 1:22                                                           literal `a`
+1:22 - 1:23                                                         ","
+1:23 - 1:24                                                         alternative: brace_alternative
+1:23 - 1:24                                                           literal `b`
+1:24 - 1:25                                                         "}"
+1:25 - 1:26                                                       operator: pattern_bracket_range_operator_source `-`
+1:26 - 1:27                                                       end: pattern_bracket_character_source `z`
+1:27 - 1:28                                                   "]"
+1:29 - 1:38                                               argument: word
+1:29 - 1:38                                                 pattern_bracket_source
+1:29 - 1:30                                                   "["
+1:30 - 1:37                                                   members: pattern_bracket_members_source
+1:30 - 1:37                                                     member: pattern_bracket_range_source
+1:30 - 1:31                                                       start: pattern_bracket_character_source `a`
+1:31 - 1:32                                                       operator: pattern_bracket_range_operator_source `-`
+1:32 - 1:37                                                       end: brace_expansion
+1:32 - 1:33                                                         "{"
+1:33 - 1:34                                                         alternative: brace_alternative
+1:33 - 1:34                                                           literal `b`
+1:34 - 1:35                                                         ","
+1:35 - 1:36                                                         alternative: brace_alternative
+1:35 - 1:36                                                           literal `c`
+1:36 - 1:37                                                         "}"
+1:37 - 1:38                                                   "]"
+1:39 - 1:65                                               argument: word
+1:39 - 1:65                                                 pattern_bracket_source
+1:39 - 1:40                                                   "["
+1:40 - 1:64                                                   members: pattern_bracket_members_source
+1:40 - 1:64                                                     member: pattern_character_class_source
+1:40 - 1:41                                                       "["
+1:41 - 1:42                                                       ":"
+1:42 - 1:45                                                       content: pattern_character_class_content_source `pre`
+1:45 - 1:58                                                       content: brace_expansion
+1:45 - 1:46                                                         "{"
+1:46 - 1:51                                                         alternative: brace_alternative
+1:46 - 1:51                                                           literal `upper`
+1:51 - 1:52                                                         ","
+1:52 - 1:57                                                         alternative: brace_alternative
+1:52 - 1:57                                                           literal `lower`
+1:57 - 1:58                                                         "}"
+1:58 - 1:62                                                       content: pattern_character_class_content_source `post`
+1:62 - 1:63                                                       ":"
+1:63 - 1:64                                                       "]"
+1:64 - 1:65                                                   "]"
+1:65 - 2:0                                  separator: newline_list
+1:65 - 2:0                                    "\n"
+2:0  - 2:1                              ")"
+2:2  - 2:4                        conditional_close `]]`
+2:4  - 3:0        separator: newline_list
+2:4  - 3:0          "\n"
+
+==================
+Quotes escapes substitutions and nested braces protect their own separators
+:cst
+==================
+[[ x == $(
+: {a,[b\,c]} {a,@("b,c"|d)} {a,@($(printf x,y)|c)} {a,@({x,y}|z)}
+) ]]
+
+------------------
+
+0:0  - 3:0    program
+0:0  - 3:0      commands: complete_commands
+0:0  - 2:4        command: complete_command
+0:0  - 2:4          body: list
+0:0  - 2:4            and_or: and_or
+0:0  - 2:4              pipeline: pipeline
+0:0  - 2:4                pipe_sequence
+0:0  - 2:4                  command: command
+0:0  - 2:4                    body: compound_command
+0:0  - 2:4                      conditional_command
+0:0  - 0:2                        conditional_open `[[`
+0:3  - 2:1                        condition: conditional_binary_expression
+0:3  - 0:4                          left: word
+0:3  - 0:4                            literal `x`
+0:5  - 0:7                          operator: conditional_match_operator `==`
+0:8  - 2:1                          right: conditional_pattern
+0:8  - 2:1                            command_substitution
+0:8  - 0:9                              "$"
+0:9  - 0:10                             "("
+0:10 - 2:0                              body: command_substitution_body
+0:10 - 1:0                                linebreak
+0:10 - 1:0                                  newline_list
+0:10 - 1:0                                    "\n"
+1:0  - 2:0                                complete_commands
+1:0  - 1:65                                 command: complete_command
+1:0  - 1:65                                   body: list
+1:0  - 1:65                                     and_or: and_or
+1:0  - 1:65                                       pipeline: pipeline
+1:0  - 1:65                                         pipe_sequence
+1:0  - 1:65                                           command: command
+1:0  - 1:65                                             body: simple_command
+1:0  - 1:1                                                name: word
+1:0  - 1:1                                                  literal `:`
+1:2  - 1:12                                               argument: word
+1:2  - 1:12                                                 brace_expansion
+1:2  - 1:3                                                    "{"
+1:3  - 1:4                                                    alternative: brace_alternative
+1:3  - 1:4                                                      literal `a`
+1:4  - 1:5                                                    ","
+1:5  - 1:11                                                   alternative: brace_alternative
+1:5  - 1:11                                                     pattern_bracket_source
+1:5  - 1:6                                                        "["
+1:6  - 1:10                                                       members: pattern_bracket_members_source
+1:6  - 1:7                                                          member: pattern_bracket_character_source `b`
+1:7  - 1:9                                                          member: escaped_character `\\,`
+1:9  - 1:10                                                         member: pattern_bracket_character_source `c`
+1:10 - 1:11                                                       "]"
+1:11 - 1:12                                                   "}"
+1:13 - 1:27                                               argument: word
+1:13 - 1:27                                                 brace_expansion
+1:13 - 1:14                                                   "{"
+1:14 - 1:15                                                   alternative: brace_alternative
+1:14 - 1:15                                                     literal `a`
+1:15 - 1:16                                                   ","
+1:16 - 1:26                                                   alternative: brace_alternative
+1:16 - 1:26                                                     extglob_pattern
+1:16 - 1:17                                                       operator: extglob_operator `@`
+1:17 - 1:18                                                       "("
+1:18 - 1:23                                                       alternative: extglob_alternative
+1:18 - 1:23                                                         double_quoted
+1:18 - 1:19                                                           "\""
+1:19 - 1:22                                                           double_quote_text `b,c`
+1:22 - 1:23                                                           "\""
+1:23 - 1:24                                                       "|"
+1:24 - 1:25                                                       alternative: extglob_alternative
+1:24 - 1:25                                                         literal `d`
+1:25 - 1:26                                                       ")"
+1:26 - 1:27                                                   "}"
+1:28 - 1:50                                               argument: word
+1:28 - 1:50                                                 brace_expansion
+1:28 - 1:29                                                   "{"
+1:29 - 1:30                                                   alternative: brace_alternative
+1:29 - 1:30                                                     literal `a`
+1:30 - 1:31                                                   ","
+1:31 - 1:49                                                   alternative: brace_alternative
+1:31 - 1:49                                                     extglob_pattern
+1:31 - 1:32                                                       operator: extglob_operator `@`
+1:32 - 1:33                                                       "("
+1:33 - 1:46                                                       alternative: extglob_alternative
+1:33 - 1:46                                                         command_substitution
+1:33 - 1:34                                                           "$"
+1:34 - 1:35                                                           "("
+1:35 - 1:45                                                           body: command_substitution_body
+1:35 - 1:45                                                             complete_commands
+1:35 - 1:45                                                               command: complete_command
+1:35 - 1:45                                                                 body: list
+1:35 - 1:45                                                                   and_or: and_or
+1:35 - 1:45                                                                     pipeline: pipeline
+1:35 - 1:45                                                                       pipe_sequence
+1:35 - 1:45                                                                         command: command
+1:35 - 1:45                                                                           body: simple_command
+1:35 - 1:41                                                                             name: word
+1:35 - 1:41                                                                               literal `printf`
+1:42 - 1:45                                                                             argument: word
+1:42 - 1:45                                                                               literal `x,y`
+1:45 - 1:46                                                           ")"
+1:46 - 1:47                                                       "|"
+1:47 - 1:48                                                       alternative: extglob_alternative
+1:47 - 1:48                                                         literal `c`
+1:48 - 1:49                                                       ")"
+1:49 - 1:50                                                   "}"
+1:51 - 1:65                                               argument: word
+1:51 - 1:65                                                 brace_expansion
+1:51 - 1:52                                                   "{"
+1:52 - 1:53                                                   alternative: brace_alternative
+1:52 - 1:53                                                     literal `a`
+1:53 - 1:54                                                   ","
+1:54 - 1:64                                                   alternative: brace_alternative
+1:54 - 1:64                                                     extglob_pattern
+1:54 - 1:55                                                       operator: extglob_operator `@`
+1:55 - 1:56                                                       "("
+1:56 - 1:61                                                       alternative: extglob_alternative
+1:56 - 1:61                                                         brace_expansion
+1:56 - 1:57                                                           "{"
+1:57 - 1:58                                                           alternative: brace_alternative
+1:57 - 1:58                                                             literal `x`
+1:58 - 1:59                                                           ","
+1:59 - 1:60                                                           alternative: brace_alternative
+1:59 - 1:60                                                             literal `y`
+1:60 - 1:61                                                           "}"
+1:61 - 1:62                                                       "|"
+1:62 - 1:63                                                       alternative: extglob_alternative
+1:62 - 1:63                                                         literal `z`
+1:63 - 1:64                                                       ")"
+1:64 - 1:65                                                   "}"
+1:65 - 2:0                                  separator: newline_list
+1:65 - 2:0                                    "\n"
+2:0  - 2:1                              ")"
+2:2  - 2:4                        conditional_close `]]`
+2:4  - 3:0        separator: newline_list
+2:4  - 3:0          "\n"
+
+==================
+Brace crossings flatten an extglob while balanced nested groups survive
+:cst
+==================
+[[ x == $(
+: @(({a,b),c}) @({(a,b},c)) @(({a,b}))
+) ]]
+
+------------------
+
+0:0  - 3:0    program
+0:0  - 3:0      commands: complete_commands
+0:0  - 2:4        command: complete_command
+0:0  - 2:4          body: list
+0:0  - 2:4            and_or: and_or
+0:0  - 2:4              pipeline: pipeline
+0:0  - 2:4                pipe_sequence
+0:0  - 2:4                  command: command
+0:0  - 2:4                    body: compound_command
+0:0  - 2:4                      conditional_command
+0:0  - 0:2                        conditional_open `[[`
+0:3  - 2:1                        condition: conditional_binary_expression
+0:3  - 0:4                          left: word
+0:3  - 0:4                            literal `x`
+0:5  - 0:7                          operator: conditional_match_operator `==`
+0:8  - 2:1                          right: conditional_pattern
+0:8  - 2:1                            command_substitution
+0:8  - 0:9                              "$"
+0:9  - 0:10                             "("
+0:10 - 2:0                              body: command_substitution_body
+0:10 - 1:0                                linebreak
+0:10 - 1:0                                  newline_list
+0:10 - 1:0                                    "\n"
+1:0  - 2:0                                complete_commands
+1:0  - 1:38                                 command: complete_command
+1:0  - 1:38                                   body: list
+1:0  - 1:38                                     and_or: and_or
+1:0  - 1:38                                       pipeline: pipeline
+1:0  - 1:38                                         pipe_sequence
+1:0  - 1:38                                           command: command
+1:0  - 1:38                                             body: simple_command
+1:0  - 1:1                                                name: word
+1:0  - 1:1                                                  literal `:`
+1:2  - 1:14                                               argument: word
+1:2  - 1:4                                                  literal `@(`
+1:4  - 1:5                                                  literal `(`
+1:5  - 1:13                                                 brace_expansion
+1:5  - 1:6                                                    "{"
+1:6  - 1:7                                                    alternative: brace_alternative
+1:6  - 1:7                                                      literal `a`
+1:7  - 1:8                                                    ","
+1:8  - 1:10                                                   alternative: brace_alternative
+1:8  - 1:10                                                     literal `b)`
+1:10 - 1:11                                                   ","
+1:11 - 1:12                                                   alternative: brace_alternative
+1:11 - 1:12                                                     literal `c`
+1:12 - 1:13                                                   "}"
+1:13 - 1:14                                                 literal `)`
+1:15 - 1:27                                               argument: word
+1:15 - 1:17                                                 literal `@(`
+1:17 - 1:23                                                 brace_expansion
+1:17 - 1:18                                                   "{"
+1:18 - 1:20                                                   alternative: brace_alternative
+1:18 - 1:20                                                     literal `(a`
+1:20 - 1:21                                                   ","
+1:21 - 1:22                                                   alternative: brace_alternative
+1:21 - 1:22                                                     literal `b`
+1:22 - 1:23                                                   "}"
+1:23 - 1:27                                                 literal `,c))`
+1:28 - 1:38                                               argument: word
+1:28 - 1:38                                                 extglob_pattern
+1:28 - 1:29                                                   operator: extglob_operator `@`
+1:29 - 1:30                                                   "("
+1:30 - 1:37                                                   alternative: extglob_alternative
+1:30 - 1:37                                                     extglob_group
+1:30 - 1:31                                                       "("
+1:31 - 1:36                                                       alternative: extglob_alternative
+1:31 - 1:36                                                         brace_expansion
+1:31 - 1:32                                                           "{"
+1:32 - 1:33                                                           alternative: brace_alternative
+1:32 - 1:33                                                             literal `a`
+1:33 - 1:34                                                           ","
+1:34 - 1:35                                                           alternative: brace_alternative
+1:34 - 1:35                                                             literal `b`
+1:35 - 1:36                                                           "}"
+1:36 - 1:37                                                       ")"
+1:37 - 1:38                                                   ")"
+1:38 - 2:0                                  separator: newline_list
+1:38 - 2:0                                    "\n"
+2:0  - 2:1                              ")"
+2:2  - 2:4                        conditional_close `]]`
+2:4  - 3:0        separator: newline_list
+2:4  - 3:0          "\n"
+
+==================
+Brace alternatives retain lexical word extents across pattern boundaries
+:cst
+==================
+[[ x == $(
+: @({日,本 c}) {@(a,b},c) next; a=([{a,b c}]); a[b[c d] e] tail
+) ]]
+
+------------------
+
+0:0  - 3:0    program
+0:0  - 3:0      commands: complete_commands
+0:0  - 2:4        command: complete_command
+0:0  - 2:4          body: list
+0:0  - 2:4            and_or: and_or
+0:0  - 2:4              pipeline: pipeline
+0:0  - 2:4                pipe_sequence
+0:0  - 2:4                  command: command
+0:0  - 2:4                    body: compound_command
+0:0  - 2:4                      conditional_command
+0:0  - 0:2                        conditional_open `[[`
+0:3  - 2:1                        condition: conditional_binary_expression
+0:3  - 0:4                          left: word
+0:3  - 0:4                            literal `x`
+0:5  - 0:7                          operator: conditional_match_operator `==`
+0:8  - 2:1                          right: conditional_pattern
+0:8  - 2:1                            command_substitution
+0:8  - 0:9                              "$"
+0:9  - 0:10                             "("
+0:10 - 2:0                              body: command_substitution_body
+0:10 - 1:0                                linebreak
+0:10 - 1:0                                  newline_list
+0:10 - 1:0                                    "\n"
+1:0  - 2:0                                complete_commands
+1:0  - 1:65                                 command: complete_command
+1:0  - 1:65                                   body: list
+1:0  - 1:32                                     and_or: and_or
+1:0  - 1:32                                       pipeline: pipeline
+1:0  - 1:32                                         pipe_sequence
+1:0  - 1:32                                           command: command
+1:0  - 1:32                                             body: simple_command
+1:0  - 1:1                                                name: word
+1:0  - 1:1                                                  literal `:`
+1:2  - 1:16                                               argument: word
+1:2  - 1:16                                                 extglob_pattern
+1:2  - 1:3                                                    operator: extglob_operator `@`
+1:3  - 1:4                                                    "("
+1:4  - 1:15                                                   alternative: extglob_alternative
+1:4  - 1:15                                                     brace_expansion
+1:4  - 1:5                                                        "{"
+1:5  - 1:8                                                        alternative: brace_alternative
+1:5  - 1:8                                                          literal `日`
+1:8  - 1:9                                                        ","
+1:9  - 1:14                                                       alternative: brace_alternative
+1:9  - 1:14                                                         literal `本 c`
+1:14 - 1:15                                                       "}"
+1:15 - 1:16                                                   ")"
+1:17 - 1:27                                               argument: word
+1:17 - 1:24                                                 brace_expansion
+1:17 - 1:18                                                   "{"
+1:18 - 1:21                                                   alternative: brace_alternative
+1:18 - 1:20                                                     literal `@(`
+1:20 - 1:21                                                     literal `a`
+1:21 - 1:22                                                   ","
+1:22 - 1:23                                                   alternative: brace_alternative
+1:22 - 1:23                                                     literal `b`
+1:23 - 1:24                                                   "}"
+1:24 - 1:27                                                 literal `,c)`
+1:28 - 1:32                                               argument: word
+1:28 - 1:32                                                 literal `next`
+1:32 - 1:33                                     separator: separator_op
+1:32 - 1:33                                       ";"
+1:34 - 1:47                                     and_or: and_or
+1:34 - 1:47                                       pipeline: pipeline
+1:34 - 1:47                                         pipe_sequence
+1:34 - 1:47                                           command: command
+1:34 - 1:47                                             body: simple_command
+1:34 - 1:47                                               assignment: assignment_word
+1:34 - 1:35                                                 name: variable_name `a`
+1:35 - 1:36                                                 "="
+1:36 - 1:47                                                 value: array_assignment
+1:36 - 1:37                                                   "("
+1:37 - 1:46                                                   element: word
+1:37 - 1:46                                                     pattern_bracket_source
+1:37 - 1:38                                                       "["
+1:38 - 1:45                                                       members: pattern_bracket_members_source
+1:38 - 1:45                                                         member: brace_expansion
+1:38 - 1:39                                                           "{"
+1:39 - 1:40                                                           alternative: brace_alternative
+1:39 - 1:40                                                             literal `a`
+1:40 - 1:41                                                           ","
+1:41 - 1:44                                                           alternative: brace_alternative
+1:41 - 1:44                                                             literal `b c`
+1:44 - 1:45                                                           "}"
+1:45 - 1:46                                                       "]"
+1:46 - 1:47                                                   ")"
+1:47 - 1:48                                     separator: separator_op
+1:47 - 1:48                                       ";"
+1:49 - 1:65                                     and_or: and_or
+1:49 - 1:65                                       pipeline: pipeline
+1:49 - 1:65                                         pipe_sequence
+1:49 - 1:65                                           command: command
+1:49 - 1:65                                             body: simple_command
+1:49 - 1:60                                               name: word
+1:49 - 1:50                                                 literal `a`
+1:50 - 1:57                                                 pattern_bracket_source
+1:50 - 1:51                                                   "["
+1:51 - 1:56                                                   members: pattern_bracket_members_source
+1:51 - 1:52                                                     member: pattern_bracket_character_source `b`
+1:52 - 1:53                                                     member: pattern_bracket_character_source `[`
+1:53 - 1:54                                                     member: pattern_bracket_character_source `c`
+1:54 - 1:55                                                     member: pattern_bracket_character_source ` `
+1:55 - 1:56                                                     member: pattern_bracket_character_source `d`
+1:56 - 1:57                                                   "]"
+1:57 - 1:60                                                 literal ` e]`
+1:61 - 1:65                                               argument: word
+1:61 - 1:65                                                 literal `tail`
+1:65 - 2:0                                  separator: newline_list
+1:65 - 2:0                                    "\n"
+2:0  - 2:1                              ")"
+2:2  - 2:4                        conditional_close `]]`
+2:4  - 3:0        separator: newline_list
+2:4  - 3:0          "\n"
+
+==================
+A brace separator splits an extglob group whose nested substitution holds a comment
+==================
+[[ x == $(echo {a,@($(: #c
+)b,c)}) ]]
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
+                        (literal))
+                      operator: (conditional_match_operator)
+                      right: (conditional_pattern
+                        (command_substitution
+                          body: (command_substitution_body
+                            (complete_commands
+                              command: (complete_command
+                                body: (list
+                                  and_or: (and_or
+                                    pipeline: (pipeline
+                                      (pipe_sequence
+                                        command: (command
+                                          body: (simple_command
+                                            name: (word
+                                              (literal))
+                                            argument: (word
+                                              (brace_expansion
+                                                alternative: (brace_alternative
+                                                  (literal))
+                                                alternative: (brace_alternative
+                                                  (literal)
+                                                  (command_substitution
+                                                    body: (command_substitution_body
+                                                      (complete_commands
+                                                        command: (complete_command
+                                                          body: (list
+                                                            and_or: (and_or
+                                                              pipeline: (pipeline
+                                                                (pipe_sequence
+                                                                  command: (command
+                                                                    body: (simple_command
+                                                                      name: (word
+                                                                        (literal)))))))))
+                                                        separator: (newline_list
+                                                          (comment
+                                                            (comment_text))))))
+                                                  (literal))
+                                                alternative: (brace_alternative
+                                                  (literal))))))))))))))))
+                    (conditional_close)))))))))
+    separator: (newline_list)))
+
+==================
+A brace alternative keeps an extglob group whose nested substitution holds a here-document
+==================
+[[ x == $(echo {a,@(x$(cat <<E
+x
+E
+)|y)}) ]]
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
+                        (literal))
+                      operator: (conditional_match_operator)
+                      right: (conditional_pattern
+                        (command_substitution
+                          body: (command_substitution_body
+                            (complete_commands
+                              command: (complete_command
+                                body: (list
+                                  and_or: (and_or
+                                    pipeline: (pipeline
+                                      (pipe_sequence
+                                        command: (command
+                                          body: (simple_command
+                                            name: (word
+                                              (literal))
+                                            argument: (word
+                                              (brace_expansion
+                                                alternative: (brace_alternative
+                                                  (literal))
+                                                alternative: (brace_alternative
+                                                  (extglob_pattern
+                                                    operator: (extglob_operator)
+                                                    alternative: (extglob_alternative
+                                                      (literal)
+                                                      (command_substitution
+                                                        body: (command_substitution_body
+                                                          (complete_commands
+                                                            command: (complete_command
+                                                              body: (list
+                                                                and_or: (and_or
+                                                                  pipeline: (pipeline
+                                                                    (pipe_sequence
+                                                                      command: (command
+                                                                        body: (simple_command
+                                                                          name: (word
+                                                                            (literal))
+                                                                          redirect: (io_redirect
+                                                                            body: (io_here
+                                                                              operator: (dless)
+                                                                              end: (here_end
+                                                                                word: (word
+                                                                                  (literal))))))))))))
+                                                            separator: (newline_list
+                                                              (here_document_sequence
+                                                                line_end: (here_document_line_end)
+                                                                document: (here_document
+                                                                  body: (here_document_body
+                                                                    (here_document_text))
+                                                                  end: (here_document_end
+                                                                    (here_document_end_text)))))))))
+                                                    alternative: (extglob_alternative
+                                                      (literal))))))))))))))))))
+                    (conditional_close)))))))))
+    separator: (newline_list)))

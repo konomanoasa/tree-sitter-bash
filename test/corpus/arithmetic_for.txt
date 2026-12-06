@@ -1,5 +1,5 @@
 ==================
-arithmetic for mixes complete groups with crossing parentheses
+Arithmetic for mixes complete groups with crossing parentheses
 ==================
 for ((((x y)(z w);0;))); do :; done
 for ((((x y);)(z w)(;))); do :; done
@@ -84,7 +84,7 @@ for ((((x y);)(z w)(;))); do :; done
     (newline_list)))
 
 ==================
-arithmetic for expressions
+Arithmetic for expressions
 ==================
 for ((i=0;i<3;i++)); do :; done
 
@@ -130,7 +130,7 @@ for ((i=0;i<3;i++)); do :; done
     (newline_list)))
 
 ==================
-arithmetic for braces
+Arithmetic for braces
 ==================
 for ((;;)) { break; }
 
@@ -163,7 +163,7 @@ for ((;;)) { break; }
     (newline_list)))
 
 ==================
-arithmetic for dynamic
+Arithmetic for dynamic
 ==================
 for ((i=${start};i<$limit;i+=${step})); do :; done
 
@@ -213,7 +213,7 @@ for ((i=${start};i<$limit;i+=${step})); do :; done
     (newline_list)))
 
 ==================
-arithmetic for multiline
+Arithmetic for multiline
 ==================
 for ((
 i=0;
@@ -266,53 +266,7 @@ do :; done
     (newline_list)))
 
 ==================
-arithmetic for semicolons cross subscript boundaries
-==================
-
-for ((a[x;y;z])); do :; done
-
-------------------
-
-(program
-  (linebreak
-    (newline_list))
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (arithmetic_for_clause
-                    (for_keyword)
-                    (arithmetic_for_open)
-                    (arithmetic_source_expression
-                      (arithmetic_variable)
-                      (arithmetic_source_fragment)
-                      (arithmetic_variable))
-                    (arithmetic_variable)
-                    (arithmetic_source_expression
-                      (arithmetic_variable)
-                      (arithmetic_source_fragment))
-                    (do_group
-                      (do_keyword)
-                      (compound_list
-                        (term
-                          (and_or
-                            (pipeline
-                              (pipe_sequence
-                                (command
-                                  (simple_command
-                                    (word
-                                      (literal)))))))
-                          (separator
-                            (separator_op))))
-                      (done_keyword))))))))))
-    (newline_list)))
-
-==================
-arithmetic for parentheses cross expressions and retain complete inner groups
+Arithmetic for parentheses cross expressions and retain complete inner groups
 ==================
 
 for (((x+(y z);1;z))); do :; done
@@ -397,7 +351,7 @@ for ((((x;y);z))); do :; done
     (newline_list)))
 
 ==================
-arithmetic for quotations and substitutions protect internal semicolons
+Arithmetic for quotations and substitutions protect internal semicolons
 ==================
 
 for ((a["x;y"] + a[$((x;y))] + a[$(echo x; echo y)];0;)); do :; done
@@ -484,7 +438,7 @@ for ((a["x;y"] + a[$((x;y))] + a[$(echo x; echo y)];0;)); do :; done
     (newline_list)))
 
 ==================
-arithmetic for separator precedes newlines before do
+Arithmetic for separator precedes newlines before do
 ==================
 for ((i = 0; i < 1; i++));
 
@@ -534,7 +488,7 @@ do :; done
     (newline_list)))
 
 ==================
-arithmetic for quotes protect semicolons and closing parentheses
+Arithmetic for quotes protect semicolons and closing parentheses
 :cst
 ==================
 for (($'a;))';$"b;))";$'c\'')); do :; done
@@ -596,7 +550,7 @@ for (($'a;))';$"b;))";$'c\'')); do :; done
 0:42 - 1:0          "\n"
 
 ==================
-arithmetic for fields distinguish all three expressions: "for ((i=0;i<2;i++)); do :; done\n"
+Arithmetic for fields distinguish all three expressions: "for ((i=0;i<2;i++)); do :; done\n"
 :cst
 ==================
 for ((i=0;i<2;i++)); do :; done
@@ -650,7 +604,7 @@ for ((i=0;i<2;i++)); do :; done
 0:31 - 1:0          "\n"
 
 ==================
-arithmetic for fields distinguish all three expressions: "for ((;;)) do break; done\n"
+Arithmetic for fields distinguish all three expressions: "for ((;;)) do break; done\n"
 :cst
 ==================
 for ((;;)) do break; done
@@ -692,97 +646,125 @@ for ((;;)) do break; done
 0:25 - 1:0          "\n"
 
 ==================
-arithmetic for requires two separators and balanced outer parentheses in "for ((a[x;y];;)); do :; done\n"
+Arithmetic for semicolons cross subscript boundaries
+==================
+
+for ((a[x;y;z])); do :; done
+
+------------------
+
+(program
+  (linebreak
+    (newline_list))
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (arithmetic_for_clause
+                    (for_keyword)
+                    (arithmetic_for_open)
+                    (arithmetic_source_expression
+                      (arithmetic_variable)
+                      (arithmetic_source_fragment)
+                      (arithmetic_variable))
+                    (arithmetic_variable)
+                    (arithmetic_source_expression
+                      (arithmetic_variable)
+                      (arithmetic_source_fragment))
+                    (do_group
+                      (do_keyword)
+                      (compound_list
+                        (term
+                          (and_or
+                            (pipeline
+                              (pipe_sequence
+                                (command
+                                  (simple_command
+                                    (word
+                                      (literal)))))))
+                          (separator
+                            (separator_op))))
+                      (done_keyword))))))))))
+    (newline_list)))
+
+==================
+Arithmetic for requires two separators and balanced outer parentheses in "for ((a[x;y];;)); do :; done\n"
 :error
 ==================
 for ((a[x;y];;)); do :; done
 
 ------------------
 
-
-
 ==================
-arithmetic for requires two separators and balanced outer parentheses in "for ((;a[(x;y)];)); do :; done\n"
+Arithmetic for requires two separators and balanced outer parentheses in "for ((;a[(x;y)];)); do :; done\n"
 :error
 ==================
 for ((;a[(x;y)];)); do :; done
 
 ------------------
 
-
-
 ==================
-arithmetic for requires two separators and balanced outer parentheses in "for ((;;a[x;y])); do :; done\n"
+Arithmetic for requires two separators and balanced outer parentheses in "for ((;;a[x;y])); do :; done\n"
 :error
 ==================
 for ((;;a[x;y])); do :; done
 
 ------------------
 
-
-
 ==================
-arithmetic for requires two separators and balanced outer parentheses in "for (((x;y);;)); do :; done\n"
+Arithmetic for requires two separators and balanced outer parentheses in "for (((x;y);;)); do :; done\n"
 :error
 ==================
 for (((x;y);;)); do :; done
 
 ------------------
 
-
-
 ==================
-arithmetic for requires two separators and balanced outer parentheses in "for ((a[x;y])); do :; done\n"
+Arithmetic for requires two separators and balanced outer parentheses in "for ((a[x;y])); do :; done\n"
 :error
 ==================
 for ((a[x;y])); do :; done
 
 ------------------
 
-
-
 ==================
-arithmetic for requires two separators and balanced outer parentheses in "for (((x;y;z)); do :; done\n"
+Arithmetic for requires two separators and balanced outer parentheses in "for (((x;y;z)); do :; done\n"
 :error
 ==================
 for (((x;y;z)); do :; done
 
 ------------------
 
-
-
 ==================
-arithmetic for requires two separators and balanced outer parentheses in "for ((x;y;z))); do :; done\n"
+Arithmetic for requires two separators and balanced outer parentheses in "for ((x;y;z))); do :; done\n"
 :error
 ==================
 for ((x;y;z))); do :; done
 
 ------------------
 
-
-
 ==================
-arithmetic for requires two separators and balanced outer parentheses in "echo $(for ((a[x;y];;)); do :; done)\n"
+Arithmetic for requires two separators and balanced outer parentheses in "echo $(for ((a[x;y];;)); do :; done)\n"
 :error
 ==================
 echo $(for ((a[x;y];;)); do :; done)
 
 ------------------
 
-
-
 ==================
-arithmetic for requires two separators and balanced outer parentheses in "echo `for ((a[x;y];;)); do :; done`\n"
+Arithmetic for requires two separators and balanced outer parentheses in "echo `for ((a[x;y];;)); do :; done`\n"
 :error
 ==================
 echo `for ((a[x;y];;)); do :; done`
 
 ------------------
 
-
-
 ==================
-arithmetic for missing separator "for ((i=0;i<2)) do :; done\n"
+Arithmetic for missing separator "for ((i=0;i<2)) do :; done\n"
 :error
 ==================
 for ((i=0;i<2)) do :; done

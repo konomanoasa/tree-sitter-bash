@@ -109,7 +109,7 @@ Reserved punctuation separates groups and extglob
     (newline_list)))
 
 ==================
-special parameter spellings before extglob patterns are literal dollars
+Special parameter spellings before extglob patterns are literal dollars
 ==================
 [[ x == $(
 $@(a) $!(b|c)x $?(d)
@@ -171,7 +171,7 @@ $@(a) $!(b|c)x $?(d)
     (newline_list)))
 
 ==================
-extglob kinds and nesting
+The extglob kinds and nesting
 ==================
 [[ x == $(
 echo ?(a) *(a|b) +(a) @(a|b) !(a|+(b|c)) @() @(a||b)
@@ -260,7 +260,7 @@ echo ?(a) *(a|b) +(a) @(a|b) !(a|+(b|c)) @() @(a||b)
     (newline_list)))
 
 ==================
-extglob source delimiters
+The extglob source delimiters
 ==================
 [[ x == $(
 echo @(a b|[ab]|"x|y"|\)|$(echo x)|${x}) @(a(b|c))
@@ -346,7 +346,7 @@ echo @(a b|[ab]|"x|y"|\)|$(echo x)|${x}) @(a(b|c))
     (newline_list)))
 
 ==================
-bracket negation
+Bracket negation
 ==================
 echo [^a] [!a]
 
@@ -515,54 +515,6 @@ Unclosed class and collating openings inside a bracket stay members
                           value: (pattern_collating_symbol_character_source)
                           value: (pattern_collating_symbol_character_source)
                           value: (pattern_collating_symbol_character_source))))))))))))
-    separator: (newline_list)))
-
-==================
-Unterminated brackets with nested openings are re-read from the next bracket
-==================
-: a[.[.[=[=b=] [:[=\[:digit:] [[:a-[.b.]
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (literal)
-                    (pattern_bracket_source
-                      members: (pattern_bracket_members_source
-                        member: (pattern_bracket_character_source)
-                        member: (pattern_bracket_character_source)
-                        member: (pattern_bracket_character_source))))
-                  argument: (word
-                    (pattern_bracket_source
-                      members: (pattern_bracket_members_source
-                        member: (pattern_bracket_character_source)
-                        member: (pattern_bracket_character_source)
-                        member: (pattern_bracket_character_source)
-                        member: (escaped_character)
-                        member: (pattern_bracket_character_source)
-                        member: (pattern_bracket_character_source)
-                        member: (pattern_bracket_character_source)
-                        member: (pattern_bracket_character_source)
-                        member: (pattern_bracket_character_source)
-                        member: (pattern_bracket_character_source)
-                        member: (pattern_bracket_character_source))))
-                  argument: (word
-                    (literal)
-                    (pattern_bracket_source
-                      members: (pattern_bracket_members_source
-                        member: (pattern_bracket_character_source)
-                        member: (pattern_bracket_character_source)
-                        member: (pattern_bracket_character_source)))))))))))
     separator: (newline_list)))
 
 ==================
@@ -822,7 +774,7 @@ Process substitutions, locale strings, and braces count as bracket fallback memb
     (newline_list)))
 
 ==================
-extglob suffixes stay in command words beside function definitions
+The extglob suffixes stay in command words beside function definitions
 :cst
 ==================
 [[ x == $(
@@ -1074,9 +1026,9 @@ A crossed inner extglob preserves both outer alternatives
     separator: (newline_list)))
 
 ==================
-An extglob with only a structural close preserves the parameter and alternative
+A crossed inner extglob after an unclosed bracket keeps the outer extglob
 ==================
-[[ z == @(${x-(}) ]]
+[[ z == @([@(${x-) z}) ]]
 
 ------------------
 
@@ -1099,6 +1051,8 @@ An extglob with only a structural close preserves the parameter and alternative
                         (extglob_pattern
                           operator: (extglob_operator)
                           alternative: (extglob_alternative
+                            (literal)
+                            (literal)
                             (parameter_expansion
                               parameter: (variable_name)
                               operator: (parameter_value_operator)
@@ -1108,15 +1062,135 @@ An extglob with only a structural close preserves the parameter and alternative
     separator: (newline_list)))
 
 ==================
-extglob lexical boundaries reject a bracket-hidden closing parenthesis "echo @([)])\n"
-:error
+A crossed extglob keeps an expansion with a process substitution after the close
 ==================
-echo @([)])
+[[ x == *(${x-)<(echo a)} ]]
 
 ------------------
 
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
+                        (literal))
+                      operator: (conditional_match_operator)
+                      right: (conditional_pattern
+                        (literal)
+                        (parameter_expansion
+                          parameter: (variable_name)
+                          operator: (parameter_value_operator)
+                          word: (parameter_word
+                            (literal)
+                            (process_substitution
+                              body: (command_substitution_body
+                                (complete_commands
+                                  command: (complete_command
+                                    body: (list
+                                      and_or: (and_or
+                                        pipeline: (pipeline
+                                          (pipe_sequence
+                                            command: (command
+                                              body: (simple_command
+                                                name: (word
+                                                  (literal))
+                                                argument: (word
+                                                  (literal))))))))))))))))
+                    (conditional_close)))))))))
+    separator: (newline_list)))
+
 ==================
-token delimiters inside bracket expressions within extglob groups stay members
+An extglob opened inside a crossing expansion closes after it as literals
+==================
+[[ x == *(${x-)+(a} b) ]]
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
+                        (literal))
+                      operator: (conditional_match_operator)
+                      right: (conditional_pattern
+                        (literal)
+                        (parameter_expansion
+                          parameter: (variable_name)
+                          operator: (parameter_value_operator)
+                          word: (parameter_word
+                            (literal)))
+                        (literal)
+                        (literal)
+                        (literal)))
+                    (conditional_close)))))))))
+    separator: (newline_list)))
+
+==================
+An extglob keeps a parameter word whose process substitution holds a closing brace
+==================
+[[ x == *(${x-<(echo })}) ]]
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    (conditional_binary_expression
+                      (word
+                        (literal))
+                      (conditional_match_operator)
+                      (conditional_pattern
+                        (extglob_pattern
+                          (extglob_operator)
+                          (extglob_alternative
+                            (parameter_expansion
+                              (variable_name)
+                              (parameter_value_operator)
+                              (parameter_word
+                                (process_substitution
+                                  (command_substitution_body
+                                    (complete_commands
+                                      (complete_command
+                                        (list
+                                          (and_or
+                                            (pipeline
+                                              (pipe_sequence
+                                                (command
+                                                  (simple_command
+                                                    (word
+                                                      (literal))
+                                                    (word
+                                                      (literal))))))))))))))))))
+                    (conditional_close)))))))))
+    (newline_list)))
+
+==================
+Token delimiters inside bracket expressions within extglob groups stay members
 ==================
 [[ x == $(
 case $s in @([a|b]|c)) :;; esac
@@ -1208,7 +1282,7 @@ x=@([;]|c)
     (newline_list)))
 
 ==================
-conditional patterns keep blanks inside bracket expressions within extglob groups
+Conditional patterns keep blanks inside bracket expressions within extglob groups
 ==================
 [[ $s == @([ ]|x) ]]
 
@@ -1241,6 +1315,88 @@ conditional patterns keep blanks inside bracket expressions within extglob group
                             (literal)))))
                     (conditional_close)))))))))
     (newline_list)))
+
+==================
+Unterminated brackets with nested openings are re-read from the next bracket
+==================
+: a[.[.[=[=b=] [:[=\[:digit:] [[:a-[.b.]
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (literal)
+                    (pattern_bracket_source
+                      members: (pattern_bracket_members_source
+                        member: (pattern_bracket_character_source)
+                        member: (pattern_bracket_character_source)
+                        member: (pattern_bracket_character_source))))
+                  argument: (word
+                    (pattern_bracket_source
+                      members: (pattern_bracket_members_source
+                        member: (pattern_bracket_character_source)
+                        member: (pattern_bracket_character_source)
+                        member: (pattern_bracket_character_source)
+                        member: (escaped_character)
+                        member: (pattern_bracket_character_source)
+                        member: (pattern_bracket_character_source)
+                        member: (pattern_bracket_character_source)
+                        member: (pattern_bracket_character_source)
+                        member: (pattern_bracket_character_source)
+                        member: (pattern_bracket_character_source)
+                        member: (pattern_bracket_character_source))))
+                  argument: (word
+                    (literal)
+                    (pattern_bracket_source
+                      members: (pattern_bracket_members_source
+                        member: (pattern_bracket_character_source)
+                        member: (pattern_bracket_character_source)
+                        member: (pattern_bracket_character_source)))))))))))
+    separator: (newline_list)))
+
+==================
+An extglob with only a structural close preserves the parameter and alternative
+==================
+[[ z == @(${x-(}) ]]
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
+                        (literal))
+                      operator: (conditional_match_operator)
+                      right: (conditional_pattern
+                        (extglob_pattern
+                          operator: (extglob_operator)
+                          alternative: (extglob_alternative
+                            (parameter_expansion
+                              parameter: (variable_name)
+                              operator: (parameter_value_operator)
+                              word: (parameter_word
+                                (literal)))))))
+                    (conditional_close)))))))))
+    separator: (newline_list)))
 
 ==================
 Empty class, equivalence, and collating elements retain their complete boundaries
@@ -1320,3 +1476,11 @@ Only empty collating symbols form special range endpoints
                         member: (pattern_bracket_character_source)))
                     (literal)))))))))
     separator: (newline_list)))
+
+==================
+The extglob lexical boundaries reject a bracket-hidden closing parenthesis "echo @([)])\n"
+:error
+==================
+echo @([)])
+
+------------------

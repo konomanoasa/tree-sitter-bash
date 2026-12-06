@@ -1,5 +1,5 @@
 ==================
-command-name brackets stop before ordinary suffixes and arguments
+Command-name brackets stop before ordinary suffixes and arguments
 ==================
 a[x][ ] tail; a[] next; echo a[ ]; "a"[ ] tail
 
@@ -63,7 +63,7 @@ a[x][ ] tail; a[] next; echo a[ ]; "a"[ ] tail
     (newline_list)))
 
 ==================
-command-name brackets nest through assignments redirects and extglobs
+Command-name brackets nest through assignments redirects and extglobs
 ==================
 [[ x == $(
 a[$(>out x=y a[)] ) ] next; a[ ]@(x|y) arg
@@ -153,7 +153,7 @@ a[$(>out x=y a[)] ) ] next; a[ ]@(x|y) arg
     (newline_list)))
 
 ==================
-reserved word spellings glued to subscripts or plus signs are command words
+Reserved word spellings glued to subscripts or plus signs are command words
 ==================
 time[[ a ]] fi+ if[x]=1
 in[b] then+=2
@@ -204,7 +204,7 @@ in[b] then+=2
     (newline_list)))
 
 ==================
-quoted and expanded command names
+Quoted and expanded command names
 ==================
 "printf" value; ${runner} arg
 
@@ -238,7 +238,7 @@ quoted and expanded command names
     separator: (newline_list)))
 
 ==================
-reserved words remain words outside keyword positions
+Reserved words remain words outside keyword positions
 ==================
 echo if then do done fi
 
@@ -268,27 +268,7 @@ echo if then do done fi
     separator: (newline_list)))
 
 ==================
-trailing backslash at end of input is a literal
-==================
-echo a\
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (literal)))))))))))
-
-==================
-conditional closing words remain words outside command position
+Conditional closing words remain words outside command position
 :cst
 ==================
 x=1 ]]; echo ]] >]]
@@ -331,7 +311,358 @@ x=1 ]]; echo ]] >]]
 0:19 - 1:0          "\n"
 
 ==================
-command-name subscript boundaries stop at the first lexical bracket pair
+Command-name subscripts retain whitespace and operators in one word
+:cst
+==================
+a[ ] one; a[(x)] two; a[;|
+)] three; a[(] four
+
+------------------
+
+0:0  - 2:0    program
+0:0  - 2:0      commands: complete_commands
+0:0  - 1:19       command: complete_command
+0:0  - 1:19         body: list
+0:0  - 0:8            and_or: and_or
+0:0  - 0:8              pipeline: pipeline
+0:0  - 0:8                pipe_sequence
+0:0  - 0:8                  command: command
+0:0  - 0:8                    body: simple_command
+0:0  - 0:4                      name: word
+0:0  - 0:1                        literal `a`
+0:1  - 0:4                        pattern_bracket_source
+0:1  - 0:2                          "["
+0:2  - 0:3                          members: pattern_bracket_members_source
+0:2  - 0:3                            member: pattern_bracket_character_source ` `
+0:3  - 0:4                          "]"
+0:5  - 0:8                      argument: word
+0:5  - 0:8                        literal `one`
+0:8  - 0:9            separator: separator_op
+0:8  - 0:9              ";"
+0:10 - 0:20           and_or: and_or
+0:10 - 0:20             pipeline: pipeline
+0:10 - 0:20               pipe_sequence
+0:10 - 0:20                 command: command
+0:10 - 0:20                   body: simple_command
+0:10 - 0:16                     name: word
+0:10 - 0:11                       literal `a`
+0:11 - 0:16                       pattern_bracket_source
+0:11 - 0:12                         "["
+0:12 - 0:15                         members: pattern_bracket_members_source
+0:12 - 0:13                           member: pattern_bracket_character_source `(`
+0:13 - 0:14                           member: pattern_bracket_character_source `x`
+0:14 - 0:15                           member: pattern_bracket_character_source `)`
+0:15 - 0:16                         "]"
+0:17 - 0:20                     argument: word
+0:17 - 0:20                       literal `two`
+0:20 - 0:21           separator: separator_op
+0:20 - 0:21             ";"
+0:22 - 1:8            and_or: and_or
+0:22 - 1:8              pipeline: pipeline
+0:22 - 1:8                pipe_sequence
+0:22 - 1:8                  command: command
+0:22 - 1:8                    body: simple_command
+0:22 - 1:2                      name: word
+0:22 - 0:23                       literal `a`
+0:23 - 1:2                        pattern_bracket_source
+0:23 - 0:24                         "["
+0:24 - 1:1                          members: pattern_bracket_members_source
+0:24 - 0:25                           member: pattern_bracket_character_source `;`
+0:25 - 0:26                           member: pattern_bracket_character_source `|`
+0:26 - 1:0                            member: pattern_bracket_character_source
+0:26 - 0:27                             `\n`
+1:0  - 1:1                            member: pattern_bracket_character_source `)`
+1:1  - 1:2                          "]"
+1:3  - 1:8                      argument: word
+1:3  - 1:8                        literal `three`
+1:8  - 1:9            separator: separator_op
+1:8  - 1:9              ";"
+1:10 - 1:19           and_or: and_or
+1:10 - 1:19             pipeline: pipeline
+1:10 - 1:19               pipe_sequence
+1:10 - 1:19                 command: command
+1:10 - 1:19                   body: simple_command
+1:10 - 1:14                     name: word
+1:10 - 1:11                       literal `a`
+1:11 - 1:14                       pattern_bracket_source
+1:11 - 1:12                         "["
+1:12 - 1:13                         members: pattern_bracket_members_source
+1:12 - 1:13                           member: pattern_bracket_character_source `(`
+1:13 - 1:14                         "]"
+1:15 - 1:19                     argument: word
+1:15 - 1:19                       literal `four`
+1:19 - 2:0        separator: newline_list
+1:19 - 2:0          "\n"
+
+==================
+Arguments shaped like compound assignments remain ordinary words for eval and let
+==================
+eval a=(one two) tail
+let n+=(1 + 2)
+eval a[1]=(x y)
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (literal)
+                    (literal))
+                  argument: (word
+                    (literal)))))))))
+    separator: (newline_list)
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (literal)
+                    (literal)
+                    (literal)))))))))
+    separator: (newline_list)
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (literal)
+                    (pattern_bracket_source
+                      members: (pattern_bracket_members_source
+                        member: (pattern_bracket_character_source)))
+                    (literal)
+                    (literal)))))))))
+    separator: (newline_list)))
+
+==================
+The eval compound-shaped argument retains quotes expansions comments and suffixes
+==================
+eval a=("x $v" $(printf z) # c
+ q)tail next
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (literal)
+                    (double_quoted
+                      (double_quote_text)
+                      (parameter_expansion
+                        parameter: (variable_name)))
+                    (command_substitution
+                      body: (command_substitution_body
+                        (complete_commands
+                          command: (complete_command
+                            body: (list
+                              and_or: (and_or
+                                pipeline: (pipeline
+                                  (pipe_sequence
+                                    command: (command
+                                      body: (simple_command
+                                        name: (word
+                                          (literal))
+                                        argument: (word
+                                          (literal))))))))))))
+                    (comment
+                      (comment_text))
+                    (literal))
+                  argument: (word
+                    (literal)))))))))
+    separator: (newline_list)))
+
+==================
+The eval argument whitespace belongs to the single word
+:cst
+==================
+eval a=(x y)
+
+------------------
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:12       command: complete_command
+0:0  - 0:12         body: list
+0:0  - 0:12           and_or: and_or
+0:0  - 0:12             pipeline: pipeline
+0:0  - 0:12               pipe_sequence
+0:0  - 0:12                 command: command
+0:0  - 0:12                   body: simple_command
+0:0  - 0:4                      name: word
+0:0  - 0:4                        literal `eval`
+0:5  - 0:12                     argument: word
+0:5  - 0:9                        literal `a=(x`
+0:10 - 0:12                       literal `y)`
+0:12 - 1:0        separator: newline_list
+0:12 - 1:0          "\n"
+
+==================
+The eval keeps layout and both comments after literal opening brackets in one argument
+==================
+eval a[]=(# head
+ x[ # tail
+ y) next
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (literal)
+                    (comment
+                      (comment_text))
+                    (literal)
+                    (comment
+                      (comment_text))
+                    (literal))
+                  argument: (word
+                    (literal)))))))))
+    separator: (newline_list)))
+
+==================
+The eval arguments preserve whitespace and hashes inside extglobs
+==================
+[[ x == $(
+eval a=(@( a#b | #c)) tail
+) ]]
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
+                        (literal))
+                      operator: (conditional_match_operator)
+                      right: (conditional_pattern
+                        (command_substitution
+                          body: (command_substitution_body
+                            (linebreak
+                              (newline_list))
+                            (complete_commands
+                              command: (complete_command
+                                body: (list
+                                  and_or: (and_or
+                                    pipeline: (pipeline
+                                      (pipe_sequence
+                                        command: (command
+                                          body: (simple_command
+                                            name: (word
+                                              (literal))
+                                            argument: (word
+                                              (literal)
+                                              (extglob_pattern
+                                                operator: (extglob_operator)
+                                                alternative: (extglob_alternative
+                                                  (literal))
+                                                alternative: (extglob_alternative
+                                                  (literal)))
+                                              (literal))
+                                            argument: (word
+                                              (literal)))))))))
+                              separator: (newline_list))))))
+                    (conditional_close)))))))))
+    separator: (newline_list)))
+
+==================
+The eval arguments preserve brace alternatives across comments
+==================
+eval a=({a, # {,(;
+ b})
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (literal)
+                    (brace_expansion
+                      alternative: (brace_alternative
+                        (literal))
+                      alternative: (brace_alternative
+                        (literal)
+                        (comment
+                          (comment_text))
+                        (literal)))
+                    (literal)))))))))
+    separator: (newline_list)))
+
+==================
+Trailing backslash at end of input is a literal
+==================
+echo a\
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (literal)))))))))))
+
+==================
+Command-name subscript boundaries stop at the first lexical bracket pair
 :cst
 ==================
 a[x][ ] tail; a[] next; echo a[ ]; "a"[ ] tail; a\[ ] tail; 1a[ ] tail; a-b[ ] tail
@@ -444,91 +775,7 @@ a[x][ ] tail; a[] next; echo a[ ]; "a"[ ] tail; a\[ ] tail; 1a[ ] tail; a-b[ ] t
 0:83 - 1:0          "\n"
 
 ==================
-command-name subscripts retain whitespace and operators in one word
-:cst
-==================
-a[ ] one; a[(x)] two; a[;|
-)] three; a[(] four
-
-------------------
-
-0:0  - 2:0    program
-0:0  - 2:0      commands: complete_commands
-0:0  - 1:19       command: complete_command
-0:0  - 1:19         body: list
-0:0  - 0:8            and_or: and_or
-0:0  - 0:8              pipeline: pipeline
-0:0  - 0:8                pipe_sequence
-0:0  - 0:8                  command: command
-0:0  - 0:8                    body: simple_command
-0:0  - 0:4                      name: word
-0:0  - 0:1                        literal `a`
-0:1  - 0:4                        pattern_bracket_source
-0:1  - 0:2                          "["
-0:2  - 0:3                          members: pattern_bracket_members_source
-0:2  - 0:3                            member: pattern_bracket_character_source ` `
-0:3  - 0:4                          "]"
-0:5  - 0:8                      argument: word
-0:5  - 0:8                        literal `one`
-0:8  - 0:9            separator: separator_op
-0:8  - 0:9              ";"
-0:10 - 0:20           and_or: and_or
-0:10 - 0:20             pipeline: pipeline
-0:10 - 0:20               pipe_sequence
-0:10 - 0:20                 command: command
-0:10 - 0:20                   body: simple_command
-0:10 - 0:16                     name: word
-0:10 - 0:11                       literal `a`
-0:11 - 0:16                       pattern_bracket_source
-0:11 - 0:12                         "["
-0:12 - 0:15                         members: pattern_bracket_members_source
-0:12 - 0:13                           member: pattern_bracket_character_source `(`
-0:13 - 0:14                           member: pattern_bracket_character_source `x`
-0:14 - 0:15                           member: pattern_bracket_character_source `)`
-0:15 - 0:16                         "]"
-0:17 - 0:20                     argument: word
-0:17 - 0:20                       literal `two`
-0:20 - 0:21           separator: separator_op
-0:20 - 0:21             ";"
-0:22 - 1:8            and_or: and_or
-0:22 - 1:8              pipeline: pipeline
-0:22 - 1:8                pipe_sequence
-0:22 - 1:8                  command: command
-0:22 - 1:8                    body: simple_command
-0:22 - 1:2                      name: word
-0:22 - 0:23                       literal `a`
-0:23 - 1:2                        pattern_bracket_source
-0:23 - 0:24                         "["
-0:24 - 1:1                          members: pattern_bracket_members_source
-0:24 - 0:25                           member: pattern_bracket_character_source `;`
-0:25 - 0:26                           member: pattern_bracket_character_source `|`
-0:26 - 1:0                            member: pattern_bracket_character_source
-0:26 - 0:27                             `\n`
-1:0  - 1:1                            member: pattern_bracket_character_source `)`
-1:1  - 1:2                          "]"
-1:3  - 1:8                      argument: word
-1:3  - 1:8                        literal `three`
-1:8  - 1:9            separator: separator_op
-1:8  - 1:9              ";"
-1:10 - 1:19           and_or: and_or
-1:10 - 1:19             pipeline: pipeline
-1:10 - 1:19               pipe_sequence
-1:10 - 1:19                 command: command
-1:10 - 1:19                   body: simple_command
-1:10 - 1:14                     name: word
-1:10 - 1:11                       literal `a`
-1:11 - 1:14                       pattern_bracket_source
-1:11 - 1:12                         "["
-1:12 - 1:13                         members: pattern_bracket_members_source
-1:12 - 1:13                           member: pattern_bracket_character_source `(`
-1:13 - 1:14                         "]"
-1:15 - 1:19                     argument: word
-1:15 - 1:19                       literal `four`
-1:19 - 2:0        separator: newline_list
-1:19 - 2:0          "\n"
-
-==================
-nested command-name subscript bounds survive assignments and redirections
+Nested command-name subscript bounds survive assignments and redirections
 :cst
 ==================
 a[$(>out x=y a[)] ) ] next
@@ -587,146 +834,15 @@ a[$(>out x=y a[)] ) ] next
 0:26 - 1:0          "\n"
 
 ==================
-eval and let compound-shaped arguments remain ordinary words
-==================
-eval a=(one two) tail
-let n+=(1 + 2)
-eval a[1]=(x y)
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (literal)
-                    (literal))
-                  argument: (word
-                    (literal)))))))))
-    separator: (newline_list)
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (literal)
-                    (literal)
-                    (literal)))))))))
-    separator: (newline_list)
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (literal)
-                    (pattern_bracket_source
-                      members: (pattern_bracket_members_source
-                        member: (pattern_bracket_character_source)))
-                    (literal)
-                    (literal)))))))))
-    separator: (newline_list)))
-
-==================
-eval compound-shaped argument after a split subscript "eval x[1 2]=(1 2)\n"
+The eval compound-shaped argument after a split subscript "eval x[1 2]=(1 2)\n"
 :error
 ==================
 eval x[1 2]=(1 2)
 
 ------------------
 
-
-
 ==================
-eval compound-shaped argument retains quotes expansions comments and suffixes
-==================
-eval a=("x $v" $(printf z) # c
- q)tail next
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (literal)
-                    (double_quoted
-                      (double_quote_text)
-                      (parameter_expansion
-                        parameter: (variable_name)))
-                    (command_substitution
-                      body: (command_substitution_body
-                        (complete_commands
-                          command: (complete_command
-                            body: (list
-                              and_or: (and_or
-                                pipeline: (pipeline
-                                  (pipe_sequence
-                                    command: (command
-                                      body: (simple_command
-                                        name: (word
-                                          (literal))
-                                        argument: (word
-                                          (literal))))))))))))
-                    (comment
-                      (comment_text))
-                    (literal))
-                  argument: (word
-                    (literal)))))))))
-    separator: (newline_list)))
-
-==================
-eval argument whitespace belongs to the single word
-:cst
-==================
-eval a=(x y)
-
-------------------
-
-0:0  - 1:0    program
-0:0  - 1:0      commands: complete_commands
-0:0  - 0:12       command: complete_command
-0:0  - 0:12         body: list
-0:0  - 0:12           and_or: and_or
-0:0  - 0:12             pipeline: pipeline
-0:0  - 0:12               pipe_sequence
-0:0  - 0:12                 command: command
-0:0  - 0:12                   body: simple_command
-0:0  - 0:4                      name: word
-0:0  - 0:4                        literal `eval`
-0:5  - 0:12                     argument: word
-0:5  - 0:9                        literal `a=(x`
-0:10 - 0:12                       literal `y)`
-0:12 - 1:0        separator: newline_list
-0:12 - 1:0          "\n"
-
-==================
-quoting eval disables compound-shaped argument boundaries
+Quoting eval disables compound-shaped argument boundaries
 :error
 ==================
 "eval" a=(one two)
@@ -734,95 +850,9 @@ quoting eval disables compound-shaped argument boundaries
 ------------------
 
 ==================
-a redirect after let ends compound-shaped argument boundaries
+A redirect after let ends compound-shaped argument boundaries
 :error
 ==================
 let >out n=(1 + 2)
 
 ------------------
-
-==================
-eval arguments preserve whitespace and hashes inside extglobs
-==================
-[[ x == $(
-eval a=(@( a#b | #c)) tail
-) ]]
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (compound_command
-                  (conditional_command
-                    (conditional_open)
-                    condition: (conditional_binary_expression
-                      left: (word
-                        (literal))
-                      operator: (conditional_match_operator)
-                      right: (conditional_pattern
-                        (command_substitution
-                          body: (command_substitution_body
-                            (linebreak
-                              (newline_list))
-                            (complete_commands
-                              command: (complete_command
-                                body: (list
-                                  and_or: (and_or
-                                    pipeline: (pipeline
-                                      (pipe_sequence
-                                        command: (command
-                                          body: (simple_command
-                                            name: (word
-                                              (literal))
-                                            argument: (word
-                                              (literal)
-                                              (extglob_pattern
-                                                operator: (extglob_operator)
-                                                alternative: (extglob_alternative
-                                                  (literal))
-                                                alternative: (extglob_alternative
-                                                  (literal)))
-                                              (literal))
-                                            argument: (word
-                                              (literal)))))))))
-                              separator: (newline_list))))))
-                    (conditional_close)))))))))
-    separator: (newline_list)))
-
-==================
-eval arguments preserve brace alternatives across comments
-==================
-eval a=({a, # {,(;
- b})
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (literal)
-                    (brace_expansion
-                      alternative: (brace_alternative
-                        (literal))
-                      alternative: (brace_alternative
-                        (literal)
-                        (comment
-                          (comment_text))
-                        (literal)))
-                    (literal)))))))))
-    separator: (newline_list)))

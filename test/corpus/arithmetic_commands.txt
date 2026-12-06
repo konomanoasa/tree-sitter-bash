@@ -1,5 +1,5 @@
 ==================
-arithmetic command precedence
+Arithmetic command precedence
 ==================
 ((x=2**3, x++))
 
@@ -30,156 +30,7 @@ arithmetic command precedence
     (newline_list)))
 
 ==================
-arithmetic command empty
-==================
-(( ))
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (compound_command
-                  (arithmetic_command))))))))
-    (newline_list)))
-
-==================
-repeated arithmetic signs before numbers form nested unary expressions
-:cst
-==================
-((++1 + --1))
-
-------------------
-
-0:0  - 1:0    program
-0:0  - 1:0      commands: complete_commands
-0:0  - 0:13       command: complete_command
-0:0  - 0:13         body: list
-0:0  - 0:13           and_or: and_or
-0:0  - 0:13             pipeline: pipeline
-0:0  - 0:13               pipe_sequence
-0:0  - 0:13                 command: command
-0:0  - 0:13                   body: compound_command
-0:0  - 0:13                     arithmetic_command
-0:0  - 0:1                        "("
-0:1  - 0:2                        "("
-0:2  - 0:11                       expression: arithmetic_binary_expression
-0:2  - 0:5                          left: arithmetic_unary_expression
-0:2  - 0:3                            operator: arithmetic_operator `+`
-0:3  - 0:5                            operand: arithmetic_unary_expression
-0:3  - 0:4                              operator: arithmetic_operator `+`
-0:4  - 0:5                              operand: arithmetic_number `1`
-0:6  - 0:7                          operator: arithmetic_operator `+`
-0:8  - 0:11                         right: arithmetic_unary_expression
-0:8  - 0:9                            operator: arithmetic_operator `-`
-0:9  - 0:11                           operand: arithmetic_unary_expression
-0:9  - 0:10                             operator: arithmetic_operator `-`
-0:10 - 0:11                             operand: arithmetic_number `1`
-0:11 - 0:12                       ")"
-0:12 - 0:13                       ")"
-0:13 - 1:0        separator: newline_list
-0:13 - 1:0          "\n"
-
-==================
-repeated arithmetic signs distinguish groups from prefix and postfix updates
-==================
-((++(x),+++x,x++++1))
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (compound_command
-                  (arithmetic_command
-                    expression: (arithmetic_sequence_expression
-                      left: (arithmetic_sequence_expression
-                        left: (arithmetic_unary_expression
-                          operator: (arithmetic_operator)
-                          operand: (arithmetic_unary_expression
-                            operator: (arithmetic_operator)
-                            operand: (parenthesized_arithmetic
-                              expression: (arithmetic_variable))))
-                        operator: (arithmetic_operator)
-                        right: (arithmetic_unary_expression
-                          operator: (arithmetic_operator)
-                          operand: (arithmetic_update_expression
-                            operator: (arithmetic_operator)
-                            operand: (arithmetic_variable))))
-                      operator: (arithmetic_operator)
-                      right: (arithmetic_binary_expression
-                        left: (arithmetic_update_expression
-                          operand: (arithmetic_variable)
-                          operator: (arithmetic_operator))
-                        operator: (arithmetic_operator)
-                        right: (arithmetic_unary_expression
-                          operator: (arithmetic_operator)
-                          operand: (arithmetic_number))))))))))))
-    separator: (newline_list)))
-
-==================
-repeated arithmetic signs after a number split into binary and unary operators
-==================
-((1++1))
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (compound_command
-                  (arithmetic_command
-                    expression: (arithmetic_binary_expression
-                      left: (arithmetic_number)
-                      operator: (arithmetic_operator)
-                      right: (arithmetic_unary_expression
-                        operator: (arithmetic_operator)
-                        operand: (arithmetic_number)))))))))))
-    separator: (newline_list)))
-
-==================
-repeated arithmetic signs retain expansion-dependent and incomplete source
-==================
-((++$x,1++))
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (compound_command
-                  (arithmetic_command
-                    expression: (arithmetic_source_expression
-                      (arithmetic_operator)
-                      (parameter_expansion
-                        parameter: (variable_name))
-                      (arithmetic_operator)
-                      (arithmetic_number)
-                      (arithmetic_operator))))))))))
-    separator: (newline_list)))
-
-==================
-arithmetic command dynamic
+Arithmetic command dynamic
 ==================
 (( 0x$x + ${a[i]} ))
 
@@ -209,7 +60,7 @@ arithmetic command dynamic
     (newline_list)))
 
 ==================
-arithmetic command invalid value
+Arithmetic command invalid value
 ==================
 (( 1;2 ))
 
@@ -232,7 +83,7 @@ arithmetic command invalid value
     (newline_list)))
 
 ==================
-hashes remain arithmetic command source across newlines
+Hashes remain arithmetic command source across newlines
 ==================
 (( 1 # c ))
 (( 1 # c
@@ -272,7 +123,52 @@ hashes remain arithmetic command source across newlines
     separator: (newline_list)))
 
 ==================
-an escaped ANSI-C quote keeps the arithmetic command boundary
+Arithmetic command empty
+==================
+(( ))
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (compound_command
+                  (arithmetic_command))))))))
+    (newline_list)))
+
+==================
+Repeated arithmetic signs retain expansion-dependent and incomplete source
+==================
+((++$x,1++))
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (arithmetic_command
+                    expression: (arithmetic_source_expression
+                      (arithmetic_operator)
+                      (parameter_expansion
+                        parameter: (variable_name))
+                      (arithmetic_operator)
+                      (arithmetic_number)
+                      (arithmetic_operator))))))))))
+    separator: (newline_list)))
+
+==================
+An escaped ANSI-C quote keeps the arithmetic command boundary
 :cst
 ==================
 (( $'a\'b' )); printf AFTER
@@ -314,3 +210,107 @@ an escaped ANSI-C quote keeps the arithmetic command boundary
 0:22 - 0:27                       literal `AFTER`
 0:27 - 1:0        separator: newline_list
 0:27 - 1:0          "\n"
+
+==================
+Repeated arithmetic signs before numbers form nested unary expressions
+:cst
+==================
+((++1 + --1))
+
+------------------
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:13       command: complete_command
+0:0  - 0:13         body: list
+0:0  - 0:13           and_or: and_or
+0:0  - 0:13             pipeline: pipeline
+0:0  - 0:13               pipe_sequence
+0:0  - 0:13                 command: command
+0:0  - 0:13                   body: compound_command
+0:0  - 0:13                     arithmetic_command
+0:0  - 0:1                        "("
+0:1  - 0:2                        "("
+0:2  - 0:11                       expression: arithmetic_binary_expression
+0:2  - 0:5                          left: arithmetic_unary_expression
+0:2  - 0:3                            operator: arithmetic_operator `+`
+0:3  - 0:5                            operand: arithmetic_unary_expression
+0:3  - 0:4                              operator: arithmetic_operator `+`
+0:4  - 0:5                              operand: arithmetic_number `1`
+0:6  - 0:7                          operator: arithmetic_operator `+`
+0:8  - 0:11                         right: arithmetic_unary_expression
+0:8  - 0:9                            operator: arithmetic_operator `-`
+0:9  - 0:11                           operand: arithmetic_unary_expression
+0:9  - 0:10                             operator: arithmetic_operator `-`
+0:10 - 0:11                             operand: arithmetic_number `1`
+0:11 - 0:12                       ")"
+0:12 - 0:13                       ")"
+0:13 - 1:0        separator: newline_list
+0:13 - 1:0          "\n"
+
+==================
+Repeated arithmetic signs after a number split into binary and unary operators
+==================
+((1++1))
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (arithmetic_command
+                    expression: (arithmetic_binary_expression
+                      left: (arithmetic_number)
+                      operator: (arithmetic_operator)
+                      right: (arithmetic_unary_expression
+                        operator: (arithmetic_operator)
+                        operand: (arithmetic_number)))))))))))
+    separator: (newline_list)))
+
+==================
+Repeated arithmetic signs distinguish groups from prefix and postfix updates
+==================
+((++(x),+++x,x++++1))
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (arithmetic_command
+                    expression: (arithmetic_sequence_expression
+                      left: (arithmetic_sequence_expression
+                        left: (arithmetic_unary_expression
+                          operator: (arithmetic_operator)
+                          operand: (arithmetic_unary_expression
+                            operator: (arithmetic_operator)
+                            operand: (parenthesized_arithmetic
+                              expression: (arithmetic_variable))))
+                        operator: (arithmetic_operator)
+                        right: (arithmetic_unary_expression
+                          operator: (arithmetic_operator)
+                          operand: (arithmetic_update_expression
+                            operator: (arithmetic_operator)
+                            operand: (arithmetic_variable))))
+                      operator: (arithmetic_operator)
+                      right: (arithmetic_binary_expression
+                        left: (arithmetic_update_expression
+                          operand: (arithmetic_variable)
+                          operator: (arithmetic_operator))
+                        operator: (arithmetic_operator)
+                        right: (arithmetic_unary_expression
+                          operator: (arithmetic_operator)
+                          operand: (arithmetic_number))))))))))))
+    separator: (newline_list)))

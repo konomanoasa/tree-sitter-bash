@@ -129,7 +129,7 @@ function corpusCases() {
         for (const attribute of attributes) {
           assert.ok(attribute === ":cst" || attribute === ":error", name);
         }
-        const end = parts[index + 1].indexOf(separator);
+        const end = parts[index + 1].lastIndexOf(separator);
         assert.notEqual(end, -1, name);
         cases.push({
           name: `${file}: ${name}`,

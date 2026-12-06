@@ -1,5 +1,5 @@
 ==================
-coprocess scalar assignment-shaped arguments retain brace expansions
+Coprocess scalar assignment-shaped arguments retain brace expansions
 ==================
 coproc x y={a,b}
 
@@ -29,7 +29,7 @@ coproc x y={a,b}
     separator: (newline_list)))
 
 ==================
-coprocess braces crossing a subscript retain word structure and later compound arguments
+Coprocess braces crossing a subscript retain word structure and later compound arguments
 ==================
 coproc worker x[{0]=a,1]=b} z=(one)
 
@@ -63,7 +63,7 @@ coproc worker x[{0]=a,1]=b} z=(one)
     separator: (newline_list)))
 
 ==================
-coproc named compound
+The coproc command takes a named compound body
 ==================
 coproc worker { printf x; } >out
 
@@ -104,7 +104,7 @@ coproc worker { printf x; } >out
     (newline_list)))
 
 ==================
-coproc named subshell
+The coproc command takes a named subshell
 ==================
 coproc worker (printf x)
 
@@ -138,7 +138,7 @@ coproc worker (printf x)
     (newline_list)))
 
 ==================
-coproc named conditional
+The coproc command takes a named conditional
 ==================
 coproc worker [[ x ]]
 
@@ -165,7 +165,7 @@ coproc worker [[ x ]]
     (newline_list)))
 
 ==================
-coproc anonymous
+The coproc command accepts an anonymous body
 ==================
 coproc { :; }; coproc printf x
 
@@ -209,7 +209,7 @@ coproc { :; }; coproc printf x
     (newline_list)))
 
 ==================
-coproc source word names
+The coproc command source word names
 ==================
 [[ x == $(
 coproc wo"$name" { :; }
@@ -389,7 +389,7 @@ coproc time { :; }
     (newline_list)))
 
 ==================
-coproc assignment arguments
+The coproc command assignment arguments
 ==================
 coproc worker a=("x y" $p $(printf z)) x+=y declare -a b+=(2) >out tail
 coproc declare a=(1)
@@ -473,7 +473,7 @@ coproc declare a=(1)
     (newline_list)))
 
 ==================
-coproc pending command words
+The coproc command pending command words
 ==================
 coproc worker a[ ] x[ ]
 coproc worker a[ ]=v b=(1) tail
@@ -549,7 +549,7 @@ coproc worker x=y do
     (newline_list)))
 
 ==================
-coproc quoted reserved names
+The coproc command quoted reserved names
 ==================
 [[ x == $(
 coproc "do" { :; }
@@ -643,7 +643,7 @@ coproc worker !(:)
     (newline_list)))
 
 ==================
-pipeline prefixes and coprocess names own their commands
+Pipeline prefixes and coprocess names own their commands
 :cst
 ==================
 time -p ! coproc worker { :; } |& cat
@@ -691,7 +691,7 @@ time -p ! coproc worker { :; } |& cat
 0:37 - 1:0          "\n"
 
 ==================
-coprocess assignment-shaped arguments preserve their argument role: "coproc worker a=(\"x y\" $p $(printf z)) x+=y declare -a b+=(2) >out tail\n"
+Coprocess assignment-shaped arguments preserve their argument role: "coproc worker a=(\"x y\" $p $(printf z)) x+=y declare -a b+=(2) >out tail\n"
 :cst
 ==================
 coproc worker a=("x y" $p $(printf z)) x+=y declare -a b+=(2) >out tail
@@ -772,7 +772,7 @@ coproc worker a=("x y" $p $(printf z)) x+=y declare -a b+=(2) >out tail
 0:71 - 1:0          "\n"
 
 ==================
-coprocess assignment-shaped arguments preserve their argument role: "coproc declare a=(1)\n"
+Coprocess assignment-shaped arguments preserve their argument role: "coproc declare a=(1)\n"
 :cst
 ==================
 coproc declare a=(1)
@@ -803,171 +803,7 @@ coproc declare a=(1)
 0:20 - 1:0          "\n"
 
 ==================
-coprocess array after ordinary argument "coproc worker tail a=(1)\n"
-:error
-==================
-coproc worker tail a=(1)
-
-------------------
-
-
-
-==================
-coprocess array after process substitution "coproc worker <(:) a=(1)\n"
-:error
-==================
-coproc worker <(:) a=(1)
-
-------------------
-
-
-
-==================
-coprocess array after assignment prefix "coproc x=y worker a=(1)\n"
-:error
-==================
-coproc x=y worker a=(1)
-
-------------------
-
-
-
-==================
-coprocess quoted declaration argument "coproc worker \"declare\" a=(1)\n"
-:error
-==================
-coproc worker "declare" a=(1)
-
-------------------
-
-
-
-==================
-coprocess reserved command name "coproc do\n"
-:error
-==================
-coproc do
-
-------------------
-
-
-
-==================
-coprocess reserved first argument "coproc worker do\n"
-:error
-==================
-coproc worker do
-
-------------------
-
-
-
-==================
-coprocess declaration reserved first argument "coproc declare do\n"
-:error
-==================
-coproc declare do
-
-------------------
-
-==================
-coproc declaration leading assignments keep the command-position subscript boundary
-==================
-coproc export x[1 2]=1 y[3 4]+=2 -a z[5 6]=3
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (coproc
-                  (coproc_keyword)
-                  body: (simple_command
-                    name: (declaration_name)
-                    assignment: (assignment_word
-                      name: (variable_name)
-                      subscript: (array_subscript
-                        source: (subscript_source
-                          candidate: (arithmetic_candidate_source_expression
-                            (arithmetic_candidate_number)
-                            (arithmetic_candidate_number))))
-                      value: (assignment_value
-                        (literal)))
-                    assignment: (assignment_word
-                      name: (variable_name)
-                      subscript: (array_subscript
-                        source: (subscript_source
-                          candidate: (arithmetic_candidate_source_expression
-                            (arithmetic_candidate_number)
-                            (arithmetic_candidate_number))))
-                      operator: (assignment_append)
-                      value: (assignment_value
-                        (literal)))
-                    argument: (word
-                      (literal))
-                    argument: (word
-                      (literal))
-                    argument: (word
-                      (literal))))))))))
-    separator: (newline_list)))
-
-==================
-coproc raw command leading assignments keep the command-position subscript boundary
-==================
-coproc eval x[1 2]=(1 2) y[3 4]=5 z[6 7] w[8 9]
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (coproc
-                  (coproc_keyword)
-                  body: (simple_command
-                    name: (word
-                      (literal))
-                    argument: (word
-                      (literal)
-                      (pattern_bracket_source
-                        members: (pattern_bracket_members_source
-                          member: (pattern_bracket_character_source)
-                          member: (pattern_bracket_character_source)
-                          member: (pattern_bracket_character_source)))
-                      (literal)
-                      (literal))
-                    argument: (word
-                      (literal)
-                      (pattern_bracket_source
-                        members: (pattern_bracket_members_source
-                          member: (pattern_bracket_character_source)
-                          member: (pattern_bracket_character_source)
-                          member: (pattern_bracket_character_source)))
-                      (literal))
-                    argument: (word
-                      (literal)
-                      (pattern_bracket_source
-                        members: (pattern_bracket_members_source
-                          member: (pattern_bracket_character_source)
-                          member: (pattern_bracket_character_source)
-                          member: (pattern_bracket_character_source))))
-                    argument: (word
-                      (literal))
-                    argument: (word
-                      (literal))))))))))
-    separator: (newline_list)))
-
-==================
-coproc name raw commands read compound assignment arguments as words
+The coproc command name raw commands read compound assignment arguments as words
 ==================
 coproc c eval x=(1 2) y=3
 coproc c x=1 let y=(1+2)
@@ -1017,27 +853,7 @@ coproc c x=1 let y=(1+2)
     separator: (newline_list)))
 
 ==================
-coproc declaration unterminated leading subscript "coproc export x[\n"
-:error
-==================
-coproc export x[
-
-------------------
-
-
-
-==================
-coproc raw command unterminated leading subscript "coproc eval x[\n"
-:error
-==================
-coproc eval x[
-
-------------------
-
-
-
-==================
-coproc simple command before closing reserved words
+The coproc command simple command before closing reserved words
 ==================
 { coproc worker }
 if :; then coproc "$name" fi
@@ -1104,7 +920,175 @@ if :; then coproc "$name" fi
     separator: (newline_list)))
 
 ==================
-coproc simple command cannot be followed by a non-closing reserved word "coproc worker fi\n"
+The coproc command declaration leading assignments keep the command-position subscript boundary
+==================
+coproc export x[1 2]=1 y[3 4]+=2 -a z[5 6]=3
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (coproc
+                  (coproc_keyword)
+                  body: (simple_command
+                    name: (declaration_name)
+                    assignment: (assignment_word
+                      name: (variable_name)
+                      subscript: (array_subscript
+                        source: (subscript_source
+                          candidate: (arithmetic_candidate_source_expression
+                            (arithmetic_candidate_number)
+                            (arithmetic_candidate_number))))
+                      value: (assignment_value
+                        (literal)))
+                    assignment: (assignment_word
+                      name: (variable_name)
+                      subscript: (array_subscript
+                        source: (subscript_source
+                          candidate: (arithmetic_candidate_source_expression
+                            (arithmetic_candidate_number)
+                            (arithmetic_candidate_number))))
+                      operator: (assignment_append)
+                      value: (assignment_value
+                        (literal)))
+                    argument: (word
+                      (literal))
+                    argument: (word
+                      (literal))
+                    argument: (word
+                      (literal))))))))))
+    separator: (newline_list)))
+
+==================
+The coproc command raw command leading assignments keep the command-position subscript boundary
+==================
+coproc eval x[1 2]=(1 2) y[3 4]=5 z[6 7] w[8 9]
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (coproc
+                  (coproc_keyword)
+                  body: (simple_command
+                    name: (word
+                      (literal))
+                    argument: (word
+                      (literal)
+                      (pattern_bracket_source
+                        members: (pattern_bracket_members_source
+                          member: (pattern_bracket_character_source)
+                          member: (pattern_bracket_character_source)
+                          member: (pattern_bracket_character_source)))
+                      (literal)
+                      (literal))
+                    argument: (word
+                      (literal)
+                      (pattern_bracket_source
+                        members: (pattern_bracket_members_source
+                          member: (pattern_bracket_character_source)
+                          member: (pattern_bracket_character_source)
+                          member: (pattern_bracket_character_source)))
+                      (literal))
+                    argument: (word
+                      (literal)
+                      (pattern_bracket_source
+                        members: (pattern_bracket_members_source
+                          member: (pattern_bracket_character_source)
+                          member: (pattern_bracket_character_source)
+                          member: (pattern_bracket_character_source))))
+                    argument: (word
+                      (literal))
+                    argument: (word
+                      (literal))))))))))
+    separator: (newline_list)))
+
+==================
+Coprocess array after ordinary argument "coproc worker tail a=(1)\n"
+:error
+==================
+coproc worker tail a=(1)
+
+------------------
+
+==================
+Coprocess array after process substitution "coproc worker <(:) a=(1)\n"
+:error
+==================
+coproc worker <(:) a=(1)
+
+------------------
+
+==================
+Coprocess array after assignment prefix "coproc x=y worker a=(1)\n"
+:error
+==================
+coproc x=y worker a=(1)
+
+------------------
+
+==================
+Coprocess quoted declaration argument "coproc worker \"declare\" a=(1)\n"
+:error
+==================
+coproc worker "declare" a=(1)
+
+------------------
+
+==================
+Coprocess reserved command name "coproc do\n"
+:error
+==================
+coproc do
+
+------------------
+
+==================
+Coprocess reserved first argument "coproc worker do\n"
+:error
+==================
+coproc worker do
+
+------------------
+
+==================
+Coprocess declaration reserved first argument "coproc declare do\n"
+:error
+==================
+coproc declare do
+
+------------------
+
+==================
+The coproc command declaration unterminated leading subscript "coproc export x[\n"
+:error
+==================
+coproc export x[
+
+------------------
+
+==================
+The coproc command raw command unterminated leading subscript "coproc eval x[\n"
+:error
+==================
+coproc eval x[
+
+------------------
+
+==================
+The coproc command simple command cannot be followed by a non-closing reserved word "coproc worker fi\n"
 :error
 ==================
 coproc worker fi

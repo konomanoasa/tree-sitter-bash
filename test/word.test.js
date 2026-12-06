@@ -787,6 +787,45 @@ for (const grammar of grammars) {
       });
     });
 
+    test("a quoted substitution candidate depends on a closer in the following quote text", () => {
+      const seed = ': "$((printf ok) # (\n))"\n';
+      assert.deepEqual(
+        nodes(seed)
+          .filter(({ type }) =>
+            ["command_substitution", "comment", "double_quote_text"].includes(
+              type,
+            ),
+          )
+          .map(({ type, text }) => [type, text]),
+        [
+          ["command_substitution", "$((printf ok) # (\n)"],
+          ["comment", "# ("],
+          ["double_quote_text", ")"],
+        ],
+      );
+      assertEditRoundTrip(parser, {
+        seed,
+        remove: '))"',
+        insert: ')"',
+        valid: false,
+      });
+    });
+
+    for (const [name, spelling, damaged] of [
+      ["a word break between quote segments", '"x"', '" x "'],
+      ["an unclosed backquote after the counted parenthesis", "`x`", "`x"],
+      ["an unclosed parameter after the counted parenthesis", `\${x}`, `\${x`],
+    ]) {
+      test(`${name} cuts off the command close`, () => {
+        assertEditRoundTrip(parser, {
+          seed: `: "$((:) # )${spelling}\n)"\n`,
+          remove: spelling,
+          insert: damaged,
+          valid: false,
+        });
+      });
+    }
+
     test("repeated arithmetic signs keep their boundaries across contexts and logical layout", () => {
       for (const [expression, operators] of [
         ["++1", ["+", "+"]],

@@ -1,5 +1,5 @@
 ==================
-comments stop at physical newline
+Comments stop at physical newline
 ==================
 # header\
 echo ok # trailing
@@ -28,7 +28,7 @@ echo ok # trailing
         (comment_text)))))
 
 ==================
-comments starting with a function-like word are not function names
+Comments starting with a function-like word are not function names
 ==================
 #x() { :; }
 : $(#(
@@ -71,7 +71,7 @@ comments starting with a function-like word are not function names
     separator: (newline_list)))
 
 ==================
-a continuation right after the comment marker stays in the comment
+A continuation right after the comment marker stays in the comment
 ==================
 #\
 x

@@ -124,7 +124,22 @@
 
 [
   (arithmetic_number
+    !prefix
     !fragment) @number
+  (arithmetic_number
+    [
+      (literal_prefix
+        !fragment)
+      (number_digits
+        !fragment)
+    ] @number)
+  (arithmetic_number
+    [
+      (literal_prefix
+        fragment: (lexeme_fragment) @number)
+      (number_digits
+        fragment: (lexeme_fragment) @number)
+    ])
   (arithmetic_number
     fragment: (lexeme_fragment) @number)
   (io_number
@@ -171,58 +186,78 @@
 
 [
   (if_keyword
-    !fragment) @keyword
+    !fragment) @keyword.conditional
   (if_keyword
-    fragment: (lexeme_fragment) @keyword)
+    fragment: (lexeme_fragment) @keyword.conditional)
   (then_keyword
-    !fragment) @keyword
+    !fragment) @keyword.conditional
   (then_keyword
-    fragment: (lexeme_fragment) @keyword)
+    fragment: (lexeme_fragment) @keyword.conditional)
   (elif_keyword
-    !fragment) @keyword
+    !fragment) @keyword.conditional
   (elif_keyword
-    fragment: (lexeme_fragment) @keyword)
+    fragment: (lexeme_fragment) @keyword.conditional)
   (else_keyword
-    !fragment) @keyword
+    !fragment) @keyword.conditional
   (else_keyword
-    fragment: (lexeme_fragment) @keyword)
+    fragment: (lexeme_fragment) @keyword.conditional)
   (fi_keyword
-    !fragment) @keyword
+    !fragment) @keyword.conditional
   (fi_keyword
-    fragment: (lexeme_fragment) @keyword)
+    fragment: (lexeme_fragment) @keyword.conditional)
   (for_keyword
-    !fragment) @keyword
+    !fragment) @keyword.repeat
   (for_keyword
-    fragment: (lexeme_fragment) @keyword)
-  (in_keyword
-    !fragment) @keyword
-  (in_keyword
-    fragment: (lexeme_fragment) @keyword)
+    fragment: (lexeme_fragment) @keyword.repeat)
   (do_keyword
-    !fragment) @keyword
+    !fragment) @keyword.repeat
   (do_keyword
-    fragment: (lexeme_fragment) @keyword)
+    fragment: (lexeme_fragment) @keyword.repeat)
   (done_keyword
-    !fragment) @keyword
+    !fragment) @keyword.repeat
   (done_keyword
-    fragment: (lexeme_fragment) @keyword)
+    fragment: (lexeme_fragment) @keyword.repeat)
   (case_keyword
-    !fragment) @keyword
+    !fragment) @keyword.conditional
   (case_keyword
-    fragment: (lexeme_fragment) @keyword)
+    fragment: (lexeme_fragment) @keyword.conditional)
   (esac_keyword
-    !fragment) @keyword
+    !fragment) @keyword.conditional
   (esac_keyword
-    fragment: (lexeme_fragment) @keyword)
+    fragment: (lexeme_fragment) @keyword.conditional)
   (while_keyword
-    !fragment) @keyword
+    !fragment) @keyword.repeat
   (while_keyword
-    fragment: (lexeme_fragment) @keyword)
+    fragment: (lexeme_fragment) @keyword.repeat)
   (until_keyword
-    !fragment) @keyword
+    !fragment) @keyword.repeat
   (until_keyword
-    fragment: (lexeme_fragment) @keyword)
+    fragment: (lexeme_fragment) @keyword.repeat)
 ]
+
+(case_clause
+  in: [
+    (in_keyword
+      !fragment) @keyword.conditional
+    (in_keyword
+      fragment: (lexeme_fragment) @keyword.conditional)
+  ])
+
+(for_clause
+  in: [
+    (in_keyword
+      !fragment) @keyword.repeat
+    (in_keyword
+      fragment: (lexeme_fragment) @keyword.repeat)
+  ])
+
+(select_clause
+  in: [
+    (in_keyword
+      !fragment) @keyword.repeat
+    (in_keyword
+      fragment: (lexeme_fragment) @keyword.repeat)
+  ])
 
 [
   (arithmetic_operator
@@ -1747,13 +1782,13 @@
 
 [
   (function_keyword
-    !fragment) @keyword
+    !fragment) @keyword.function
   (function_keyword
-    fragment: (lexeme_fragment) @keyword)
+    fragment: (lexeme_fragment) @keyword.function)
   (select_keyword
-    !fragment) @keyword
+    !fragment) @keyword.repeat
   (select_keyword
-    fragment: (lexeme_fragment) @keyword)
+    fragment: (lexeme_fragment) @keyword.repeat)
   (coproc_keyword
     !fragment) @keyword
   (coproc_keyword

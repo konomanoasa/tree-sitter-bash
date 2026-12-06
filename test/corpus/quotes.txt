@@ -1,5 +1,5 @@
 ==================
-single double and dollar single quotes retain source
+Single double and dollar single quotes retain source
 ==================
 echo '$x' "a$x\"" $'line\n' \*
 
@@ -34,7 +34,63 @@ echo '$x' "a$x\"" $'line\n' \*
     separator: (newline_list)))
 
 ==================
-locale quotation and ANSI-C escapes
+Quoted pattern spelling and parameter values remain literal
+:cst
+==================
+echo "@(a|b)" "{a,b}" "${x:-@(a|b)}" "${x:-<(echo hi)}"
+
+------------------
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:55       command: complete_command
+0:0  - 0:55         body: list
+0:0  - 0:55           and_or: and_or
+0:0  - 0:55             pipeline: pipeline
+0:0  - 0:55               pipe_sequence
+0:0  - 0:55                 command: command
+0:0  - 0:55                   body: simple_command
+0:0  - 0:4                      name: word
+0:0  - 0:4                        literal `echo`
+0:5  - 0:13                     argument: word
+0:5  - 0:13                       double_quoted
+0:5  - 0:6                          "\""
+0:6  - 0:12                         double_quote_text `@(a|b)`
+0:12 - 0:13                         "\""
+0:14 - 0:21                     argument: word
+0:14 - 0:21                       double_quoted
+0:14 - 0:15                         "\""
+0:15 - 0:20                         double_quote_text `{a,b}`
+0:20 - 0:21                         "\""
+0:22 - 0:36                     argument: word
+0:22 - 0:36                       double_quoted
+0:22 - 0:23                         "\""
+0:23 - 0:35                         parameter_expansion
+0:23 - 0:24                           "$"
+0:24 - 0:25                           "{"
+0:25 - 0:26                           parameter: variable_name `x`
+0:26 - 0:28                           operator: parameter_value_operator `:-`
+0:28 - 0:34                           word: parameter_word
+0:28 - 0:34                             double_quote_text `@(a|b)`
+0:34 - 0:35                           "}"
+0:35 - 0:36                         "\""
+0:37 - 0:55                     argument: word
+0:37 - 0:55                       double_quoted
+0:37 - 0:38                         "\""
+0:38 - 0:54                         parameter_expansion
+0:38 - 0:39                           "$"
+0:39 - 0:40                           "{"
+0:40 - 0:41                           parameter: variable_name `x`
+0:41 - 0:43                           operator: parameter_value_operator `:-`
+0:43 - 0:53                           word: parameter_word
+0:43 - 0:53                             double_quote_text `<(echo hi)`
+0:53 - 0:54                           "}"
+0:54 - 0:55                         "\""
+0:55 - 1:0        separator: newline_list
+0:55 - 1:0          "\n"
+
+==================
+Locale quotation and ANSI-C escapes
 ==================
 echo $"hello $name" $'\e\E\x414\u3042\U0001f600\cA\q'
 
@@ -104,63 +160,7 @@ ANSI-C control escapes close at the first unescaped quote
     (newline_list)))
 
 ==================
-quoted pattern spelling and parameter values remain literal
-:cst
-==================
-echo "@(a|b)" "{a,b}" "${x:-@(a|b)}" "${x:-<(echo hi)}"
-
-------------------
-
-0:0  - 1:0    program
-0:0  - 1:0      commands: complete_commands
-0:0  - 0:55       command: complete_command
-0:0  - 0:55         body: list
-0:0  - 0:55           and_or: and_or
-0:0  - 0:55             pipeline: pipeline
-0:0  - 0:55               pipe_sequence
-0:0  - 0:55                 command: command
-0:0  - 0:55                   body: simple_command
-0:0  - 0:4                      name: word
-0:0  - 0:4                        literal `echo`
-0:5  - 0:13                     argument: word
-0:5  - 0:13                       double_quoted
-0:5  - 0:6                          "\""
-0:6  - 0:12                         double_quote_text `@(a|b)`
-0:12 - 0:13                         "\""
-0:14 - 0:21                     argument: word
-0:14 - 0:21                       double_quoted
-0:14 - 0:15                         "\""
-0:15 - 0:20                         double_quote_text `{a,b}`
-0:20 - 0:21                         "\""
-0:22 - 0:36                     argument: word
-0:22 - 0:36                       double_quoted
-0:22 - 0:23                         "\""
-0:23 - 0:35                         parameter_expansion
-0:23 - 0:24                           "$"
-0:24 - 0:25                           "{"
-0:25 - 0:26                           parameter: variable_name `x`
-0:26 - 0:28                           operator: parameter_value_operator `:-`
-0:28 - 0:34                           word: parameter_word
-0:28 - 0:34                             double_quote_text `@(a|b)`
-0:34 - 0:35                           "}"
-0:35 - 0:36                         "\""
-0:37 - 0:55                     argument: word
-0:37 - 0:55                       double_quoted
-0:37 - 0:38                         "\""
-0:38 - 0:54                         parameter_expansion
-0:38 - 0:39                           "$"
-0:39 - 0:40                           "{"
-0:40 - 0:41                           parameter: variable_name `x`
-0:41 - 0:43                           operator: parameter_value_operator `:-`
-0:43 - 0:53                           word: parameter_word
-0:43 - 0:53                             double_quote_text `<(echo hi)`
-0:53 - 0:54                           "}"
-0:54 - 0:55                         "\""
-0:55 - 1:0        separator: newline_list
-0:55 - 1:0          "\n"
-
-==================
-quoted parameter dollar quotes preserve source before expansion-time rescanning
+Quoted parameter dollar quotes preserve source before expansion-time rescanning
 :cst
 ==================
 : "${x:-$'${y}'}" "${x:-$'a}b'}"

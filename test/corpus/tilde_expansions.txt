@@ -1,5 +1,5 @@
 ==================
-array words keep assignment-shaped tildes literal while explicit element values expand them
+Array words keep assignment-shaped tildes literal while explicit element values expand them
 ==================
 a=(x=~ x=one:~ x+=~ ~ [0]=~ [1]=x:~)
 
@@ -41,7 +41,7 @@ a=(x=~ x=one:~ x+=~ ~ [0]=~ [1]=x:~)
     separator: (newline_list)))
 
 ==================
-array words retain quotes and expansions with their own tilde contexts
+Array words retain quotes and expansions with their own tilde contexts
 ==================
 a=(x="~" x=${v:-~} x=$(printf x=~))
 
@@ -90,7 +90,7 @@ a=(x="~" x=${v:-~} x=$(printf x=~))
     (newline_list)))
 
 ==================
-tilde prefixes and assignment arguments
+Tilde prefixes and assignment arguments
 ==================
 echo ~+ ~- ~2 ~+2 ~-2 a=~:~/bin a=one:~user/bin
 
@@ -142,7 +142,7 @@ echo ~+ ~- ~2 ~+2 ~-2 a=~:~/bin a=one:~user/bin
     (newline_list)))
 
 ==================
-tilde classification includes assignment-shaped arguments
+Tilde classification includes assignment-shaped arguments
 :cst
 ==================
 echo a=~:~/bin ~-2 literal:~
@@ -179,46 +179,7 @@ echo a=~:~/bin ~-2 literal:~
 0:28 - 1:0          "\n"
 
 ==================
-append assignments retain the same tilde boundary as equals
-:cst
-==================
-x+=~ a[0]+=~user
-
-------------------
-
-0:0  - 1:0    program
-0:0  - 1:0      commands: complete_commands
-0:0  - 0:16       command: complete_command
-0:0  - 0:16         body: list
-0:0  - 0:16           and_or: and_or
-0:0  - 0:16             pipeline: pipeline
-0:0  - 0:16               pipe_sequence
-0:0  - 0:16                 command: command
-0:0  - 0:16                   body: simple_command
-0:0  - 0:4                      assignment: assignment_word
-0:0  - 0:1                        name: variable_name `x`
-0:1  - 0:3                        operator: assignment_append `+=`
-0:3  - 0:4                        value: assignment_value
-0:3  - 0:4                          tilde_expansion
-0:3  - 0:4                            "~"
-0:5  - 0:16                     assignment: assignment_word
-0:5  - 0:6                        name: variable_name `a`
-0:6  - 0:9                        subscript: array_subscript
-0:6  - 0:7                          "["
-0:7  - 0:8                          source: subscript_source
-0:7  - 0:8                            candidate: arithmetic_candidate_number `0`
-0:8  - 0:9                          "]"
-0:9  - 0:11                       operator: assignment_append `+=`
-0:11 - 0:16                       value: assignment_value
-0:11 - 0:16                         tilde_expansion
-0:11 - 0:12                           "~"
-0:12 - 0:16                           user: tilde_user
-0:12 - 0:16                             literal `user`
-0:16 - 1:0        separator: newline_list
-0:16 - 1:0          "\n"
-
-==================
-subscripted assignment-shaped arguments classify value tildes without assignment nodes
+Subscripted assignment-shaped arguments classify value tildes without assignment nodes
 ==================
 printf x[0]=~ x[0]+=~:~ x[]=~ x[0]=one:~
 
@@ -264,7 +225,7 @@ printf x[0]=~ x[0]+=~:~ x[]=~ x[0]=one:~
     separator: (newline_list)))
 
 ==================
-assignment-shaped arguments require one ordinary word with an unquoted name and equals
+Assignment-shaped arguments require one ordinary word with an unquoted name and equals
 ==================
 printf x[1 + 2]=~ x[0][1]=~ x[0]suffix=~ 1x[0]=~ x[0]\=~ "x"[0]=~
 
@@ -325,7 +286,7 @@ printf x[1 + 2]=~ x[0][1]=~ x[0]suffix=~ 1x[0]=~ x[0]\=~ "x"[0]=~
     separator: (newline_list)))
 
 ==================
-subscripted arguments retain quotes expansions and independent inner tilde contexts
+Subscripted arguments retain quotes expansions and independent inner tilde contexts
 ==================
 printf x["a b"]=~ x[$(printf 0)]=~ x[${a:-~}]=~ x[~]=~ x[a=~:~]=~
 
@@ -402,7 +363,85 @@ printf x["a b"]=~ x[$(printf 0)]=~ x[${a:-~}]=~ x[~]=~ x[a=~:~]=~
     separator: (newline_list)))
 
 ==================
-subscripted argument tilde boundaries preserve ordinary bracket patterns
+Subscripted argument tilde positions retain ranges across line continuations
+:cst
+==================
+printf x\
+[0]=\
+~:~
+
+------------------
+
+0:0 - 3:0   program
+0:0 - 3:0     commands: complete_commands
+0:0 - 2:3       command: complete_command
+0:0 - 2:3         body: list
+0:0 - 2:3           and_or: and_or
+0:0 - 2:3             pipeline: pipeline
+0:0 - 2:3               pipe_sequence
+0:0 - 2:3                 command: command
+0:0 - 2:3                   body: simple_command
+0:0 - 0:6                     name: word
+0:0 - 0:6                       literal `printf`
+0:7 - 2:3                     argument: word
+0:7 - 0:8                       literal `x`
+0:8 - 0:9                       line_continuation `\\`
+1:0 - 1:3                       pattern_bracket_source
+1:0 - 1:1                         "["
+1:1 - 1:2                         members: pattern_bracket_members_source
+1:1 - 1:2                           member: pattern_bracket_character_source `0`
+1:2 - 1:3                         "]"
+1:3 - 1:4                       literal `=`
+1:4 - 1:5                       line_continuation `\\`
+2:0 - 2:1                       tilde_expansion
+2:0 - 2:1                         "~"
+2:1 - 2:2                       literal `:`
+2:2 - 2:3                       tilde_expansion
+2:2 - 2:3                         "~"
+2:3 - 3:0       separator: newline_list
+2:3 - 3:0         "\n"
+
+==================
+Append assignments retain the same tilde boundary as equals
+:cst
+==================
+x+=~ a[0]+=~user
+
+------------------
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:16       command: complete_command
+0:0  - 0:16         body: list
+0:0  - 0:16           and_or: and_or
+0:0  - 0:16             pipeline: pipeline
+0:0  - 0:16               pipe_sequence
+0:0  - 0:16                 command: command
+0:0  - 0:16                   body: simple_command
+0:0  - 0:4                      assignment: assignment_word
+0:0  - 0:1                        name: variable_name `x`
+0:1  - 0:3                        operator: assignment_append `+=`
+0:3  - 0:4                        value: assignment_value
+0:3  - 0:4                          tilde_expansion
+0:3  - 0:4                            "~"
+0:5  - 0:16                     assignment: assignment_word
+0:5  - 0:6                        name: variable_name `a`
+0:6  - 0:9                        subscript: array_subscript
+0:6  - 0:7                          "["
+0:7  - 0:8                          source: subscript_source
+0:7  - 0:8                            candidate: arithmetic_candidate_number `0`
+0:8  - 0:9                          "]"
+0:9  - 0:11                       operator: assignment_append `+=`
+0:11 - 0:16                       value: assignment_value
+0:11 - 0:16                         tilde_expansion
+0:11 - 0:12                           "~"
+0:12 - 0:16                           user: tilde_user
+0:12 - 0:16                             literal `user`
+0:16 - 1:0        separator: newline_list
+0:16 - 1:0          "\n"
+
+==================
+Subscripted argument tilde boundaries preserve ordinary bracket patterns
 ==================
 printf x[]=abc] x[!]=abc] x[]=~:~] x[!]=~/[ab] x[a[0]]=~ x[a\]]=~
 
@@ -471,42 +510,3 @@ printf x[]=abc] x[!]=abc] x[]=~:~] x[!]=~/[ab] x[a[0]]=~ x[a\]]=~
                     (literal)
                     (tilde_expansion)))))))))
     separator: (newline_list)))
-
-==================
-subscripted argument tilde positions retain ranges across line continuations
-:cst
-==================
-printf x\
-[0]=\
-~:~
-
-------------------
-
-0:0 - 3:0   program
-0:0 - 3:0     commands: complete_commands
-0:0 - 2:3       command: complete_command
-0:0 - 2:3         body: list
-0:0 - 2:3           and_or: and_or
-0:0 - 2:3             pipeline: pipeline
-0:0 - 2:3               pipe_sequence
-0:0 - 2:3                 command: command
-0:0 - 2:3                   body: simple_command
-0:0 - 0:6                     name: word
-0:0 - 0:6                       literal `printf`
-0:7 - 2:3                     argument: word
-0:7 - 0:8                       literal `x`
-0:8 - 0:9                       line_continuation `\\`
-1:0 - 1:3                       pattern_bracket_source
-1:0 - 1:1                         "["
-1:1 - 1:2                         members: pattern_bracket_members_source
-1:1 - 1:2                           member: pattern_bracket_character_source `0`
-1:2 - 1:3                         "]"
-1:3 - 1:4                       literal `=`
-1:4 - 1:5                       line_continuation `\\`
-2:0 - 2:1                       tilde_expansion
-2:0 - 2:1                         "~"
-2:1 - 2:2                       literal `:`
-2:2 - 2:3                       tilde_expansion
-2:2 - 2:3                         "~"
-2:3 - 3:0       separator: newline_list
-2:3 - 3:0         "\n"

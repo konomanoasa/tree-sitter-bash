@@ -1004,6 +1004,16 @@
             "named": true
           }
         ]
+      },
+      "prefix": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "literal_prefix",
+            "named": true
+          }
+        ]
       }
     },
     "children": {
@@ -1012,6 +1022,10 @@
       "types": [
         {
           "type": "here_document_sequence",
+          "named": true
+        },
+        {
+          "type": "number_digits",
           "named": true
         }
       ]
@@ -2193,6 +2207,16 @@
             "named": true
           }
         ]
+      },
+      "prefix": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "literal_prefix",
+            "named": true
+          }
+        ]
       }
     },
     "children": {
@@ -2201,6 +2225,10 @@
       "types": [
         {
           "type": "here_document_sequence",
+          "named": true
+        },
+        {
+          "type": "number_digits",
           "named": true
         }
       ]
@@ -7067,6 +7095,32 @@
     }
   },
   {
+    "type": "literal_prefix",
+    "named": true,
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "locale_quoted",
     "named": true,
     "fields": {},
@@ -7211,6 +7265,32 @@
           "type": "bracket_list",
           "named": true
         },
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "number_digits",
+    "named": true,
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
         {
           "type": "here_document_sequence",
           "named": true

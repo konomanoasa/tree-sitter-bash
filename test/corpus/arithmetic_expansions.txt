@@ -1,5 +1,5 @@
 ==================
-structured arithmetic retains precedence assignment and conditional
+Structured arithmetic retains precedence assignment and conditional
 ==================
 echo $((x = 1 + 2 * 3)) $((x ? y : z))
 
@@ -39,40 +39,89 @@ echo $((x = 1 + 2 * 3)) $((x ? y : z))
     separator: (newline_list)))
 
 ==================
-parentheses crossing parameter boundaries retain the parameter and arithmetic source
+An assignment in a conditional alternative stays arithmetic source
 ==================
-echo $(( ${x:-(1} + 2 )))
+echo $((a ? b : c=2))
 
 ------------------
 
 (program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
             (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
+              (command
+                (simple_command
+                  (word
                     (literal))
-                  argument: (word
+                  (word
                     (arithmetic_expansion
-                      expression: (arithmetic_source_expression
-                        (parameter_expansion
-                          parameter: (variable_name)
-                          operator: (parameter_value_operator)
-                          word: (parameter_word
-                            (double_quote_text)))
+                      (arithmetic_source_expression
+                        (arithmetic_variable)
                         (arithmetic_operator)
-                        (arithmetic_number)
-                        (arithmetic_source_fragment)))))))))))
-    separator: (newline_list)))
+                        (arithmetic_variable)
+                        (arithmetic_operator)
+                        (arithmetic_variable)
+                        (arithmetic_operator)
+                        (arithmetic_number)))))))))))
+    (newline_list)))
 
 ==================
-hexadecimal prefixes without digits are numbers
+Arithmetic nested assignment
 ==================
-echo $((0x)) $((0X+1)) $[0x]
+echo $((a ? b=1 : (c=2))) $((a=1,b=2,c))
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (word
+                    (literal))
+                  (word
+                    (arithmetic_expansion
+                      (arithmetic_conditional_expression
+                        (arithmetic_variable)
+                        (arithmetic_operator)
+                        (arithmetic_assignment_expression
+                          (arithmetic_variable)
+                          (arithmetic_operator)
+                          (arithmetic_number))
+                        (arithmetic_operator)
+                        (parenthesized_arithmetic
+                          (arithmetic_assignment_expression
+                            (arithmetic_variable)
+                            (arithmetic_operator)
+                            (arithmetic_number))))))
+                  (word
+                    (arithmetic_expansion
+                      (arithmetic_sequence_expression
+                        (arithmetic_sequence_expression
+                          (arithmetic_assignment_expression
+                            (arithmetic_variable)
+                            (arithmetic_operator)
+                            (arithmetic_number))
+                          (arithmetic_operator)
+                          (arithmetic_assignment_expression
+                            (arithmetic_variable)
+                            (arithmetic_operator)
+                            (arithmetic_number)))
+                        (arithmetic_operator)
+                        (arithmetic_variable)))))))))))
+    (newline_list)))
+
+==================
+A process substitution with a closing brace in a parameter pattern keeps the operator hierarchy
+==================
+echo $(( ${#x} + ${x#<(echo })} ))
 
 ------------------
 
@@ -87,22 +136,35 @@ echo $((0x)) $((0X+1)) $[0x]
                 body: (simple_command
                   name: (word
                     (literal))
-                  argument: (word
-                    (arithmetic_expansion
-                      expression: (arithmetic_number)))
                   argument: (word
                     (arithmetic_expansion
                       expression: (arithmetic_binary_expression
-                        left: (arithmetic_number)
+                        left: (parameter_expansion
+                          operator: (parameter_length_operator)
+                          parameter: (variable_name))
                         operator: (arithmetic_operator)
-                        right: (arithmetic_number))))
-                  argument: (word
-                    (arithmetic_expansion
-                      expression: (arithmetic_number))))))))))
+                        right: (parameter_expansion
+                          parameter: (variable_name)
+                          operator: (parameter_pattern_operator)
+                          pattern: (parameter_pattern
+                            (process_substitution
+                              body: (command_substitution_body
+                                (complete_commands
+                                  command: (complete_command
+                                    body: (list
+                                      and_or: (and_or
+                                        pipeline: (pipeline
+                                          (pipe_sequence
+                                            command: (command
+                                              body: (simple_command
+                                                name: (word
+                                                  (literal))
+                                                argument: (word
+                                                  (literal))))))))))))))))))))))))
     separator: (newline_list)))
 
 ==================
-arithmetic source fragments stay together before expansion
+Arithmetic source fragments stay together before expansion
 ==================
 echo $((0x$y)) $((12${suffix}))
 
@@ -134,7 +196,7 @@ echo $((0x$y)) $((12${suffix}))
     separator: (newline_list)))
 
 ==================
-arithmetic evaluation errors remain arithmetic source
+Arithmetic evaluation errors remain arithmetic source
 ==================
 echo $((0xg)) $((printf hi)) $(((x)=1)) $((1;2)) $((1/0))
 
@@ -182,7 +244,7 @@ echo $((0xg)) $((printf hi)) $(((x)=1)) $((1;2)) $((1/0))
     separator: (newline_list)))
 
 ==================
-hashes remain arithmetic source across expansion forms and newlines
+Hashes remain arithmetic source across expansion forms and newlines
 ==================
 echo $(( 1 # c )) $[ 1 # c ] $(( 1 # c
  + 2 )) $[ 1 # c
@@ -232,47 +294,7 @@ echo $(( 1 # c )) $[ 1 # c ] $(( 1 # c
     separator: (newline_list)))
 
 ==================
-comments in command substitutions inside arithmetic consume same-line closing delimiters
-:error
-==================
-echo $(( 1 + $(printf 2 # c) ))
-
-------------------
-
-==================
-empty arithmetic and quoted arithmetic remain expansions
-==================
-echo $(()) $(('1')) $(("2"))
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (arithmetic_expansion))
-                  argument: (word
-                    (arithmetic_expansion
-                      expression: (arithmetic_source_expression
-                        (single_quoted
-                          (single_quote_content)))))
-                  argument: (word
-                    (arithmetic_expansion
-                      expression: (arithmetic_source_expression
-                        (double_quoted
-                          (double_quote_text))))))))))))
-    separator: (newline_list)))
-
-==================
-arithmetic operators
+Arithmetic operators
 ==================
 echo $((a=2**3**2,b++,--c,++d+e--)) $((-2**2))
 
@@ -332,161 +354,7 @@ echo $((a=2**3**2,b++,--c,++d+e--)) $((-2**2))
     (newline_list)))
 
 ==================
-arithmetic bases
-==================
-echo $((2#101+16#ff+36#Z+64#_+64#@+0xFF+077)) $((2#2)) $((65#1))
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (word
-                    (literal))
-                  (word
-                    (arithmetic_expansion
-                      (arithmetic_binary_expression
-                        (arithmetic_binary_expression
-                          (arithmetic_binary_expression
-                            (arithmetic_binary_expression
-                              (arithmetic_binary_expression
-                                (arithmetic_binary_expression
-                                  (arithmetic_number)
-                                  (arithmetic_operator)
-                                  (arithmetic_number))
-                                (arithmetic_operator)
-                                (arithmetic_number))
-                              (arithmetic_operator)
-                              (arithmetic_number))
-                            (arithmetic_operator)
-                            (arithmetic_number))
-                          (arithmetic_operator)
-                          (arithmetic_number))
-                        (arithmetic_operator)
-                        (arithmetic_number))))
-                  (word
-                    (arithmetic_expansion
-                      (arithmetic_source_expression
-                        (arithmetic_source_fragment))))
-                  (word
-                    (arithmetic_expansion
-                      (arithmetic_source_expression
-                        (arithmetic_source_fragment)))))))))))
-    (newline_list)))
-
-==================
-arithmetic array sources
-==================
-echo $((arr[x+y]+=1)) $((++arr[$x])) $((arr[b[2]]++))
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (word
-                    (literal))
-                  (word
-                    (arithmetic_expansion
-                      (arithmetic_assignment_expression
-                        (arithmetic_array_reference
-                          (arithmetic_variable)
-                          (array_subscript
-                            (subscript_source
-                              (arithmetic_candidate_binary_expression
-                                (arithmetic_candidate_variable)
-                                (arithmetic_candidate_operator)
-                                (arithmetic_candidate_variable)))))
-                        (arithmetic_operator)
-                        (arithmetic_number))))
-                  (word
-                    (arithmetic_expansion
-                      (arithmetic_update_expression
-                        (arithmetic_operator)
-                        (arithmetic_array_reference
-                          (arithmetic_variable)
-                          (array_subscript
-                            (subscript_source
-                              (parameter_expansion
-                                (variable_name))))))))
-                  (word
-                    (arithmetic_expansion
-                      (arithmetic_update_expression
-                        (arithmetic_array_reference
-                          (arithmetic_variable)
-                          (array_subscript
-                            (subscript_source
-                              (arithmetic_candidate_array_reference
-                                (arithmetic_candidate_variable)
-                                (array_subscript
-                                  (subscript_source
-                                    (arithmetic_candidate_number)))))))
-                        (arithmetic_operator)))))))))))
-    (newline_list)))
-
-==================
-nested braces in arithmetic substitution
-==================
-echo $((1+${ { printf 2; }; }))
-
-------------------
-
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (word
-                    (literal))
-                  (word
-                    (arithmetic_expansion
-                      (arithmetic_binary_expression
-                        (arithmetic_number)
-                        (arithmetic_operator)
-                        (current_shell_substitution
-                          (compound_list
-                            (term
-                              (and_or
-                                (pipeline
-                                  (pipe_sequence
-                                    (command
-                                      (compound_command
-                                        (brace_group
-                                          (compound_list
-                                            (term
-                                              (and_or
-                                                (pipeline
-                                                  (pipe_sequence
-                                                    (command
-                                                      (simple_command
-                                                        (word
-                                                          (literal))
-                                                        (word
-                                                          (literal)))))))
-                                              (separator
-                                                (separator_op))))))))))
-                              (separator
-                                (separator_op)))))))))))))))
-    (newline_list)))
-
-==================
-extglob inside arithmetic substitution
+The extglob inside arithmetic substitution
 ==================
 [[ x == $(
 echo $((1+$(echo @(a|b))))
@@ -553,9 +421,233 @@ echo $((1+$(echo @(a|b))))
     (newline_list)))
 
 ==================
-nested arithmetic subscript substitution
+Arithmetic source retains ANSI-C and locale quotes around delimiters
 ==================
-echo $((a[${x}]+b[$(echo 1)]))
+echo $(( $'a\'b' + $"1" + $ ))
+for (($'a;b';$"c)d";$'e')); do :; done
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (arithmetic_expansion
+                      expression: (arithmetic_source_expression
+                        (dollar_single_quoted
+                          (dollar_single_quote_text)
+                          (dollar_single_quote_escape)
+                          (dollar_single_quote_text))
+                        (arithmetic_operator)
+                        (locale_quoted
+                          (double_quote_text))
+                        (arithmetic_operator)
+                        (arithmetic_source_fragment)))))))))))
+    separator: (newline_list)
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (arithmetic_for_clause
+                    (for_keyword)
+                    (arithmetic_for_open)
+                    initializer: (arithmetic_source_expression
+                      (dollar_single_quoted
+                        (dollar_single_quote_text)))
+                    condition: (arithmetic_source_expression
+                      (locale_quoted
+                        (double_quote_text)))
+                    update: (arithmetic_source_expression
+                      (dollar_single_quoted
+                        (dollar_single_quote_text)))
+                    body: (do_group
+                      (do_keyword)
+                      body: (compound_list
+                        body: (term
+                          and_or: (and_or
+                            pipeline: (pipeline
+                              (pipe_sequence
+                                command: (command
+                                  body: (simple_command
+                                    name: (word
+                                      (literal)))))))
+                          separator: (separator
+                            operator: (separator_op))))
+                      (done_keyword))))))))))
+    separator: (newline_list)))
+
+==================
+Bracket arithmetic quotations protect closing brackets
+==================
+: $["1]"+2] $[1\]+2] $[${x:-']'}]
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (arithmetic_expansion
+                      expression: (arithmetic_source_expression
+                        (double_quoted
+                          (double_quote_text))
+                        (arithmetic_operator)
+                        (arithmetic_number))))
+                  argument: (word
+                    (arithmetic_expansion
+                      expression: (arithmetic_source_expression
+                        (arithmetic_number)
+                        (escaped_character)
+                        (arithmetic_operator)
+                        (arithmetic_number))))
+                  argument: (word
+                    (arithmetic_expansion
+                      expression: (parameter_expansion
+                        parameter: (variable_name)
+                        operator: (parameter_value_operator)
+                        word: (parameter_word
+                          (single_quoted
+                            (single_quote_content)))))))))))))
+    separator: (newline_list)))
+
+==================
+Arithmetic source preserves ANSI-C and locale quotes without evaluating them
+:cst
+==================
+echo $(( $'a\'日' + $"$x" ))
+
+------------------
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:29       command: complete_command
+0:0  - 0:29         body: list
+0:0  - 0:29           and_or: and_or
+0:0  - 0:29             pipeline: pipeline
+0:0  - 0:29               pipe_sequence
+0:0  - 0:29                 command: command
+0:0  - 0:29                   body: simple_command
+0:0  - 0:4                      name: word
+0:0  - 0:4                        literal `echo`
+0:5  - 0:29                     argument: word
+0:5  - 0:29                       arithmetic_expansion
+0:5  - 0:6                          "$"
+0:6  - 0:7                          "("
+0:7  - 0:8                          "("
+0:9  - 0:26                         expression: arithmetic_source_expression
+0:9  - 0:18                           dollar_single_quoted
+0:9  - 0:10                             "$"
+0:10 - 0:11                             "'"
+0:11 - 0:12                             dollar_single_quote_text `a`
+0:12 - 0:14                             dollar_single_quote_escape `\\'`
+0:14 - 0:17                             dollar_single_quote_text `日`
+0:17 - 0:18                             "'"
+0:19 - 0:20                           arithmetic_operator `+`
+0:21 - 0:26                           locale_quoted
+0:21 - 0:22                             "$"
+0:22 - 0:23                             "\""
+0:23 - 0:25                             parameter_expansion
+0:23 - 0:24                               "$"
+0:24 - 0:25                               parameter: variable_name `x`
+0:25 - 0:26                             "\""
+0:27 - 0:28                         ")"
+0:28 - 0:29                         ")"
+0:29 - 1:0        separator: newline_list
+0:29 - 1:0          "\n"
+
+==================
+A dollar separated from arithmetic quoting remains a source fragment
+:cst
+==================
+echo $(( $
+'1' + $ ))
+
+------------------
+
+0:0  - 2:0    program
+0:0  - 2:0      commands: complete_commands
+0:0  - 1:10       command: complete_command
+0:0  - 1:10         body: list
+0:0  - 1:10           and_or: and_or
+0:0  - 1:10             pipeline: pipeline
+0:0  - 1:10               pipe_sequence
+0:0  - 1:10                 command: command
+0:0  - 1:10                   body: simple_command
+0:0  - 0:4                      name: word
+0:0  - 0:4                        literal `echo`
+0:5  - 1:10                     argument: word
+0:5  - 1:10                       arithmetic_expansion
+0:5  - 0:6                          "$"
+0:6  - 0:7                          "("
+0:7  - 0:8                          "("
+0:9  - 1:7                          expression: arithmetic_source_expression
+0:9  - 0:10                           arithmetic_source_fragment `$`
+1:0  - 1:3                            single_quoted
+1:0  - 1:1                              "'"
+1:1  - 1:2                              single_quote_content `1`
+1:2  - 1:3                              "'"
+1:4  - 1:5                            arithmetic_operator `+`
+1:6  - 1:7                            arithmetic_source_fragment `$`
+1:8  - 1:9                          ")"
+1:9  - 1:10                         ")"
+1:10 - 2:0        separator: newline_list
+1:10 - 2:0          "\n"
+
+==================
+Empty arithmetic and quoted arithmetic remain expansions
+==================
+echo $(()) $(('1')) $(("2"))
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (arithmetic_expansion))
+                  argument: (word
+                    (arithmetic_expansion
+                      expression: (arithmetic_source_expression
+                        (single_quoted
+                          (single_quote_content)))))
+                  argument: (word
+                    (arithmetic_expansion
+                      expression: (arithmetic_source_expression
+                        (double_quoted
+                          (double_quote_text))))))))))))
+    separator: (newline_list)))
+
+==================
+Nested braces in arithmetic substitution
+==================
+echo $((1+${ { printf 2; }; }))
 
 ------------------
 
@@ -573,37 +665,199 @@ echo $((a[${x}]+b[$(echo 1)]))
                   (word
                     (arithmetic_expansion
                       (arithmetic_binary_expression
-                        (arithmetic_array_reference
-                          (arithmetic_variable)
-                          (array_subscript
-                            (subscript_source
-                              (parameter_expansion
-                                (variable_name)))))
+                        (arithmetic_number)
                         (arithmetic_operator)
-                        (arithmetic_array_reference
-                          (arithmetic_variable)
-                          (array_subscript
-                            (subscript_source
-                              (command_substitution
-                                (command_substitution_body
-                                  (complete_commands
-                                    (complete_command
-                                      (list
-                                        (and_or
-                                          (pipeline
-                                            (pipe_sequence
-                                              (command
-                                                (simple_command
-                                                  (word
-                                                    (literal))
-                                                  (word
-                                                    (literal)))))))))))))))))))))))))
+                        (current_shell_substitution
+                          (compound_list
+                            (term
+                              (and_or
+                                (pipeline
+                                  (pipe_sequence
+                                    (command
+                                      (compound_command
+                                        (brace_group
+                                          (compound_list
+                                            (term
+                                              (and_or
+                                                (pipeline
+                                                  (pipe_sequence
+                                                    (command
+                                                      (simple_command
+                                                        (word
+                                                          (literal))
+                                                        (word
+                                                          (literal)))))))
+                                              (separator
+                                                (separator_op))))))))))
+                              (separator
+                                (separator_op)))))))))))))))
     (newline_list)))
 
 ==================
-arithmetic nested assignment
+Bracket arithmetic shares expression precedence and permits an empty expression
 ==================
-echo $((a ? b=1 : (c=2))) $((a=1,b=2,c))
+: $[1+2*3] $[]
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (arithmetic_expansion
+                      expression: (arithmetic_binary_expression
+                        left: (arithmetic_number)
+                        operator: (arithmetic_operator)
+                        right: (arithmetic_binary_expression
+                          left: (arithmetic_number)
+                          operator: (arithmetic_operator)
+                          right: (arithmetic_number)))))
+                  argument: (word
+                    (arithmetic_expansion)))))))))
+    separator: (newline_list)))
+
+==================
+Comments in command substitutions inside arithmetic consume same-line closing delimiters
+:error
+==================
+echo $(( 1 + $(printf 2 # c) ))
+
+------------------
+
+==================
+Bracket arithmetic requires its closing bracket
+:error
+==================
+: $[1+2
+
+------------------
+
+==================
+Bracket arithmetic cannot borrow a closing bracket from a quoted string
+:error
+==================
+: $["1]"
+
+------------------
+
+==================
+Bracket arithmetic keeps unmatched parentheses and raw brackets as arithmetic source
+==================
+: $[(1+2] $[1+2)] $[[1]]
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (arithmetic_expansion
+                      expression: (arithmetic_source_expression
+                        (arithmetic_source_fragment)
+                        (arithmetic_number)
+                        (arithmetic_operator)
+                        (arithmetic_number))))
+                  argument: (word
+                    (arithmetic_expansion
+                      expression: (arithmetic_source_expression
+                        (arithmetic_number)
+                        (arithmetic_operator)
+                        (arithmetic_number)
+                        (arithmetic_source_fragment))))
+                  argument: (word
+                    (arithmetic_expansion
+                      expression: (arithmetic_source_expression
+                        (arithmetic_source_fragment)
+                        (arithmetic_number)
+                        (arithmetic_source_fragment)))))))))))
+    separator: (newline_list)))
+
+==================
+Parentheses crossing parameter boundaries retain the parameter and arithmetic source
+==================
+echo $(( ${x:-(1} + 2 )))
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (arithmetic_expansion
+                      expression: (arithmetic_source_expression
+                        (parameter_expansion
+                          parameter: (variable_name)
+                          operator: (parameter_value_operator)
+                          word: (parameter_word
+                            (double_quote_text)))
+                        (arithmetic_operator)
+                        (arithmetic_number)
+                        (arithmetic_source_fragment)))))))))))
+    separator: (newline_list)))
+
+==================
+Hexadecimal prefixes without digits are numbers
+==================
+echo $((0x)) $((0X+1)) $[0x]
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (arithmetic_expansion
+                      expression: (arithmetic_number
+                        prefix: (literal_prefix))))
+                  argument: (word
+                    (arithmetic_expansion
+                      expression: (arithmetic_binary_expression
+                        left: (arithmetic_number
+                          prefix: (literal_prefix))
+                        operator: (arithmetic_operator)
+                        right: (arithmetic_number))))
+                  argument: (word
+                    (arithmetic_expansion
+                      expression: (arithmetic_number
+                        prefix: (literal_prefix)))))))))))
+    separator: (newline_list)))
+
+==================
+Arithmetic numbers expose radix prefixes
+==================
+: $((0xff + 0XFE + 077 + 2#101 + 64#@_)) $((0xf@z))
 
 ------------------
 
@@ -620,38 +874,232 @@ echo $((a ? b=1 : (c=2))) $((a=1,b=2,c))
                     (literal))
                   (word
                     (arithmetic_expansion
-                      (arithmetic_conditional_expression
-                        (arithmetic_variable)
-                        (arithmetic_operator)
-                        (arithmetic_assignment_expression
-                          (arithmetic_variable)
-                          (arithmetic_operator)
-                          (arithmetic_number))
-                        (arithmetic_operator)
-                        (parenthesized_arithmetic
-                          (arithmetic_assignment_expression
-                            (arithmetic_variable)
-                            (arithmetic_operator)
-                            (arithmetic_number))))))
-                  (word
-                    (arithmetic_expansion
-                      (arithmetic_sequence_expression
-                        (arithmetic_sequence_expression
-                          (arithmetic_assignment_expression
-                            (arithmetic_variable)
+                      (arithmetic_binary_expression
+                        (arithmetic_binary_expression
+                          (arithmetic_binary_expression
+                            (arithmetic_binary_expression
+                              (arithmetic_number
+                                (literal_prefix)
+                                (number_digits))
+                              (arithmetic_operator)
+                              (arithmetic_number
+                                (literal_prefix)
+                                (number_digits)))
                             (arithmetic_operator)
                             (arithmetic_number))
                           (arithmetic_operator)
-                          (arithmetic_assignment_expression
-                            (arithmetic_variable)
-                            (arithmetic_operator)
-                            (arithmetic_number)))
+                          (arithmetic_number
+                            (literal_prefix)
+                            (number_digits)))
                         (arithmetic_operator)
+                        (arithmetic_number
+                          (literal_prefix)
+                          (number_digits)))))
+                  (word
+                    (arithmetic_expansion
+                      (arithmetic_source_expression
+                        (arithmetic_number
+                          (literal_prefix)
+                          (number_digits))
+                        (arithmetic_source_fragment)
                         (arithmetic_variable)))))))))))
     (newline_list)))
 
 ==================
-arithmetic delimiters precede crossing subscript spellings
+Arithmetic bases
+==================
+echo $((2#101+16#ff+36#Z+64#_+64#@+0xFF+077)) $((2#2)) $((65#1))
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (word
+                    (literal))
+                  (word
+                    (arithmetic_expansion
+                      (arithmetic_binary_expression
+                        (arithmetic_binary_expression
+                          (arithmetic_binary_expression
+                            (arithmetic_binary_expression
+                              (arithmetic_binary_expression
+                                (arithmetic_binary_expression
+                                  (arithmetic_number
+                                    (literal_prefix)
+                                    (number_digits))
+                                  (arithmetic_operator)
+                                  (arithmetic_number
+                                    (literal_prefix)
+                                    (number_digits)))
+                                (arithmetic_operator)
+                                (arithmetic_number
+                                  (literal_prefix)
+                                  (number_digits)))
+                              (arithmetic_operator)
+                              (arithmetic_number
+                                (literal_prefix)
+                                (number_digits)))
+                            (arithmetic_operator)
+                            (arithmetic_number
+                              (literal_prefix)
+                              (number_digits)))
+                          (arithmetic_operator)
+                          (arithmetic_number
+                            (literal_prefix)
+                            (number_digits)))
+                        (arithmetic_operator)
+                        (arithmetic_number))))
+                  (word
+                    (arithmetic_expansion
+                      (arithmetic_source_expression
+                        (arithmetic_source_fragment))))
+                  (word
+                    (arithmetic_expansion
+                      (arithmetic_source_expression
+                        (arithmetic_source_fragment)))))))))))
+    (newline_list)))
+
+==================
+An unfinished numeric spelling is a single source fragment
+:cst
+==================
+echo $((0x$y)) $((0xg))
+
+------------------
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:23       command: complete_command
+0:0  - 0:23         body: list
+0:0  - 0:23           and_or: and_or
+0:0  - 0:23             pipeline: pipeline
+0:0  - 0:23               pipe_sequence
+0:0  - 0:23                 command: command
+0:0  - 0:23                   body: simple_command
+0:0  - 0:4                      name: word
+0:0  - 0:4                        literal `echo`
+0:5  - 0:14                     argument: word
+0:5  - 0:14                       arithmetic_expansion
+0:5  - 0:6                          "$"
+0:6  - 0:7                          "("
+0:7  - 0:8                          "("
+0:8  - 0:12                         expression: arithmetic_source_expression
+0:8  - 0:10                           arithmetic_source_fragment `0x`
+0:10 - 0:12                           parameter_expansion
+0:10 - 0:11                             "$"
+0:11 - 0:12                             parameter: variable_name `y`
+0:12 - 0:13                         ")"
+0:13 - 0:14                         ")"
+0:15 - 0:23                     argument: word
+0:15 - 0:23                       arithmetic_expansion
+0:15 - 0:16                         "$"
+0:16 - 0:17                         "("
+0:17 - 0:18                         "("
+0:18 - 0:21                         expression: arithmetic_source_expression
+0:18 - 0:21                           arithmetic_source_fragment `0xg`
+0:21 - 0:22                         ")"
+0:22 - 0:23                         ")"
+0:23 - 1:0        separator: newline_list
+0:23 - 1:0          "\n"
+
+==================
+A base with a leading zero is arithmetic source
+==================
+echo $((010#12)) $((08#1)) $((10#012))
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (word
+                    (literal))
+                  (word
+                    (arithmetic_expansion
+                      (arithmetic_source_expression
+                        (arithmetic_source_fragment))))
+                  (word
+                    (arithmetic_expansion
+                      (arithmetic_source_expression
+                        (arithmetic_source_fragment))))
+                  (word
+                    (arithmetic_expansion
+                      (arithmetic_number
+                        (literal_prefix)
+                        (number_digits)))))))))))
+    (newline_list)))
+
+==================
+Arithmetic array sources
+==================
+echo $((arr[x+y]+=1)) $((++arr[$x])) $((arr[b[2]]++))
+
+------------------
+
+(program
+  (complete_commands
+    (complete_command
+      (list
+        (and_or
+          (pipeline
+            (pipe_sequence
+              (command
+                (simple_command
+                  (word
+                    (literal))
+                  (word
+                    (arithmetic_expansion
+                      (arithmetic_assignment_expression
+                        (arithmetic_array_reference
+                          (arithmetic_variable)
+                          (array_subscript
+                            (subscript_source
+                              (arithmetic_candidate_binary_expression
+                                (arithmetic_candidate_variable)
+                                (arithmetic_candidate_operator)
+                                (arithmetic_candidate_variable)))))
+                        (arithmetic_operator)
+                        (arithmetic_number))))
+                  (word
+                    (arithmetic_expansion
+                      (arithmetic_update_expression
+                        (arithmetic_operator)
+                        (arithmetic_array_reference
+                          (arithmetic_variable)
+                          (array_subscript
+                            (subscript_source
+                              (parameter_expansion
+                                (variable_name))))))))
+                  (word
+                    (arithmetic_expansion
+                      (arithmetic_update_expression
+                        (arithmetic_array_reference
+                          (arithmetic_variable)
+                          (array_subscript
+                            (subscript_source
+                              (arithmetic_candidate_array_reference
+                                (arithmetic_candidate_variable)
+                                (array_subscript
+                                  (subscript_source
+                                    (arithmetic_candidate_number)))))))
+                        (arithmetic_operator)))))))))))
+    (newline_list)))
+
+==================
+Arithmetic delimiters precede crossing subscript spellings
 ==================
 echo $((a[(]+1))) $((a[)(]+1)); ((a[(]+1)); echo $((a[$((1+2))]+1))
 
@@ -756,145 +1204,7 @@ echo $((a[(]+1))) $((a[)(]+1)); ((a[(]+1)); echo $((a[$((1+2))]+1))
     (newline_list)))
 
 ==================
-arithmetic source retains ANSI-C and locale quotes around delimiters
-==================
-echo $(( $'a\'b' + $"1" + $ ))
-for (($'a;b';$"c)d";$'e')); do :; done
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (arithmetic_expansion
-                      expression: (arithmetic_source_expression
-                        (dollar_single_quoted
-                          (dollar_single_quote_text)
-                          (dollar_single_quote_escape)
-                          (dollar_single_quote_text))
-                        (arithmetic_operator)
-                        (locale_quoted
-                          (double_quote_text))
-                        (arithmetic_operator)
-                        (arithmetic_source_fragment)))))))))))
-    separator: (newline_list)
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (compound_command
-                  (arithmetic_for_clause
-                    (for_keyword)
-                    (arithmetic_for_open)
-                    initializer: (arithmetic_source_expression
-                      (dollar_single_quoted
-                        (dollar_single_quote_text)))
-                    condition: (arithmetic_source_expression
-                      (locale_quoted
-                        (double_quote_text)))
-                    update: (arithmetic_source_expression
-                      (dollar_single_quoted
-                        (dollar_single_quote_text)))
-                    body: (do_group
-                      (do_keyword)
-                      body: (compound_list
-                        body: (term
-                          and_or: (and_or
-                            pipeline: (pipeline
-                              (pipe_sequence
-                                command: (command
-                                  body: (simple_command
-                                    name: (word
-                                      (literal)))))))
-                          separator: (separator
-                            operator: (separator_op))))
-                      (done_keyword))))))))))
-    separator: (newline_list)))
-
-==================
-bracket arithmetic shares expression precedence and permits an empty expression
-==================
-: $[1+2*3] $[]
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (arithmetic_expansion
-                      expression: (arithmetic_binary_expression
-                        left: (arithmetic_number)
-                        operator: (arithmetic_operator)
-                        right: (arithmetic_binary_expression
-                          left: (arithmetic_number)
-                          operator: (arithmetic_operator)
-                          right: (arithmetic_number)))))
-                  argument: (word
-                    (arithmetic_expansion)))))))))
-    separator: (newline_list)))
-
-==================
-bracket arithmetic keeps unmatched parentheses and raw brackets as arithmetic source
-==================
-: $[(1+2] $[1+2)] $[[1]]
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (arithmetic_expansion
-                      expression: (arithmetic_source_expression
-                        (arithmetic_source_fragment)
-                        (arithmetic_number)
-                        (arithmetic_operator)
-                        (arithmetic_number))))
-                  argument: (word
-                    (arithmetic_expansion
-                      expression: (arithmetic_source_expression
-                        (arithmetic_number)
-                        (arithmetic_operator)
-                        (arithmetic_number)
-                        (arithmetic_source_fragment))))
-                  argument: (word
-                    (arithmetic_expansion
-                      expression: (arithmetic_source_expression
-                        (arithmetic_source_fragment)
-                        (arithmetic_number)
-                        (arithmetic_source_fragment)))))))))))
-    separator: (newline_list)))
-
-==================
-bracket and parenthesis arithmetic nest with array references
+Bracket and parenthesis arithmetic nest with array references
 ==================
 : $[a[1]+$((2*$[3]))]
 
@@ -929,7 +1239,7 @@ bracket and parenthesis arithmetic nest with array references
     separator: (newline_list)))
 
 ==================
-bracket arithmetic subscripts keep unbalanced parentheses as source
+Bracket arithmetic subscripts keep unbalanced parentheses as source
 ==================
 
 : $[a[(]] $[a[1>(]+1] $[(b[)])]
@@ -982,197 +1292,9 @@ bracket arithmetic subscripts keep unbalanced parentheses as source
     (newline_list)))
 
 ==================
-bracket arithmetic quotations protect closing brackets
+Nested arithmetic subscript substitution
 ==================
-: $["1]"+2] $[1\]+2] $[${x:-']'}]
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  argument: (word
-                    (arithmetic_expansion
-                      expression: (arithmetic_source_expression
-                        (double_quoted
-                          (double_quote_text))
-                        (arithmetic_operator)
-                        (arithmetic_number))))
-                  argument: (word
-                    (arithmetic_expansion
-                      expression: (arithmetic_source_expression
-                        (arithmetic_number)
-                        (escaped_character)
-                        (arithmetic_operator)
-                        (arithmetic_number))))
-                  argument: (word
-                    (arithmetic_expansion
-                      expression: (parameter_expansion
-                        parameter: (variable_name)
-                        operator: (parameter_value_operator)
-                        word: (parameter_word
-                          (single_quoted
-                            (single_quote_content)))))))))))))
-    separator: (newline_list)))
-
-==================
-bracket arithmetic requires its closing bracket
-:error
-==================
-: $[1+2
-
-------------------
-
-
-
-==================
-bracket arithmetic cannot borrow a closing bracket from a quoted string
-:error
-==================
-: $["1]"
-
-------------------
-
-
-
-==================
-an unfinished numeric spelling is a single source fragment
-:cst
-==================
-echo $((0x$y)) $((0xg))
-
-------------------
-
-0:0  - 1:0    program
-0:0  - 1:0      commands: complete_commands
-0:0  - 0:23       command: complete_command
-0:0  - 0:23         body: list
-0:0  - 0:23           and_or: and_or
-0:0  - 0:23             pipeline: pipeline
-0:0  - 0:23               pipe_sequence
-0:0  - 0:23                 command: command
-0:0  - 0:23                   body: simple_command
-0:0  - 0:4                      name: word
-0:0  - 0:4                        literal `echo`
-0:5  - 0:14                     argument: word
-0:5  - 0:14                       arithmetic_expansion
-0:5  - 0:6                          "$"
-0:6  - 0:7                          "("
-0:7  - 0:8                          "("
-0:8  - 0:12                         expression: arithmetic_source_expression
-0:8  - 0:10                           arithmetic_source_fragment `0x`
-0:10 - 0:12                           parameter_expansion
-0:10 - 0:11                             "$"
-0:11 - 0:12                             parameter: variable_name `y`
-0:12 - 0:13                         ")"
-0:13 - 0:14                         ")"
-0:15 - 0:23                     argument: word
-0:15 - 0:23                       arithmetic_expansion
-0:15 - 0:16                         "$"
-0:16 - 0:17                         "("
-0:17 - 0:18                         "("
-0:18 - 0:21                         expression: arithmetic_source_expression
-0:18 - 0:21                           arithmetic_source_fragment `0xg`
-0:21 - 0:22                         ")"
-0:22 - 0:23                         ")"
-0:23 - 1:0        separator: newline_list
-0:23 - 1:0          "\n"
-
-==================
-arithmetic source preserves ANSI-C and locale quotes without evaluating them
-:cst
-==================
-echo $(( $'a\'日' + $"$x" ))
-
-------------------
-
-0:0  - 1:0    program
-0:0  - 1:0      commands: complete_commands
-0:0  - 0:29       command: complete_command
-0:0  - 0:29         body: list
-0:0  - 0:29           and_or: and_or
-0:0  - 0:29             pipeline: pipeline
-0:0  - 0:29               pipe_sequence
-0:0  - 0:29                 command: command
-0:0  - 0:29                   body: simple_command
-0:0  - 0:4                      name: word
-0:0  - 0:4                        literal `echo`
-0:5  - 0:29                     argument: word
-0:5  - 0:29                       arithmetic_expansion
-0:5  - 0:6                          "$"
-0:6  - 0:7                          "("
-0:7  - 0:8                          "("
-0:9  - 0:26                         expression: arithmetic_source_expression
-0:9  - 0:18                           dollar_single_quoted
-0:9  - 0:10                             "$"
-0:10 - 0:11                             "'"
-0:11 - 0:12                             dollar_single_quote_text `a`
-0:12 - 0:14                             dollar_single_quote_escape `\\'`
-0:14 - 0:17                             dollar_single_quote_text `日`
-0:17 - 0:18                             "'"
-0:19 - 0:20                           arithmetic_operator `+`
-0:21 - 0:26                           locale_quoted
-0:21 - 0:22                             "$"
-0:22 - 0:23                             "\""
-0:23 - 0:25                             parameter_expansion
-0:23 - 0:24                               "$"
-0:24 - 0:25                               parameter: variable_name `x`
-0:25 - 0:26                             "\""
-0:27 - 0:28                         ")"
-0:28 - 0:29                         ")"
-0:29 - 1:0        separator: newline_list
-0:29 - 1:0          "\n"
-
-==================
-a dollar separated from arithmetic quoting remains a source fragment
-:cst
-==================
-echo $(( $
-'1' + $ ))
-
-------------------
-
-0:0  - 2:0    program
-0:0  - 2:0      commands: complete_commands
-0:0  - 1:10       command: complete_command
-0:0  - 1:10         body: list
-0:0  - 1:10           and_or: and_or
-0:0  - 1:10             pipeline: pipeline
-0:0  - 1:10               pipe_sequence
-0:0  - 1:10                 command: command
-0:0  - 1:10                   body: simple_command
-0:0  - 0:4                      name: word
-0:0  - 0:4                        literal `echo`
-0:5  - 1:10                     argument: word
-0:5  - 1:10                       arithmetic_expansion
-0:5  - 0:6                          "$"
-0:6  - 0:7                          "("
-0:7  - 0:8                          "("
-0:9  - 1:7                          expression: arithmetic_source_expression
-0:9  - 0:10                           arithmetic_source_fragment `$`
-1:0  - 1:3                            single_quoted
-1:0  - 1:1                              "'"
-1:1  - 1:2                              single_quote_content `1`
-1:2  - 1:3                              "'"
-1:4  - 1:5                            arithmetic_operator `+`
-1:6  - 1:7                            arithmetic_source_fragment `$`
-1:8  - 1:9                          ")"
-1:9  - 1:10                         ")"
-1:10 - 2:0        separator: newline_list
-1:10 - 2:0          "\n"
-
-==================
-an assignment in a conditional alternative stays arithmetic source
-==================
-echo $((a ? b : c=2))
+echo $((a[${x}]+b[$(echo 1)]))
 
 ------------------
 
@@ -1189,12 +1311,30 @@ echo $((a ? b : c=2))
                     (literal))
                   (word
                     (arithmetic_expansion
-                      (arithmetic_source_expression
-                        (arithmetic_variable)
+                      (arithmetic_binary_expression
+                        (arithmetic_array_reference
+                          (arithmetic_variable)
+                          (array_subscript
+                            (subscript_source
+                              (parameter_expansion
+                                (variable_name)))))
                         (arithmetic_operator)
-                        (arithmetic_variable)
-                        (arithmetic_operator)
-                        (arithmetic_variable)
-                        (arithmetic_operator)
-                        (arithmetic_number)))))))))))
+                        (arithmetic_array_reference
+                          (arithmetic_variable)
+                          (array_subscript
+                            (subscript_source
+                              (command_substitution
+                                (command_substitution_body
+                                  (complete_commands
+                                    (complete_command
+                                      (list
+                                        (and_or
+                                          (pipeline
+                                            (pipe_sequence
+                                              (command
+                                                (simple_command
+                                                  (word
+                                                    (literal))
+                                                  (word
+                                                    (literal)))))))))))))))))))))))))
     (newline_list)))

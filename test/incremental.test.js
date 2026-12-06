@@ -41,6 +41,204 @@ for (const { context, source, commandRange } of [
   });
 }
 
+const pendingDocument = '"$(cat <<E)" \\\nb\nE\n ';
+const repeated = (count, element) =>
+  Array.from({ length: count }, (_, index) => element(index));
+
+function childFields(node) {
+  const counts = new Map();
+  for (let index = 0; index < node.childCount; index += 1) {
+    const field = node.fieldNameForChild(index);
+    const type = node.child(index)?.type;
+    const key = field ? `${field}: ${type}` : `${type}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return Object.fromEntries(counts);
+}
+
+for (const { context, type, source, fields } of [
+  {
+    context: "a pipeline with a newline after each `|`",
+    type: "pipe_sequence",
+    source: repeated(25, (index) => `c${index}`).join(" |\n"),
+    fields: { "command: command": 25, "operator: |": 24, linebreak: 24 },
+  },
+  {
+    context: "an AND-OR list with a blank line after each `||`",
+    type: "and_or",
+    source: repeated(13, (index) => `c${index}`).join(" ||\n\n"),
+    fields: { "pipeline: pipeline": 13, "operator: or_if": 12, linebreak: 12 },
+  },
+  {
+    context: "a list with a pending here-document before each `;`",
+    type: "list",
+    source: repeated(13, (index) => `c${index} ${pendingDocument}`).join("; "),
+    fields: {
+      "and_or: and_or": 13,
+      "separator: separator_op": 12,
+      line_continuation: 12,
+      here_document_sequence: 12,
+    },
+  },
+  {
+    context: "a brace group with a pending here-document before each `;`",
+    type: "term",
+    source: `{ ${repeated(13, (index) => `c${index} ${pendingDocument}`).join("; ")}; }`,
+    fields: {
+      "and_or: and_or": 13,
+      "separator: separator": 13,
+      line_continuation: 13,
+      here_document_sequence: 13,
+    },
+  },
+  {
+    context: "a `for` word list with a pending here-document before each word",
+    type: "word_list",
+    source: `for i in w${repeated(8, (index) => ` ${pendingDocument}w${index}`).join("")}; do :; done`,
+    fields: {
+      "word: word": 17,
+      line_continuation: 8,
+      here_document_sequence: 8,
+    },
+  },
+  {
+    context: "a `case` pattern list",
+    type: "pattern_list",
+    source: `case x in ${repeated(23, (index) => `p${index}`).join("|")}) : ;; esac`,
+    fields: { "word: word": 23, "|": 22 },
+  },
+  {
+    context: "arguments with a pending here-document before each argument",
+    type: "simple_command",
+    source: `cmd${repeated(8, (index) => ` ${pendingDocument}a${index}`).join("")}`,
+    fields: {
+      "name: word": 1,
+      "argument: word": 16,
+      line_continuation: 8,
+      here_document_sequence: 8,
+    },
+  },
+  {
+    context:
+      "a command's assignments with a pending here-document before each assignment",
+    type: "simple_command",
+    source: `u=1${repeated(14, (index) => ` v${index}=${pendingDocument}w${index}=1`).join("")} cmd`,
+    fields: {
+      "assignment: assignment_word": 29,
+      "name: word": 1,
+      line_continuation: 14,
+      here_document_sequence: 14,
+    },
+  },
+  {
+    context:
+      "assignments without a command with a pending here-document before each assignment",
+    type: "simple_command",
+    source: `u=1${repeated(8, (index) => ` v${index}=${pendingDocument}w${index}=1`).join("")}`,
+    fields: {
+      "assignment: assignment_word": 17,
+      line_continuation: 8,
+      here_document_sequence: 8,
+    },
+  },
+  {
+    context:
+      "a compound command's redirections with a pending here-document before each redirection",
+    type: "redirect_list",
+    source: `{ c; }${repeated(11, (index) => ` >${pendingDocument}>f${index}`).join("")}`,
+    fields: {
+      "redirect: io_redirect": 22,
+      line_continuation: 11,
+      here_document_sequence: 11,
+    },
+  },
+  {
+    context: "an array assignment with one element per line",
+    type: "array_assignment",
+    source: `a=(\n${repeated(17, (index) => `[${index}]=e${index}`).join("\n")}\n)`,
+    fields: {
+      "(": 1,
+      "element: array_element_assignment": 17,
+      linebreak: 18,
+      ")": 1,
+    },
+  },
+  {
+    context: "a brace expansion",
+    type: "brace_expansion",
+    source: `echo {${repeated(13, (index) => `b${index}`).join(",")}}`,
+    fields: {
+      "{": 1,
+      "alternative: brace_alternative": 13,
+      ",": 12,
+      "}": 1,
+    },
+  },
+  {
+    context: "an extglob pattern",
+    type: "extglob_pattern",
+    source: `[[ x == @(${repeated(40, (index) => `p${index}`).join("|")}) ]]`,
+    fields: {
+      "operator: extglob_operator": 1,
+      "(": 1,
+      "alternative: extglob_alternative": 40,
+      "|": 39,
+      ")": 1,
+    },
+  },
+]) {
+  test(`resuming ${context} keeps each field on its element at every cancellation point`, () => {
+    const original = `# first\n${source}\n`;
+    const edited = `#x${original.slice(1)}`;
+    const parser = new Parser();
+    parser.setLanguage(bash);
+    const listFields = (tree) =>
+      childFields(tree.rootNode.descendantsOfType(type)[0]);
+    let callbacks = 0;
+    const fresh = parser.parse(original, null, {
+      progressCallback: () => {
+        callbacks += 1;
+        return false;
+      },
+    });
+    assert.equal(fresh.rootNode.hasError, false);
+    assert.deepEqual(listFields(fresh), fields);
+    assert.ok(callbacks > 0);
+    for (let first = 1; first <= callbacks; first += 1) {
+      for (const everyLater of [false, true]) {
+        let calls = 0;
+        let cancelled = first;
+        const options = {
+          progressCallback: () => {
+            calls += 1;
+            return calls === cancelled;
+          },
+        };
+        let resumed = parser.parse(original, null, options);
+        while (resumed === null) {
+          cancelled = everyLater ? calls + 1 : 0;
+          resumed = parser.parse(original, null, options);
+        }
+        const point = `cancelled at callback ${first}${everyLater ? " and every later one" : ""}`;
+        assert.deepEqual(listFields(resumed), fields, point);
+        resumed.edit({
+          startIndex: 1,
+          oldEndIndex: 1,
+          newEndIndex: 2,
+          startPosition: { row: 0, column: 1 },
+          oldEndPosition: { row: 0, column: 1 },
+          newEndPosition: { row: 0, column: 2 },
+        });
+        assert.deepEqual(
+          listFields(parser.parse(edited, resumed)),
+          fields,
+          `${point}, then edited before the list`,
+        );
+      }
+    }
+  });
+}
+
 for (const grammar of grammars) {
   describe(grammar.name, () => {
     let parser;

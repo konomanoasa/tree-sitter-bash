@@ -1,5 +1,5 @@
 ==================
-commands in here document
+Commands in here document
 ==================
 cat <<EOF
 $([[ x == x ]] && printf y)
@@ -102,7 +102,7 @@ EOF
             (here_document_end_text)))))))
 
 ==================
-expansions in here document
+Expansions in here document
 ==================
 cat <<EOF
 ${x//a/b} ${ printf hi; } ${| REPLY=x; } $((2**3))
@@ -181,12 +181,11 @@ EOF
             (here_document_end_text)))))))
 
 ==================
-an empty quoted delimiter does not invent a terminator at EOF
+Outer delimiter quoting disables body expansion
 ==================
-cat <<''
-  a
-  b
-  ''
+cat <<E"OF"
+$x $(echo y)
+EOF
 
 ------------------
 
@@ -206,154 +205,20 @@ cat <<''
                       operator: (dless)
                       end: (here_end
                         word: (word
-                          (single_quoted))))))))))))
-    separator: (newline_list
-      (here_document_sequence
-        line_end: (here_document_line_end)
-        document: (here_document
-          body: (quoted_here_document_body
-            (quoted_here_document_text)
-            (quoted_here_document_text)
-            (quoted_here_document_text)))))))
-
-==================
-stripped tabs on a final line without a newline end an empty quoted delimiter
-==================
-cat <<-''
-	a
-		
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  redirect: (io_redirect
-                    body: (io_here
-                      operator: (dlessdash)
-                      end: (here_end
-                        word: (word
-                          (single_quoted))))))))))))
+                          (literal)
+                          (double_quoted
+                            (double_quote_text)))))))))))))
     separator: (newline_list
       (here_document_sequence
         line_end: (here_document_line_end)
         document: (here_document
           body: (quoted_here_document_body
             (quoted_here_document_text))
-          end: (here_document_end))))))
+          end: (here_document_end
+            (here_document_end_text)))))))
 
 ==================
-stripped tabs at EOF belong to an empty here document without a body node
-:cst
-==================
-cat <<-E
-		
-------------------
-
-0:0 - 1:2   program
-0:0 - 1:2     commands: complete_commands
-0:0 - 0:8       command: complete_command
-0:0 - 0:8         body: list
-0:0 - 0:8           and_or: and_or
-0:0 - 0:8             pipeline: pipeline
-0:0 - 0:8               pipe_sequence
-0:0 - 0:8                 command: command
-0:0 - 0:8                   body: simple_command
-0:0 - 0:3                     name: word
-0:0 - 0:3                       literal `cat`
-0:4 - 0:8                     redirect: io_redirect
-0:4 - 0:8                       body: io_here
-0:4 - 0:7                         operator: dlessdash `<<-`
-0:7 - 0:8                         end: here_end
-0:7 - 0:8                           word: word
-0:7 - 0:8                             literal `E`
-0:8 - 1:2       separator: newline_list
-0:8 - 1:2         here_document_sequence
-0:8 - 1:0           line_end: here_document_line_end
-0:8 - 0:9             `\n`
-1:0 - 1:2           document: here_document `\t\t`
-
-==================
-stripped tabs at EOF remain in a quoted here document after its body
-:cst
-==================
-cat <<-'E'
-x
-		
-------------------
-
-0:0  - 2:2    program
-0:0  - 2:2      commands: complete_commands
-0:0  - 0:10       command: complete_command
-0:0  - 0:10         body: list
-0:0  - 0:10           and_or: and_or
-0:0  - 0:10             pipeline: pipeline
-0:0  - 0:10               pipe_sequence
-0:0  - 0:10                 command: command
-0:0  - 0:10                   body: simple_command
-0:0  - 0:3                      name: word
-0:0  - 0:3                        literal `cat`
-0:4  - 0:10                     redirect: io_redirect
-0:4  - 0:10                       body: io_here
-0:4  - 0:7                          operator: dlessdash `<<-`
-0:7  - 0:10                         end: here_end
-0:7  - 0:10                           word: word
-0:7  - 0:10                             single_quoted
-0:7  - 0:8                                "'"
-0:8  - 0:9                                single_quote_content `E`
-0:9  - 0:10                               "'"
-0:10 - 2:2        separator: newline_list
-0:10 - 2:2          here_document_sequence
-0:10 - 1:0            line_end: here_document_line_end
-0:10 - 0:11             `\n`
-1:0  - 2:2            document: here_document
-1:0  - 2:0              body: quoted_here_document_body
-1:0  - 1:1                quoted_here_document_text `x`
-
-==================
-an unquoted body keeps expansions and apparent commands through EOF
-==================
-cat <<E
-$x
-echo AFTER
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  redirect: (io_redirect
-                    body: (io_here
-                      operator: (dless)
-                      end: (here_end
-                        word: (word
-                          (literal))))))))))))
-    separator: (newline_list
-      (here_document_sequence
-        line_end: (here_document_line_end)
-        document: (here_document
-          body: (here_document_body
-            (parameter_expansion
-              parameter: (variable_name))
-            (here_document_text)))))))
-
-==================
-unquoted body preserves expansions and literal double quotes
+Unquoted body preserves expansions and literal double quotes
 ==================
 cat <<EOF
 "$x" $(echo y) $((1+2))
@@ -411,44 +276,7 @@ EOF
             (here_document_end_text)))))))
 
 ==================
-outer delimiter quoting disables body expansion
-==================
-cat <<E"OF"
-$x $(echo y)
-EOF
-
-------------------
-
-(program
-  commands: (complete_commands
-    command: (complete_command
-      body: (list
-        and_or: (and_or
-          pipeline: (pipeline
-            (pipe_sequence
-              command: (command
-                body: (simple_command
-                  name: (word
-                    (literal))
-                  redirect: (io_redirect
-                    body: (io_here
-                      operator: (dless)
-                      end: (here_end
-                        word: (word
-                          (literal)
-                          (double_quoted
-                            (double_quote_text)))))))))))))
-    separator: (newline_list
-      (here_document_sequence
-        line_end: (here_document_line_end)
-        document: (here_document
-          body: (quoted_here_document_body
-            (quoted_here_document_text))
-          end: (here_document_end
-            (here_document_end_text)))))))
-
-==================
-quoted delimiter does not join body lines
+Quoted delimiter does not join body lines
 ==================
 cat <<'EOF'
 E\
@@ -486,7 +314,179 @@ EOF
             (here_document_end_text)))))))
 
 ==================
-a quoted body inside backquotes joins continued lines
+An empty quoted delimiter does not invent a terminator at EOF
+==================
+cat <<''
+  a
+  b
+  ''
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  redirect: (io_redirect
+                    body: (io_here
+                      operator: (dless)
+                      end: (here_end
+                        word: (word
+                          (single_quoted))))))))))))
+    separator: (newline_list
+      (here_document_sequence
+        line_end: (here_document_line_end)
+        document: (here_document
+          body: (quoted_here_document_body
+            (quoted_here_document_text)
+            (quoted_here_document_text)
+            (quoted_here_document_text)))))))
+
+==================
+Stripped tabs on a final line without a newline end an empty quoted delimiter
+==================
+cat <<-''
+	a
+		
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  redirect: (io_redirect
+                    body: (io_here
+                      operator: (dlessdash)
+                      end: (here_end
+                        word: (word
+                          (single_quoted))))))))))))
+    separator: (newline_list
+      (here_document_sequence
+        line_end: (here_document_line_end)
+        document: (here_document
+          body: (quoted_here_document_body
+            (quoted_here_document_text))
+          end: (here_document_end))))))
+
+==================
+Stripped tabs at EOF remain in a quoted here document after its body
+:cst
+==================
+cat <<-'E'
+x
+		
+------------------
+
+0:0  - 2:2    program
+0:0  - 2:2      commands: complete_commands
+0:0  - 0:10       command: complete_command
+0:0  - 0:10         body: list
+0:0  - 0:10           and_or: and_or
+0:0  - 0:10             pipeline: pipeline
+0:0  - 0:10               pipe_sequence
+0:0  - 0:10                 command: command
+0:0  - 0:10                   body: simple_command
+0:0  - 0:3                      name: word
+0:0  - 0:3                        literal `cat`
+0:4  - 0:10                     redirect: io_redirect
+0:4  - 0:10                       body: io_here
+0:4  - 0:7                          operator: dlessdash `<<-`
+0:7  - 0:10                         end: here_end
+0:7  - 0:10                           word: word
+0:7  - 0:10                             single_quoted
+0:7  - 0:8                                "'"
+0:8  - 0:9                                single_quote_content `E`
+0:9  - 0:10                               "'"
+0:10 - 2:2        separator: newline_list
+0:10 - 2:2          here_document_sequence
+0:10 - 1:0            line_end: here_document_line_end
+0:10 - 0:11             `\n`
+1:0  - 2:2            document: here_document
+1:0  - 2:0              body: quoted_here_document_body
+1:0  - 1:1                quoted_here_document_text `x`
+
+==================
+An unquoted body keeps expansions and apparent commands through EOF
+==================
+cat <<E
+$x
+echo AFTER
+
+------------------
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  redirect: (io_redirect
+                    body: (io_here
+                      operator: (dless)
+                      end: (here_end
+                        word: (word
+                          (literal))))))))))))
+    separator: (newline_list
+      (here_document_sequence
+        line_end: (here_document_line_end)
+        document: (here_document
+          body: (here_document_body
+            (parameter_expansion
+              parameter: (variable_name))
+            (here_document_text)))))))
+
+==================
+Stripped tabs at EOF belong to an empty here document without a body node
+:cst
+==================
+cat <<-E
+		
+------------------
+
+0:0 - 1:2   program
+0:0 - 1:2     commands: complete_commands
+0:0 - 0:8       command: complete_command
+0:0 - 0:8         body: list
+0:0 - 0:8           and_or: and_or
+0:0 - 0:8             pipeline: pipeline
+0:0 - 0:8               pipe_sequence
+0:0 - 0:8                 command: command
+0:0 - 0:8                   body: simple_command
+0:0 - 0:3                     name: word
+0:0 - 0:3                       literal `cat`
+0:4 - 0:8                     redirect: io_redirect
+0:4 - 0:8                       body: io_here
+0:4 - 0:7                         operator: dlessdash `<<-`
+0:7 - 0:8                         end: here_end
+0:7 - 0:8                           word: word
+0:7 - 0:8                             literal `E`
+0:8 - 1:2       separator: newline_list
+0:8 - 1:2         here_document_sequence
+0:8 - 1:0           line_end: here_document_line_end
+0:8 - 0:9             `\n`
+1:0 - 1:2           document: here_document `\t\t`
+
+==================
+A quoted body inside backquotes joins continued lines
 ==================
 : `cat <<'E'
 a\
@@ -539,7 +539,7 @@ E
     (newline_list)))
 
 ==================
-backquotes in a here-document keep escaped double quotes
+Backquotes in a here-document keep escaped double quotes
 ==================
 cat <<E
 `echo \"a\" \"`
@@ -591,7 +591,7 @@ E
             (here_document_end_text)))))))
 
 ==================
-here-document parameters and commands retain distinct backquote quoting
+Here-document parameters and commands retain distinct backquote quoting
 ==================
 cat <<E
 ${x:-"`echo \"1\"`"}

@@ -487,7 +487,16 @@ const arithmeticRules = (prefix = "arithmetic") => {
         ),
       ),
     [group]: ($) => parenthesizedArithmetic($, expression($)),
-    [`${prefix}_number`]: ($) => lexical($, $._arithmetic_number_begin),
+    [`${prefix}_number`]: ($) =>
+      choice(
+        lexical($, $._arithmetic_number_begin),
+        seq(field("prefix", $.literal_prefix), $.number_digits),
+        seq(
+          field("prefix", alias($._explicit_base_prefix, $.literal_prefix)),
+          alias($._explicit_base_digits, $.number_digits),
+        ),
+        field("prefix", alias($._bare_literal_prefix_source, $.literal_prefix)),
+      ),
     [`${prefix}_variable`]: ($) => lexical($, $._arithmetic_variable_begin),
     [fragment]: ($) => lexical($, $._arithmetic_source_fragment_begin),
     ...(candidate
@@ -754,12 +763,7 @@ const braceSubstitution = ($, dollar, open) =>
 const extglobAlternatives = ($) => [
   physical($, $._extglob_open, "("),
   optional(field("alternative", $.extglob_alternative)),
-  repeat(
-    seq(
-      physical($, $._extglob_bar, "|"),
-      optional(field("alternative", $.extglob_alternative)),
-    ),
-  ),
+  repeat($._separated_extglob_alternative),
   physical($, $._extglob_close, ")"),
 ];
 const extglobPattern = ($) =>
@@ -956,7 +960,7 @@ const separatedForHeader = ($) =>
 
 const commandRedirectContinuations = ($) => [
   field("redirect", alias($._io_redirect_without_descriptor, $.io_redirect)),
-  seq($._redirect_separator, field("redirect", $.io_redirect)),
+  $._separated_redirect,
 ];
 
 const assignmentWord = ($, value, ...start) =>
@@ -1223,32 +1227,23 @@ export default grammar({
         ),
       ),
 
-    list: ($) =>
+    list: ($) => seq(field("and_or", $.and_or), repeat($._separated_and_or)),
+    _separated_and_or: ($) =>
       seq(
+        optional($._horizontal_layout),
+        field("separator", $.separator_op),
+        optional($._horizontal_layout),
         field("and_or", $.and_or),
-        repeat(
-          seq(
-            optional($._horizontal_layout),
-            field("separator", $.separator_op),
-            optional($._horizontal_layout),
-            field("and_or", $.and_or),
-          ),
-        ),
       ),
 
     and_or: ($) =>
+      seq(field("pipeline", $.pipeline), repeat($._separated_pipeline)),
+    _separated_pipeline: ($) =>
       seq(
+        optional(seq($._and_or_continuation, optional($._horizontal_layout))),
+        field("operator", choice($._and_if, $._or_if)),
+        optional($._linebreak_layout),
         field("pipeline", $.pipeline),
-        repeat(
-          seq(
-            optional(
-              seq($._and_or_continuation, optional($._horizontal_layout)),
-            ),
-            field("operator", choice($._and_if, $._or_if)),
-            optional($._linebreak_layout),
-            field("pipeline", $.pipeline),
-          ),
-        ),
       ),
 
     pipeline: ($) => $._pipeline_body,
@@ -1304,19 +1299,13 @@ export default grammar({
     pipe_and: lexeme("_pipe_and_begin"),
 
     pipe_sequence: ($) =>
+      seq(field("command", $.command), repeat($._separated_command)),
+    _separated_command: ($) =>
       seq(
+        optional(seq($._pipe_continuation, optional($._horizontal_layout))),
+        field("operator", choice(physical($, $._punct_pipe, "|"), $.pipe_and)),
+        optional($._linebreak_layout),
         field("command", $.command),
-        repeat(
-          seq(
-            optional(seq($._pipe_continuation, optional($._horizontal_layout))),
-            field(
-              "operator",
-              choice(physical($, $._punct_pipe, "|"), $.pipe_and),
-            ),
-            optional($._linebreak_layout),
-            field("command", $.command),
-          ),
-        ),
       ),
 
     command: ($) =>
@@ -1456,10 +1445,12 @@ export default grammar({
     term: ($) =>
       seq(
         field("and_or", $.and_or),
-        repeat(seq($._term_separator, field("and_or", $.and_or))),
+        repeat($._term_separated_and_or),
         optional($._term_separator),
         optional($._term_boundary),
       ),
+    _term_separated_and_or: ($) =>
+      seq($._term_separator, field("and_or", $.and_or)),
 
     _term_separator: ($) =>
       prec.right(
@@ -1593,12 +1584,8 @@ export default grammar({
     _in: ($) => $._in_keyword_source,
 
     word_list: ($) =>
-      prec.right(
-        seq(
-          field("word", $.word),
-          repeat(seq($._word_separator, field("word", $.word))),
-        ),
-      ),
+      prec.right(seq(field("word", $.word), repeat($._separated_word))),
+    _separated_word: ($) => seq($._word_separator, field("word", $.word)),
     do_group: ($) =>
       seq(
         $._do_keyword_source,
@@ -1713,16 +1700,16 @@ export default grammar({
             ),
           ),
           field("word", alias($._case_word, $.word)),
-          repeat(
-            seq(
-              $._pattern_continuation,
-              optional($._horizontal_layout),
-              physical($, $._punct_pipe, "|"),
-              optional($._horizontal_layout),
-              field("word", alias($._case_word, $.word)),
-            ),
-          ),
+          repeat($._separated_case_word),
         ),
+      ),
+    _separated_case_word: ($) =>
+      seq(
+        $._pattern_continuation,
+        optional($._horizontal_layout),
+        physical($, $._punct_pipe, "|"),
+        optional($._horizontal_layout),
+        field("word", alias($._case_word, $.word)),
       ),
     dsemi_and: lexeme("_dsemi_and_begin"),
     _dsemi: ($) => alias($._dsemi_lexeme, $.dsemi),
@@ -1736,17 +1723,19 @@ export default grammar({
           choice(...commandRedirectContinuations($)),
           repeat(
             choice(
-              seq(
-                $._scalar_assignment_separator,
-                field(
-                  "assignment",
-                  alias($._scalar_assignment_word, $.assignment_word),
-                ),
-              ),
+              $._separated_scalar_assignment,
               ...commandRedirectContinuations($),
             ),
           ),
           optional(seq($._word_separator, $._scalar_named_command)),
+        ),
+      ),
+    _separated_scalar_assignment: ($) =>
+      seq(
+        $._scalar_assignment_separator,
+        field(
+          "assignment",
+          alias($._scalar_assignment_word, $.assignment_word),
         ),
       ),
     _scalar_named_command: ($) =>
@@ -1822,22 +1811,23 @@ export default grammar({
         field("redirect", $.io_redirect),
         repeat(choice(...commandRedirectContinuations($))),
       ),
+    _separated_redirect: ($) =>
+      seq($._redirect_separator, field("redirect", $.io_redirect)),
     _assignment_prefix: ($) =>
       seq(
         optional(seq($._redirect_prefix, $._assignment_separator)),
         field("assignment", $.assignment_word),
-        repeat(
-          seq($._assignment_separator, field("assignment", $.assignment_word)),
-        ),
+        repeat($._separated_assignment),
       ),
+    _separated_assignment: ($) =>
+      seq($._assignment_separator, field("assignment", $.assignment_word)),
 
     _cmd_suffix: ($) =>
       repeat1(
-        choice(
-          seq($._word_separator, field("argument", $.word)),
-          ...commandRedirectContinuations($),
-        ),
+        choice($._separated_argument, ...commandRedirectContinuations($)),
       ),
+    _separated_argument: ($) =>
+      seq($._word_separator, field("argument", $.word)),
 
     io_redirect: ($) =>
       choice(
@@ -2057,22 +2047,19 @@ export default grammar({
               "element",
               choice(alias($._array_word, $.word), $.array_element_assignment),
             ),
-            repeat(
-              seq(
-                $._linebreak_layout,
-                field(
-                  "element",
-                  choice(
-                    alias($._array_word, $.word),
-                    $.array_element_assignment,
-                  ),
-                ),
-              ),
-            ),
+            repeat($._separated_array_element),
             optional($._linebreak_layout),
           ),
         ),
         physical($, $._array_assignment_close, ")"),
+      ),
+    _separated_array_element: ($) =>
+      seq(
+        $._linebreak_layout,
+        field(
+          "element",
+          choice(alias($._array_word, $.word), $.array_element_assignment),
+        ),
       ),
     _array_word: ($) => seq($._array_word_prefix, $._brace_word_end),
     _array_word_start_prefix: ($) =>
@@ -2408,6 +2395,11 @@ export default grammar({
     extglob_operator: lexeme("_extglob_operator_begin"),
     extglob_pattern: ($) => extglobPattern($),
     extglob_group: ($) => seq(...extglobAlternatives($)),
+    _separated_extglob_alternative: ($) =>
+      seq(
+        physical($, $._extglob_bar, "|"),
+        optional(field("alternative", $.extglob_alternative)),
+      ),
     extglob_alternative: ($) =>
       repeat1(
         choice(
@@ -2467,13 +2459,13 @@ export default grammar({
         $.brace_sequence,
         seq(
           optional(field("alternative", $.brace_alternative)),
-          repeat1(
-            seq(
-              physical($, $._brace_comma, ","),
-              optional(field("alternative", $.brace_alternative)),
-            ),
-          ),
+          repeat1($._separated_brace_alternative),
         ),
+      ),
+    _separated_brace_alternative: ($) =>
+      seq(
+        physical($, $._brace_comma, ","),
+        optional(field("alternative", $.brace_alternative)),
       ),
     brace_alternative: ($) => $._brace_parts,
     _brace_parts: ($) =>
@@ -3204,6 +3196,12 @@ export default grammar({
     _arithmetic_source_close: ($) =>
       physicalSource($, $._punct_right_parenthesis),
 
+    literal_prefix: ($) => lexical($, $._literal_prefix_begin),
+    number_digits: ($) => lexical($, $._number_digits_begin),
+    _explicit_base_prefix: lexeme("_explicit_base_prefix_begin"),
+    _explicit_base_digits: lexeme("_explicit_base_digits_begin"),
+    _bare_literal_prefix_source: ($) =>
+      lexical($, $._bare_literal_prefix_begin),
     arithmetic_expansion: ($) =>
       choice(
         arithmeticExpansion($, $._arithmetic_expansion_body),
