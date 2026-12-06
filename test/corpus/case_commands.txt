@@ -3,7 +3,7 @@ Case terminators
 ==================
 case x in a) : ;;& b) : ;& c) : ;; esac
 
-------------------
+---
 
 (program
   (complete_commands
@@ -70,7 +70,7 @@ Case patterns and fall through terminators
 ==================
 case "$x" in a|b) echo one;; c) :;& *) echo other;; esac
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -147,7 +147,7 @@ Case pattern extglob
 case x in @(a|b)|!(c)) echo yes;; esac
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -221,7 +221,7 @@ Case words preserve brace literals and assignment-shaped tildes
 case a=~+ in {a,b}|@(x|y)|a=~+) echo {c,d};; esac
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -305,7 +305,7 @@ Case selectors and patterns retain literal brace spelling
 case {a,b} in {a,b}|@(x|y)) echo {c,d};; esac
 ) ]]
 
-------------------
+---
 
 0:0  - 3:0    program
 0:0  - 3:0      commands: complete_commands
@@ -395,7 +395,7 @@ case x in a);; b) esac
 case x in a) esac
 case x in esac
 
-------------------
+---
 
 0:0  - 3:0    program
 0:0  - 3:0      commands: complete_commands

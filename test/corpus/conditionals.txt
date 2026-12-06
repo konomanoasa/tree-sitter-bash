@@ -3,7 +3,7 @@ Conditional punctuation still separates words without blanks
 ==================
 [[ x<y && ("x">"y") || x==y ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -45,7 +45,7 @@ Conditional precedence
 ==================
 [[ x -eq 2 || ( -n y && -z z ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -85,7 +85,7 @@ Conditional comparison and pattern
 ==================
 [[ $x == @(a|b) && ! -f "$p" ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -128,7 +128,7 @@ Conditional compact ordering
 ==================
 [[ x<y && x>z ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -166,7 +166,7 @@ Conditional line breaks
  $x != *.txt
 ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -210,7 +210,7 @@ Conditional comments
 [[ # comment
 x ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -237,7 +237,7 @@ Conditional literal braces
 ==================
 [[ x == {a,b} ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -264,7 +264,7 @@ Conditional quoted operators
 ==================
 [[ "!" == "-n" ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -293,7 +293,7 @@ Conditional word argument
 ==================
 echo [[ x ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -319,7 +319,7 @@ Conditional simple tests
 ==================
 test "$x" = y; [ -n "$x" ]; let "x++"
 
-------------------
+---
 
 (program
   (complete_commands
@@ -378,7 +378,7 @@ Conditional newlines follow negation, groups, and complete terms
 b == c
 ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -422,7 +422,7 @@ Conditionals preserve condition consequence and alternatives
 ==================
 if test "$x"; then echo yes; elif test "$y"; then :; else echo no; fi
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -517,7 +517,7 @@ Punctuation reserved words introduce conditional groups and negated subshells
 ==================
 [[ ((x)) ]]; ! ( : )
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -568,7 +568,7 @@ Conditional precedence owns pattern and regex operands
 ==================
 [[ x == @(a|b) || y =~ (c|d) && ! -n "$z" ]]
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -640,7 +640,7 @@ Bare conditions allow a newline before the closing delimiter
 [[ a
 ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -666,7 +666,7 @@ Bare conditions allow a comment before the closing delimiter
 [[ a # comment
 ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -694,7 +694,7 @@ Bare conditions allow a newline before a conjunction
 [[ a
 && b ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -726,7 +726,7 @@ Conditional comments precede conjunctions
 
 || ! d ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -775,7 +775,7 @@ Conditional words retain adjacent operators and closing spellings
 [[ a[k]=~ && -n $x]] && $x]] == "x"=~ ]]
 [[ "x"-eq ]]; [[ x =~ "]]" ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -858,7 +858,7 @@ body
 @("${x:-ab}"|c)
 ) ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -924,7 +924,7 @@ Adjacent parentheses distinguish extglob from command and conditional negation
 !(x|y); [[ !(x|y) ]]; ! ( : ); [[ ! (x) ]]
 ) ]]
 
-------------------
+---
 
 0:0  - 3:0    program
 0:0  - 3:0      commands: complete_commands
@@ -1037,7 +1037,7 @@ Negated bare conditions allow a trailing newline
 [[ ! a
 ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1065,7 +1065,7 @@ Grouped bare conditions allow a trailing newline
 [[ ( a
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1093,7 +1093,7 @@ Command boundaries reject "[[ a\n== b ]]\n"
 [[ a
 == b ]]
 
-------------------
+---
 
 ==================
 Command boundaries reject "[[ a ==\nb ]]\n"
@@ -1102,7 +1102,7 @@ Command boundaries reject "[[ a ==\nb ]]\n"
 [[ a ==
 b ]]
 
-------------------
+---
 
 ==================
 Command boundaries reject "[[ a =~\nb ]]\n"
@@ -1111,7 +1111,7 @@ Command boundaries reject "[[ a =~\nb ]]\n"
 [[ a =~
 b ]]
 
-------------------
+---
 
 ==================
 Command boundaries reject "[[ -n\na ]]\n"
@@ -1120,7 +1120,7 @@ Command boundaries reject "[[ -n\na ]]\n"
 [[ -n
 a ]]
 
-------------------
+---
 
 ==================
 Conditional missing operand "[[ x == ]]\n"
@@ -1128,7 +1128,7 @@ Conditional missing operand "[[ x == ]]\n"
 ==================
 [[ x == ]]
 
-------------------
+---
 
 ==================
 Conditional missing end "[[ x == y\n"
@@ -1136,7 +1136,7 @@ Conditional missing end "[[ x == y\n"
 ==================
 [[ x == y
 
-------------------
+---
 
 ==================
 Conditional unary requires operand "[[ -n ]]\n"
@@ -1144,7 +1144,7 @@ Conditional unary requires operand "[[ -n ]]\n"
 ==================
 [[ -n ]]
 
-------------------
+---
 
 ==================
 Conditional misplaced operator "[[ x -eq ]]\n"
@@ -1152,4 +1152,4 @@ Conditional misplaced operator "[[ x -eq ]]\n"
 ==================
 [[ x -eq ]]
 
-------------------
+---

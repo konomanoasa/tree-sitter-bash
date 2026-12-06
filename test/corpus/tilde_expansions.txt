@@ -3,7 +3,7 @@ Array words keep assignment-shaped tildes literal while explicit element values 
 ==================
 a=(x=~ x=one:~ x+=~ ~ [0]=~ [1]=x:~)
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -45,7 +45,7 @@ Array words retain quotes and expansions with their own tilde contexts
 ==================
 a=(x="~" x=${v:-~} x=$(printf x=~))
 
-------------------
+---
 
 (program
   (complete_commands
@@ -94,7 +94,7 @@ Tilde prefixes and assignment arguments
 ==================
 echo ~+ ~- ~2 ~+2 ~-2 a=~:~/bin a=one:~user/bin
 
-------------------
+---
 
 (program
   (complete_commands
@@ -147,7 +147,7 @@ Tilde classification includes assignment-shaped arguments
 ==================
 echo a=~:~/bin ~-2 literal:~
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -183,7 +183,7 @@ Subscripted assignment-shaped arguments classify value tildes without assignment
 ==================
 printf x[0]=~ x[0]+=~:~ x[]=~ x[0]=one:~
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -229,7 +229,7 @@ Assignment-shaped arguments require one ordinary word with an unquoted name and 
 ==================
 printf x[1 + 2]=~ x[0][1]=~ x[0]suffix=~ 1x[0]=~ x[0]\=~ "x"[0]=~
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -290,7 +290,7 @@ Subscripted arguments retain quotes expansions and independent inner tilde conte
 ==================
 printf x["a b"]=~ x[$(printf 0)]=~ x[${a:-~}]=~ x[~]=~ x[a=~:~]=~
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -370,7 +370,7 @@ printf x\
 [0]=\
 ~:~
 
-------------------
+---
 
 0:0 - 3:0   program
 0:0 - 3:0     commands: complete_commands
@@ -407,7 +407,7 @@ Append assignments retain the same tilde boundary as equals
 ==================
 x+=~ a[0]+=~user
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -445,7 +445,7 @@ Subscripted argument tilde boundaries preserve ordinary bracket patterns
 ==================
 printf x[]=abc] x[!]=abc] x[]=~:~] x[!]=~/[ab] x[a[0]]=~ x[a\]]=~
 
-------------------
+---
 
 (program
   commands: (complete_commands

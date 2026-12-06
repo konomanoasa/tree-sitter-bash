@@ -6,7 +6,7 @@ $([[ x == x ]] && printf y)
 ${ for ((i=0;i<1;i++)); do printf z; done; }
 EOF
 
-------------------
+---
 
 (program
   (complete_commands
@@ -108,7 +108,7 @@ cat <<EOF
 ${x//a/b} ${ printf hi; } ${| REPLY=x; } $((2**3))
 EOF
 
-------------------
+---
 
 (program
   (complete_commands
@@ -187,7 +187,7 @@ cat <<E"OF"
 $x $(echo y)
 EOF
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -224,7 +224,7 @@ cat <<EOF
 "$x" $(echo y) $((1+2))
 EOF
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -283,7 +283,7 @@ E\
 OF
 EOF
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -321,7 +321,7 @@ cat <<''
   b
   ''
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -355,7 +355,7 @@ Stripped tabs on a final line without a newline end an empty quoted delimiter
 cat <<-''
 	a
 		
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -389,7 +389,7 @@ Stripped tabs at EOF remain in a quoted here document after its body
 cat <<-'E'
 x
 		
-------------------
+---
 
 0:0  - 2:2    program
 0:0  - 2:2      commands: complete_commands
@@ -426,7 +426,7 @@ cat <<E
 $x
 echo AFTER
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -460,7 +460,7 @@ Stripped tabs at EOF belong to an empty here document without a body node
 ==================
 cat <<-E
 		
-------------------
+---
 
 0:0 - 1:2   program
 0:0 - 1:2     commands: complete_commands
@@ -494,7 +494,7 @@ b
 E
 `
 
-------------------
+---
 
 (program
   (complete_commands
@@ -545,7 +545,7 @@ cat <<E
 `echo \"a\" \"`
 E
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -600,7 +600,7 @@ ${x#"`echo \"1\"`"}
 $(: "`echo \"1\"`")
 E
 
-------------------
+---
 
 (program
   commands: (complete_commands

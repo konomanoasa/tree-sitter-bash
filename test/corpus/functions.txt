@@ -6,7 +6,7 @@ time -p : | time : |& time() { :; }
 : | "!" : | !(x|y) | !<(:)
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -116,7 +116,7 @@ Function broad name
 ==================
 a-b() { :; }; @ () { :; }; function @() { :; }
 
-------------------
+---
 
 (program
   (complete_commands
@@ -192,7 +192,7 @@ Unquoted process substitution function names preserve source
 ==================
 <(:)() { :; }
 
-------------------
+---
 
 (program
   (complete_commands
@@ -227,7 +227,7 @@ Process substitution and extglob form one function name
 <(:)@(a)() { :; }
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -281,7 +281,7 @@ Assignment subscript parentheses precede function names
 ==================
 a[(i+1)]=x; a[ (j+2) ]+=y; a[(x)] () { :; }
 
-------------------
+---
 
 (program
   (complete_commands
@@ -350,7 +350,7 @@ Escaped command names retain source escapes
 ==================
 \if arg
 
-------------------
+---
 
 0:0 - 1:0   program
 0:0 - 1:0     commands: complete_commands
@@ -375,7 +375,7 @@ Explicit unquoted function names retain reserved spellings
 ==================
 function } { :; }; function then { :; }
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -442,7 +442,7 @@ Function names accept non-assignment equals signs and extglob patterns
 =a() { :; }; 1=a() { :; }; a-b=c() { :; }; a[1]x=y() { :; }; a++=b() { :; }; @(a)() { :; }; x@(a|b)y () { :; }; function @(a) { :; }
 ) ]]
 
-------------------
+---
 
 0:0   - 3:0     program
 0:0   - 3:0       commands: complete_commands
@@ -696,7 +696,7 @@ Function names and body redirections retain source ownership
 ==================
 function a-b() { :; } >out 2>err
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -752,7 +752,7 @@ nt() { :; }
 function pri\
 nt { :; }
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -821,7 +821,7 @@ Disabled extglob permits an adjacent punctuation function name
 ==================
 @() { :; }
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -855,7 +855,7 @@ Unicode function names do not alias ASCII reserved spellings
 ==================
 ũf() { :; }
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -895,7 +895,7 @@ Explicit function names reject double quotation
 ==================
 function "f" { :; }
 
-------------------
+---
 
 ==================
 Function names reject backslash quotation
@@ -903,7 +903,7 @@ Function names reject backslash quotation
 ==================
 pri\nt() { :; }
 
-------------------
+---
 
 ==================
 Explicit function names reject backslash quotation
@@ -911,7 +911,7 @@ Explicit function names reject backslash quotation
 ==================
 function pri\nt { :; }
 
-------------------
+---
 
 ==================
 An escaped separator cannot form an explicit function name
@@ -919,7 +919,7 @@ An escaped separator cannot form an explicit function name
 ==================
 function f\ name { :; }
 
-------------------
+---
 
 ==================
 Function names reject quoted reserved punctuation
@@ -927,7 +927,7 @@ Function names reject quoted reserved punctuation
 ==================
 "[[" () { :; }
 
-------------------
+---
 
 ==================
 Function names reject escaped reserved punctuation
@@ -935,7 +935,7 @@ Function names reject escaped reserved punctuation
 ==================
 \! () { :; }
 
-------------------
+---
 
 ==================
 Function names reject single quotation
@@ -943,7 +943,7 @@ Function names reject single quotation
 ==================
 'f@'() { :; }
 
-------------------
+---
 
 ==================
 Function names reject partial quotation
@@ -951,7 +951,7 @@ Function names reject partial quotation
 ==================
 pr"int"() { :; }
 
-------------------
+---
 
 ==================
 Function names reject ANSI-C quotation
@@ -959,7 +959,7 @@ Function names reject ANSI-C quotation
 ==================
 $'print'() { :; }
 
-------------------
+---
 
 ==================
 Function names reject locale quotation
@@ -967,7 +967,7 @@ Function names reject locale quotation
 ==================
 $"print"() { :; }
 
-------------------
+---
 
 ==================
 Function names reject parameter expansions
@@ -975,7 +975,7 @@ Function names reject parameter expansions
 ==================
 $print() { :; }
 
-------------------
+---
 
 ==================
 Function names reject literal dollars
@@ -983,7 +983,7 @@ Function names reject literal dollars
 ==================
 print$() { :; }
 
-------------------
+---
 
 ==================
 Explicit function names reject command substitutions
@@ -991,7 +991,7 @@ Explicit function names reject command substitutions
 ==================
 function $(echo print) { :; }
 
-------------------
+---
 
 ==================
 Function names reject dollars inside subscript spellings
@@ -999,7 +999,7 @@ Function names reject dollars inside subscript spellings
 ==================
 a[$x]() { :; }
 
-------------------
+---
 
 ==================
 Function names reject quotes inside subscript spellings
@@ -1007,7 +1007,7 @@ Function names reject quotes inside subscript spellings
 ==================
 a["x"]() { :; }
 
-------------------
+---
 
 ==================
 Function names reject quotes inside process substitutions
@@ -1015,7 +1015,7 @@ Function names reject quotes inside process substitutions
 ==================
 <(printf '%s' ')')() { :; }
 
-------------------
+---
 
 ==================
 Function names reject dollars inside process substitutions
@@ -1023,7 +1023,7 @@ Function names reject dollars inside process substitutions
 ==================
 <(echo $x)() { :; }
 
-------------------
+---
 
 ==================
 Function names reject literal dollars before extglob patterns
@@ -1031,7 +1031,7 @@ Function names reject literal dollars before extglob patterns
 ==================
 $?(d)() { :; }
 
-------------------
+---
 
 ==================
 Function names reject quotes inside extglob patterns
@@ -1039,7 +1039,7 @@ Function names reject quotes inside extglob patterns
 ==================
 @(pr"int")() { :; }
 
-------------------
+---
 
 ==================
 Function names reject dollars inside extglob patterns
@@ -1047,7 +1047,7 @@ Function names reject dollars inside extglob patterns
 ==================
 @(a$x)() { :; }
 
-------------------
+---
 
 ==================
 Function multiline header
@@ -1055,7 +1055,7 @@ Function multiline header
 function f
 { :; } >out
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1096,7 +1096,7 @@ Function optional parentheses
 ==================
 function f { :; }; function g() ( : );
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1152,7 +1152,7 @@ Command boundaries reject "f() { ! }\n"
 ==================
 f() { ! }
 
-------------------
+---
 
 ==================
 Command boundaries reject "! () { :; }\n"
@@ -1160,7 +1160,7 @@ Command boundaries reject "! () { :; }\n"
 ==================
 ! () { :; }
 
-------------------
+---
 
 ==================
 Command boundaries reject "[[ () { :; }\n"
@@ -1168,7 +1168,7 @@ Command boundaries reject "[[ () { :; }\n"
 ==================
 [[ () { :; }
 
-------------------
+---
 
 ==================
 Command boundaries reject "{ () { :; }\n"
@@ -1176,7 +1176,7 @@ Command boundaries reject "{ () { :; }\n"
 ==================
 { () { :; }
 
-------------------
+---
 
 ==================
 Command boundaries reject "} () { :; }\n"
@@ -1184,7 +1184,7 @@ Command boundaries reject "} () { :; }\n"
 ==================
 } () { :; }
 
-------------------
+---
 
 ==================
 Command boundaries reject "]] () { :; }\n"
@@ -1192,7 +1192,7 @@ Command boundaries reject "]] () { :; }\n"
 ==================
 ]] () { :; }
 
-------------------
+---
 
 ==================
 Command boundaries reject "a+=b() { :; }\n"
@@ -1200,7 +1200,7 @@ Command boundaries reject "a+=b() { :; }\n"
 ==================
 a+=b() { :; }
 
-------------------
+---
 
 ==================
 Command boundaries reject "a[1]+=b() { :; }\n"
@@ -1208,7 +1208,7 @@ Command boundaries reject "a[1]+=b() { :; }\n"
 ==================
 a[1]+=b() { :; }
 
-------------------
+---
 
 ==================
 A match operand substitution rejects @() followed by a brace group
@@ -1218,14 +1218,14 @@ A match operand substitution rejects @() followed by a brace group
 @() { :; }
 ) ]]
 
-------------------
+---
 
 ==================
 Function arithmetic body
 ==================
 function f ((x++))
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1251,7 +1251,7 @@ Function conditional body
 ==================
 f() [[ -n "$x" ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1282,7 +1282,7 @@ Functions own compound bodies and redirects
 run() { echo "$1"; } >log
 run value
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1337,4 +1337,4 @@ Function absent body "function f()\n"
 ==================
 function f()
 
-------------------
+---

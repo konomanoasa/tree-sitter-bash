@@ -5,7 +5,7 @@ Array compound append
 a=(one "two three" ${x} {a,b} @(x|y)); a+=(four)
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -80,7 +80,7 @@ Array subscript assignments
 ==================
 a[x + y]=value a["key"]+=more
 
-------------------
+---
 
 (program
   (complete_commands
@@ -118,7 +118,7 @@ Array compound indexed elements
 ==================
 a=([0]=zero [i+1]+=one two)
 
-------------------
+---
 
 (program
   (complete_commands
@@ -157,7 +157,7 @@ Array ordinary bracket word
 ==================
 a=([x] [a-z] [0]=value)
 
-------------------
+---
 
 (program
   (complete_commands
@@ -198,7 +198,7 @@ a=(
  two
 )
 
-------------------
+---
 
 (program
   (complete_commands
@@ -231,7 +231,7 @@ Array process substitution
 ==================
 a=(<(printf x) $(printf y) ${ printf z; })
 
-------------------
+---
 
 (program
   (complete_commands
@@ -297,7 +297,7 @@ Array compound assignment value braces literal
 ==================
 a=([0]=x{a,b} {a,b})
 
-------------------
+---
 
 (program
   (complete_commands
@@ -330,7 +330,7 @@ Array spaces
 ==================
 echo ${a[ one two ]} $((a[ one two ]+1))
 
-------------------
+---
 
 (program
   (complete_commands
@@ -371,7 +371,7 @@ Subscript parentheses are type neutral source text
 ==================
 a[(]=x; a[)]+=y; declare -A a=([)(]=z [(key)]=v); a[(b[)c])]=w
 
-------------------
+---
 
 (program
   (complete_commands
@@ -462,7 +462,7 @@ a[i=1,j?2:3]=value
 : "${a[$((x+1))+$(printf 2)]}" "${a[b[)]+1]}"
 : "${a[(]}" "${a[)]}" "${a[08]}" "${a[@]}" "${a[*]}"
 
-------------------
+---
 
 (program
   (complete_commands
@@ -667,7 +667,7 @@ Array assignments preserve type neutral keys and element order
 ==================
 declare -A a=(["日本語"]=one [x+y]+=two three)
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -723,7 +723,7 @@ Array subscripts retain type-neutral source in both expansion contexts
 ==================
 echo ${a[x+y]} $((a[x+y]+1))
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -780,7 +780,7 @@ Subscript parentheses distinguish unmatched source from arithmetic candidates
 ==================
 a[(]=x; a[)]+=y; declare -A a=([)(]=z); echo "${a[(key)]}" $((a[(key)]+1))
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -902,7 +902,7 @@ Subscript candidates retain arithmetic precedence without resolving array types
 :cst
 ==================
 a[x+2*3]=v; : "${a[(i+1)]}"
-------------------
+---
 
 0:0  - 0:27   program
 0:0  - 0:27     commands: complete_commands
@@ -965,7 +965,7 @@ Incomplete arithmetic retains candidate tokens while blank subscripts have no ca
 :cst
 ==================
 : "${a[x+]}" "${a[08]}" "${a[  ]}" "${a[]}"
-------------------
+---
 
 0:0  - 0:43   program
 0:0  - 0:43     commands: complete_commands
@@ -1044,7 +1044,7 @@ Array empty
 ==================
 a=()
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1066,7 +1066,7 @@ Array words retain leading lexical brackets
 
 a=([a b] [(] [)] [key]=value)
 
-------------------
+---
 
 (program
   (linebreak
@@ -1111,7 +1111,7 @@ The extglob operators are plain inside leading bracket payloads
 a=([@(x] [x@(y] [[:@(x{a,b}:]])
 a[@(x] b
 
-------------------
+---
 
 (program
   (linebreak
@@ -1175,7 +1175,7 @@ Array words apply lexical brackets only at an unquoted start
 
 a=([x][a b] \[a b] a[x y])
 
-------------------
+---
 
 (program
   (linebreak
@@ -1215,7 +1215,7 @@ Array elements retain ordinary quoting and reserved spellings in nested contexts
 ==================
 a=(for); : "$(a=(\( \)))"; coproc worker a=(for time "if")
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -1306,7 +1306,7 @@ Array words keep leading lexical brackets across whitespace and operators
 declare -A a=([a b] [a;b] [a|b] [a<b] [(] [)] [a
 b])
 
-------------------
+---
 
 0:0  - 2:0    program
 0:0  - 2:0      commands: complete_commands
@@ -1388,7 +1388,7 @@ Array lexical brackets apply only at an unquoted element start
 ==================
 a=([x][a b] "[a b]" \[a b] a[x y])
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -1437,7 +1437,7 @@ Nested substitutions and coprocess arguments retain unmatched subscript parenthe
 ==================
 a[$(coproc worker b[ ) ]=x c=(1))]=y; echo $(a[(]=x)
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -1535,7 +1535,7 @@ Subscript candidates share expansions and retain independently neutral nested su
 :cst
 ==================
 : "${a[b[)]+$(printf 2)+$((1+2))]}"
-------------------
+---
 
 0:0  - 0:35   program
 0:0  - 0:35     commands: complete_commands
@@ -1608,7 +1608,7 @@ Compound assignment boundaries reject "a=([)\n"
 ==================
 a=([)
 
-------------------
+---
 
 ==================
 Compound assignment boundaries reject "a=([x)\n"
@@ -1616,7 +1616,7 @@ Compound assignment boundaries reject "a=([x)\n"
 ==================
 a=([x)
 
-------------------
+---
 
 ==================
 Compound assignment boundaries reject "declare -A a=([x)\n"
@@ -1624,7 +1624,7 @@ Compound assignment boundaries reject "declare -A a=([x)\n"
 ==================
 declare -A a=([x)
 
-------------------
+---
 
 ==================
 Compound assignment boundaries reject "x=y >out b=(one)\n"
@@ -1632,7 +1632,7 @@ Compound assignment boundaries reject "x=y >out b=(one)\n"
 ==================
 x=y >out b=(one)
 
-------------------
+---
 
 ==================
 Compound assignment boundaries reject "x=y>out b=(one)\n"
@@ -1640,7 +1640,7 @@ Compound assignment boundaries reject "x=y>out b=(one)\n"
 ==================
 x=y>out b=(one)
 
-------------------
+---
 
 ==================
 Compound assignment boundaries reject "x=y >out c=z b=(one)\n"
@@ -1648,7 +1648,7 @@ Compound assignment boundaries reject "x=y >out c=z b=(one)\n"
 ==================
 x=y >out c=z b=(one)
 
-------------------
+---
 
 ==================
 Compound assignment boundaries reject ">out x=y 2>err b=(one)\n"
@@ -1656,7 +1656,7 @@ Compound assignment boundaries reject ">out x=y 2>err b=(one)\n"
 ==================
 >out x=y 2>err b=(one)
 
-------------------
+---
 
 ==================
 Compound assignment boundaries reject "x=() >out declare b=(one)\n"
@@ -1664,7 +1664,7 @@ Compound assignment boundaries reject "x=() >out declare b=(one)\n"
 ==================
 x=() >out declare b=(one)
 
-------------------
+---
 
 ==================
 Compound assignment boundaries reject "x=y >out declare a=x b+=(one)\n"
@@ -1672,7 +1672,7 @@ Compound assignment boundaries reject "x=y >out declare a=x b+=(one)\n"
 ==================
 x=y >out declare a=x b+=(one)
 
-------------------
+---
 
 ==================
 Array missing close "a=(one two\n"
@@ -1680,7 +1680,7 @@ Array missing close "a=(one two\n"
 ==================
 a=(one two
 
-------------------
+---
 
 ==================
 Ordinary command array argument "echo a=(one two)\n"
@@ -1688,4 +1688,4 @@ Ordinary command array argument "echo a=(one two)\n"
 ==================
 echo a=(one two)
 
-------------------
+---

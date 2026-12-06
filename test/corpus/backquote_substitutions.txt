@@ -5,7 +5,7 @@ Backquote nesting
 echo `printf "%s" @(a|b) ${x//a/b}`
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -79,7 +79,7 @@ Backquote substitution retains nested command source
 ==================
 echo `printf '%s' "$x"`
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -119,7 +119,7 @@ Nested parameter values retain inherited quote removal
 ==================
 : "${x:-${y:-"`echo \"1\"`"}}" "${x:-"${y:-"`echo \"1\"`"}"}"
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -194,7 +194,7 @@ Parameter errors and nested values apply their own quote context
 ==================
 : "${x:?${y:-"`echo \"1\"`"}}" "${x:?"${y:-"`echo \"1\"`"}"}" "${x:-"${y:?"`echo \"1\"`"}"}"
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -295,7 +295,7 @@ Nested pattern values acquire quotation only from an inner quote
 ==================
 : "${x#${y:-"`echo \"1\"`"}}" "${x#"${y:-"`echo \"1\"`"}"}"
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -370,7 +370,7 @@ Backquotes join continued lines inside single quotes
 : `printf %s 'a\
 b'`
 
-------------------
+---
 
 (program
   (complete_commands
@@ -412,7 +412,7 @@ echo `\\\
 echo `x; \\\
 \'b' c`
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -484,7 +484,7 @@ Quoted parameter value operators preserve escaped backquote quotes
 ==================
 : "${x-"`echo \"1\"`"}" "${x:-"`echo \"1\"`"}" "${x="`echo \"1\"`"}" "${x:="`echo \"1\"`"}" "${x+"`echo \"1\"`"}" "${x:+"`echo \"1\"`"}"
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -642,7 +642,7 @@ Unquoted parameter words decode quotes in their own double quotes
 ==================
 : ${x:-"`echo \"1\"`"}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -683,7 +683,7 @@ Parameter error words reset inherited backquote quoting
 ==================
 : "${x?"`echo \"1\"`"}" "${x:?"`echo \"1\"`"}"
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -747,7 +747,7 @@ Parameter patterns reset inherited backquote quoting
 ==================
 : "${x#"`echo \"1\"`"}" "${x##"`echo \"1\"`"}" "${x%"`echo \"1\"`"}" "${x^"`echo \"1\"`"}" "${x~"`echo \"1\"`"}"
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -879,7 +879,7 @@ Parameter replacement pattern and value decode their quoted backquotes
 ==================
 : "${x/"`echo \"1\"`"/"`echo \"1\"`"}"
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -940,7 +940,7 @@ Command bodies reset parameter quote inheritance
 ==================
 : "${x:-"$(: "`echo \"1\"`")"}"
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -996,7 +996,7 @@ Substring explicit quotes decode their backquotes
 ==================
 : ${x:"`echo \"1\"`"}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1039,7 +1039,7 @@ Unquoted parameter backquotes protect decoded grouping characters
 ==================
 : ${x:-"`echo \"(1)\"`"}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1080,7 +1080,7 @@ Array subscript quotes directly around backquotes still decode
 ==================
 : ${a["`echo \"1\"`"]}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1123,7 +1123,7 @@ Regex operand quotes decode backquote quotes
 ==================
 [[ 1 =~ "`echo \"1\"`" ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1166,7 +1166,7 @@ Regex parameter values decode backquote quotes in their own quotes
 ==================
 [[ 1 =~ ${x:-"`echo \"1\"`"} ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1214,7 +1214,7 @@ Escaped double quotes decode only directly inside double quotes
 echo "`echo \"a\"`" "${x:-`echo \"a\"`}" $((`echo \"1\"`)) ${!x`echo \"a\"`*}
 [[ a =~ `echo \"a\"` ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1347,14 +1347,14 @@ Quoted parameter backquotes expose grouping characters
 ==================
 : "${x:-"`echo \"(1)\"`"}"
 
-------------------
+---
 
 ==================
 Arithmetic parameter values preserve escaped backquote quotes
 ==================
 : $(( ${x:-"`echo \"1\"`"} )) $[ ${x:-"`echo \"1\"`"} ]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1420,7 +1420,7 @@ Arithmetic quotes directly around backquotes still decode
 ==================
 : $(( "`echo \"1\"`" ))
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1459,7 +1459,7 @@ Arithmetic commands pass quoting into parameter values
 ==================
 (( ${x:-"`echo \"1\"`"} ))
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1499,7 +1499,7 @@ Parenthesized arithmetic resets parameter quotation while bracket arithmetic ret
 ==================
 : "${x:-$(( "`echo \"(1)\"`" ))}" "${x:-$[ "`echo \"1\"`" ]}" "${x:-"$[ "`echo \"1\"`" ]"}"
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1594,7 +1594,7 @@ Substring nested values inherit arithmetic quoting
 ==================
 : ${x:${y:-"`echo \"1\"`"}}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1644,7 +1644,7 @@ Closing backquote ends arithmetic and quoted source
 x=`((`))`
 : `for ((`;;)); do :; done`
 
-------------------
+---
 
 ==================
 Arithmetic parameter backquotes expose grouping characters
@@ -1652,7 +1652,7 @@ Arithmetic parameter backquotes expose grouping characters
 ==================
 : $(( ${x:-"`echo \"(1)\"`"} ))
 
-------------------
+---
 
 ==================
 Bracket arithmetic inside a quoted parameter exposes escaped grouping characters
@@ -1660,14 +1660,14 @@ Bracket arithmetic inside a quoted parameter exposes escaped grouping characters
 ==================
 : "${x:-$[ "`echo \"(1)\"`" ]}"
 
-------------------
+---
 
 ==================
 Array subscripts pass quoting into parameter values
 ==================
 : ${a[${x:-"`echo \"1\"`"}]}
 
-------------------
+---
 
 (program
   (complete_commands

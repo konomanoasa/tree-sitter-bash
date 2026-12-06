@@ -3,7 +3,7 @@ Redirect variable descriptors own variable names
 ==================
 exec {fd}>out; : {fd}>&-; : 3<&4- 5>&6-
 
-------------------
+---
 
 (program
   (complete_commands
@@ -64,7 +64,7 @@ Redirect stdout and stderr
 ==================
 echo x &>out; echo y &>>out
 
-------------------
+---
 
 (program
   (complete_commands
@@ -106,7 +106,7 @@ Redirect compound output
 ==================
 { :; } &>out
 
-------------------
+---
 
 (program
   (complete_commands
@@ -142,7 +142,7 @@ Redirect compound descriptor
 ==================
 { :; } {fd}>out
 
-------------------
+---
 
 (program
   (complete_commands
@@ -179,7 +179,7 @@ Here string source
 ==================
 cat <<< "$x"; cat 3<<<$(printf x)
 
-------------------
+---
 
 (program
   (complete_commands
@@ -235,7 +235,7 @@ Array descriptors retain quoted subscript source and here document ownership
 body
 EOF
 
-------------------
+---
 
 (program
   (complete_commands
@@ -285,7 +285,7 @@ Descriptor spellings before process substitution remain word prefixes
 ==================
 : 2<(printf x) {fd}>(:)
 
-------------------
+---
 
 (program
   (complete_commands
@@ -335,7 +335,7 @@ File descriptor duplication and redirection operators
 ==================
 exec 3<input 4>output 5>>append 6<>both 7>&1 8<&0 9>|force
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -396,7 +396,7 @@ Redirection descriptors and here string operators retain exact ranges
 ==================
 : {fd}>out 3<&4- &>>log <<<"$x"
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -447,7 +447,7 @@ Overflowing descriptor digits remain ordinary arguments
 ==================
 : 2147483648>out 999999999999999999999>out
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -480,7 +480,7 @@ Quoted separated and invalid descriptor spellings remain ordinary words
 ==================
 : {fd} >out '{fd}'>out {1fd}>out {fd>out {fd[]}>out {fd[ x ]}>out {fd[x][y]}>out
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -569,7 +569,7 @@ Descriptor duplication operators accept an adjacent numeric operand
 ==================
 : <&2>out >&3>log
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -610,7 +610,7 @@ Numeric descriptors stop at the signed 32 bit lexical boundary
 ==================
 : 2147483647>out 0000000001>out
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -641,7 +641,7 @@ Overflowing descriptor digits cannot follow a compound command
 ==================
 { :; } 2147483648>out
 
-------------------
+---
 
 ==================
 Numeric descriptor cannot be a redirect operand ": >2>out\n"
@@ -649,7 +649,7 @@ Numeric descriptor cannot be a redirect operand ": >2>out\n"
 ==================
 : >2>out
 
-------------------
+---
 
 ==================
 Variable descriptor cannot be a redirect operand ": >{fd}>out\n"
@@ -657,7 +657,7 @@ Variable descriptor cannot be a redirect operand ": >{fd}>out\n"
 ==================
 : >{fd}>out
 
-------------------
+---
 
 ==================
 Array descriptor cannot be a redirect operand ": >{fd[0]}>out\n"
@@ -665,7 +665,7 @@ Array descriptor cannot be a redirect operand ": >{fd[0]}>out\n"
 ==================
 : >{fd[0]}>out
 
-------------------
+---
 
 ==================
 Numeric descriptor cannot be a conditional operand "[[ 2>1 ]]\n"
@@ -673,7 +673,7 @@ Numeric descriptor cannot be a conditional operand "[[ 2>1 ]]\n"
 ==================
 [[ 2>1 ]]
 
-------------------
+---
 
 ==================
 Combined output redirect cannot split into a background separator "{ :; } &>a[ x ]\n"
@@ -681,7 +681,7 @@ Combined output redirect cannot split into a background separator "{ :; } &>a[ x
 ==================
 { :; } &>a[ x ]
 
-------------------
+---
 
 ==================
 Combined append redirect cannot split into a background separator "f() { :; } &>>a[ x ]\n"
@@ -689,7 +689,7 @@ Combined append redirect cannot split into a background separator "f() { :; } &>
 ==================
 f() { :; } &>>a[ x ]
 
-------------------
+---
 
 ==================
 Coprocess array after redirect "coproc worker >out a=(1)\n"
@@ -697,7 +697,7 @@ Coprocess array after redirect "coproc worker >out a=(1)\n"
 ==================
 coproc worker >out a=(1)
 
-------------------
+---
 
 ==================
 Coprocess array after redirect prefix "coproc >out worker a=(1)\n"
@@ -705,4 +705,4 @@ Coprocess array after redirect prefix "coproc >out worker a=(1)\n"
 ==================
 coproc >out worker a=(1)
 
-------------------
+---

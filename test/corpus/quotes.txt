@@ -3,7 +3,7 @@ Single double and dollar single quotes retain source
 ==================
 echo '$x' "a$x\"" $'line\n' \*
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -39,7 +39,7 @@ Quoted pattern spelling and parameter values remain literal
 ==================
 echo "@(a|b)" "{a,b}" "${x:-@(a|b)}" "${x:-<(echo hi)}"
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -94,7 +94,7 @@ Locale quotation and ANSI-C escapes
 ==================
 echo $"hello $name" $'\e\E\x414\u3042\U0001f600\cA\q'
 
-------------------
+---
 
 (program
   (complete_commands
@@ -129,7 +129,7 @@ ANSI-C control escapes close at the first unescaped quote
 ==================
 : $'\c' $'\c\'' $'\c\\' $'\cA' $'\c\x'
 
-------------------
+---
 
 (program
   (complete_commands
@@ -165,7 +165,7 @@ Quoted parameter dollar quotes preserve source before expansion-time rescanning
 ==================
 : "${x:-$'${y}'}" "${x:-$'a}b'}"
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands

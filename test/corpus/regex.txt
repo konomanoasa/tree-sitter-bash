@@ -3,7 +3,7 @@ ERE ranges retain dynamic endpoints as source
 ==================
 [[ x =~ [a-${p}b-c][a-"z"b-c][a-\zb-c] ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -102,7 +102,7 @@ Conditional regex deferred validation
 ==================
 [[ x =~ [ ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -130,7 +130,7 @@ Conditional regex expansion
 ==================
 [[ x =~ "${p}"(a|b) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -170,7 +170,7 @@ ERE opaque source retains unbound duplication
 ==================
 [[ x =~ "ab"+${p}+\.+ ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -205,7 +205,7 @@ ERE static hierarchy surrounds source payloads
 ==================
 [[ x =~ (a|${p})+[a-z${p}]{1${n},4}$ ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -267,7 +267,7 @@ ERE runtime-invalid spellings remain shell operands
 ==================
 [[ x =~ [a-z ]]; [[ x =~ a{2 ]]; [[ x =~ a| ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -336,7 +336,7 @@ ERE compound payloads keep quote and expansion ownership
 ==================
 [[ x =~ [[.a${p}c.]][[:al"ph"a:]][[=a${p}c=]] ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -407,7 +407,7 @@ A regex operand reads a process substitution in a parameter value word
 ==================
 [[ x =~ ${x-<(echo })} ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -452,7 +452,7 @@ ERE static duplication and source operators stay distinct
 ==================
 [[ x =~ *a++b?? ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -493,7 +493,7 @@ ERE ordinary characters retain individual UTF-8 source ranges
 ==================
 [[ x =~ 日本🙂日 ]]
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -534,7 +534,7 @@ Conditional regex adjacent boolean and
 ==================
 [[ a =~ a&&b ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -569,7 +569,7 @@ Conditional regex adjacent bars
 ==================
 [[ x =~ x|| ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -601,7 +601,7 @@ ERE substitutions retain nested shell commands
 ==================
 [[ x =~ ^$(printf a)${ printf b; }<(printf c)$ ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -675,14 +675,14 @@ Conditional close rejects a missing regex operand
 ==================
 [[ a =~ ]]
 
-------------------
+---
 
 ==================
 Conditional regex groups
 ==================
 [[ $x =~ ^(a|b)+$ ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -724,7 +724,7 @@ Conditional regex whitespace group
 ==================
 [[ x =~ (a b) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -764,7 +764,7 @@ Conditional regex escaped parentheses
 ==================
 [[ x =~ \(a\) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -799,7 +799,7 @@ ERE anchors groups intervals and modifiers
 ==================
 [[ x =~ ^(ab)+[0-9]{2,4}?.$ ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -859,7 +859,7 @@ ERE groups remain structured immediately after opaque source
 ==================
 [[ x =~ "${p}"(a|b)+${q}(c) ]]
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -924,7 +924,7 @@ Empty regex operands end before a conditional conjunction and group close
 ==================
 [[ a =~ &&( b =~ ) ]]
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -961,7 +961,7 @@ ERE grouping differs from Bash parenthesis boundaries
 ==================
 [[ x =~ ([a)]b ]]; [[ x =~ [a(]b) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1044,14 +1044,14 @@ Conditional regex unclosed group "[[ x =~ ( ]]\n"
 ==================
 [[ x =~ ( ]]
 
-------------------
+---
 
 ==================
 Conditional regex brackets
 ==================
 [[ x =~ [()] ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1093,7 +1093,7 @@ ERE bracket hierarchy and collating content
 ==================
 [[ x =~ [^]a-][[:digit:][.ch.][=a=]][a--b][()] ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1183,7 +1183,7 @@ ERE ordinary brace and bracket members keep literal roles
 ==================
 [[ x =~ a}[][.-][[.-.]]] ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1236,7 +1236,7 @@ ERE groups, brackets and interval payloads retain embedded Bash source
 ==================
 [[ x =~ (a|${part})+[a-z${part}]{${n}} ]]
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -1315,7 +1315,7 @@ Conditional regex bracket does not quote parenthesis "[[ x =~ [)] ]]\n"
 ==================
 [[ x =~ [)] ]]
 
-------------------
+---
 
 ==================
 Conditional regex unclosed parenthesis inside bracket "[[ x =~ [(] ]]\n"
@@ -1323,7 +1323,7 @@ Conditional regex unclosed parenthesis inside bracket "[[ x =~ [(] ]]\n"
 ==================
 [[ x =~ [(] ]]
 
-------------------
+---
 
 ==================
 Conditional regex bracket does not join words "[[ x =~ [a b] ]]\n"
@@ -1331,14 +1331,14 @@ Conditional regex bracket does not join words "[[ x =~ [a b] ]]\n"
 ==================
 [[ x =~ [a b] ]]
 
-------------------
+---
 
 ==================
 ERE alternation and concatenation own static repetition
 ==================
 [[ x =~ ab|c+ ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1378,7 +1378,7 @@ ERE hierarchy owns static repetition, intervals and code point leaves
 ==================
 [[ x =~ ^(ab|cd)+[[:digit:]a-z]{2,4}?日.$ ]]
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -1470,7 +1470,7 @@ Opaque ERE source and following repetitions are not single atoms
 ==================
 [[ x =~ "ab"+${part}+\.+ ]]
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -1515,7 +1515,7 @@ ERE delimiter probes preserve process substitution payloads
 ==================
 [[ x =~ [a<(printf "]")][[.b>((printf c)).]]{<(printf 1)} ]]
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands

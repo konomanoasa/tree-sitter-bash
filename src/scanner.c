@@ -2469,7 +2469,6 @@ enum PatternMode {
   PATTERN_PARAMETER_TILDE,
 };
 
-// How the embedded walk read a character of a conditional command.
 enum ConditionalMark {
   CONDITIONAL_MARK_NONE,
   CONDITIONAL_MARK_TERM,
@@ -2555,7 +2554,6 @@ static void probe_fail(TSLexer *lexer) {
   lookahead_fail((struct LookaheadLexer *)lexer);
 }
 
-// Consumes the current character when an opening parenthesis follows it.
 static bool advance_before_parenthesis(TSLexer *lexer) {
   size_t start = probe_position(lexer);
   lexer->advance(lexer, false);
@@ -5062,8 +5060,6 @@ enum DelimiterReadResult {
   DELIMITER_READ_WORD,
 };
 
-// Skips an escape, a quoted segment, an expansion or one other character of a
-// word.
 static enum ArithmeticValidation skip_word_atom(
   const struct Scanner *scanner,
   TSLexer *lexer,
@@ -5351,7 +5347,6 @@ static bool render_is(const struct RenderInput *in, const char *text) {
   return render_spells(&in->tokens[in->next].text, text);
 }
 
-// Whether the token before the newest one has the spelling.
 static bool render_follows(const struct RenderInput *in, const char *text) {
   return in->count > 1 && render_spells(&in->tokens[in->count - 2].text, text);
 }
@@ -5634,7 +5629,6 @@ static bool render_word(
 static enum ArithmeticValidation
 skip_parenthesized_group(const struct Scanner *, TSLexer *, bool);
 
-// Bash keeps a regex group as source.
 static bool render_regex_group(
   const struct Scanner *scanner,
   TSLexer *lexer,
@@ -5674,7 +5668,6 @@ enum RenderArithmetic {
   RENDER_ARITHMETIC_FAILED,
 };
 
-// Renders `((` as the header of an arithmetic for or as an arithmetic command.
 // A subshell pair moves `deferred` to where its document bodies can start.
 static enum RenderArithmetic render_arithmetic(
   const struct Scanner *scanner,
@@ -5737,7 +5730,6 @@ static enum RenderArithmetic render_arithmetic(
   return RENDER_ARITHMETIC_ABSENT;
 }
 
-// Appends the operator whose first character `c` the lexer has passed.
 static bool render_operator(
   TSLexer *lexer,
   struct ByteBuffer *text,
@@ -5765,8 +5757,6 @@ static bool render_operator(
   return true;
 }
 
-// Reads the document that the word at `start` delimits after a here-document
-// operator.
 static bool render_word_document(
   const struct Scanner *scanner,
   TSLexer *lexer,
@@ -5799,7 +5789,6 @@ static bool render_word_document(
   return true;
 }
 
-// Renders a word with its array assignment, descriptor role and document.
 static bool render_command_word(
   const struct Scanner *scanner,
   TSLexer *lexer,
@@ -6284,7 +6273,6 @@ render_group(struct RenderInput *in, struct ByteBuffer *out, size_t depth) {
   return ok;
 }
 
-// Renders `if`, `while` and `until`; an `elif` renders as a nested `if`.
 static bool render_guarded(
   struct RenderInput *in,
   struct ByteBuffer *out,
@@ -6321,7 +6309,6 @@ static bool render_guarded(
     render_text(out, conditional ? "fi" : "done");
 }
 
-// Renders `for` and `select`.
 static bool
 render_iteration(struct RenderInput *in, struct ByteBuffer *out, size_t depth) {
   bool ok = render_buffer(out, &in->tokens[in->next++].text);
@@ -6449,9 +6436,7 @@ render_list(struct RenderInput *in, struct ByteBuffer *out, size_t depth) {
     struct ByteBuffer command = {.limit = SCANNER_STATE_CAPACITY};
     struct ByteBuffer bodies = {.limit = SCANNER_STATE_CAPACITY};
     size_t start = in->next;
-    // After a pipe, `time` and `!` are ordinary words.
     bool ok = piped || render_pipeline_prefix(in, out);
-    // A terminator alone can follow the prefixes of a pipeline.
     bool empty = in->next > start &&
       (render_is(in, ";") || render_is(in, "\n") || render_is(in, "&"));
     ok = ok &&
@@ -6541,7 +6526,6 @@ static bool render_delimiter_command(
     render_take(&in, opener == '{' ? "}" : ")") &&
     in.next == in.count;
   if (ok) {
-    // Bash prints a braced command without text as `${ }`.
     bool filled = out.length > 0;
     ok = append_delimiter_character(spelling, introducer) &&
       append_delimiter_character(spelling, opener);
@@ -6651,8 +6635,6 @@ static enum DelimiterReadResult read_delimiter_construct(
     .end = nested_end,
     .substitution_end =
       character == '$' && arithmetic ? nested_end - 1 : frame->substitution_end,
-    // Bash reads no process substitution in arithmetic source outside its
-    // double quotes.
     .arithmetic_source =
       opener == '[' || (frame->arithmetic_source && !frame->double_quoted),
     .preserve_command_spelling = preserve_command_spelling,
@@ -8016,7 +7998,6 @@ enum EmbeddedFrameKind {
   EMBEDDED_FUNCTION_HEADER,
 };
 
-// The role the next word of a conditional term can take.
 enum ConditionalWord {
   CONDITIONAL_FIRST_WORD,
   CONDITIONAL_BINARY_OPERATOR,
@@ -8420,7 +8401,6 @@ static enum ArithmeticValidation read_extglob_extent(
   bool *inspect
 );
 
-// A parameter word reads process substitutions unless it inherits a quote.
 // Its extglob groups yield to the closing brace.
 static bool embedded_parameter_word(const struct EmbeddedFrame *frame) {
   if (frame->kind != EMBEDDED_SOURCE || frame->closer != '}') return false;
@@ -8444,7 +8424,6 @@ static bool embedded_word_group(
       (process_only || !embedded_extglob(walk->scanner, walk->skip)))
   )
     return false;
-  // Bash counts a candidate's process substitutions as plain parentheses.
   if (
     is_one_of(character, "<>") &&
     walk->skip->frames[walk->skip->frame_count - 1].kind ==
@@ -9475,7 +9454,6 @@ read_arithmetic_word(TSLexer *lexer, enum TokenType *prefix) {
       *prefix = EXPLICIT_BASE_PREFIX_BEGIN;
       lexer->mark_end(lexer);
     }
-    // Bash reads no base that has a leading zero.
     bool valid = state == ARITHMETIC_WORD_DECIMAL && base >= 2 && base <= 64;
     bool any = false;
     while (is_name_character(lexer->lookahead) || lexer->lookahead == '@') {
@@ -12986,7 +12964,6 @@ static bool lexical_text(
   bool consumed = false;
   bool parameter = symbol == DOUBLE_QUOTED_PARAMETER_TEXT_BEGIN;
   bool quoted = symbol == DOUBLE_QUOTE_TEXT_BEGIN || parameter;
-  // A backslash keeps the process substitution opener after it as text.
   bool process = parameter && process_word_context(scanner);
   bool escaped = false;
   while (!lexer_at_eof(lexer)) {
@@ -13759,8 +13736,6 @@ static enum PatternMode parameter_pattern_mode(const struct Scanner *scanner) {
     : PATTERN_PARAMETER;
 }
 
-// Skips what a parameter word keeps whole: a process substitution, a quoted
-// atom, an expansion or a complete bracket expression.
 static enum BracketAtom skip_parameter_atom(
   const struct Scanner *scanner,
   struct LookaheadLexer *lookahead,
@@ -14022,8 +13997,6 @@ done:
   ts_free(pairs);
 }
 
-// Reads the raw extent of the group at the probe. Once a search has reached
-// EOF, its longest matched pair bounds the searches that start within it.
 static enum ArithmeticValidation search_extglob_extent(
   struct Scanner *scanner,
   struct LookaheadLexer *lookahead,
@@ -16059,8 +16032,6 @@ static enum DispatchResult classify_unexpanded(
   return DISPATCH_NEXT;
 }
 
-// Bash goes on counting a group that opens inside a retained substitution.
-// Returns the raw end of the group left open where the substitution ends.
 static size_t open_extglob_end(
   struct Scanner *scanner,
   struct LookaheadLexer *probe,
@@ -16851,7 +16822,6 @@ static bool scan_source(
   lexer->mark_end(lexer);
   if (scanner->inherited_line_ready)
     return begin_inherited_line(scanner, lexer, valid);
-  // Emit the offending prefix at its physical range so recovery can resume in the word.
   if (
     recovering &&
     !scanner->emission.active &&

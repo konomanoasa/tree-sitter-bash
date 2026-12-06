@@ -8,7 +8,7 @@ Reserved punctuation separates groups and extglob
 [[ !(x|y) && ! (x) ]]
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -115,7 +115,7 @@ Special parameter spellings before extglob patterns are literal dollars
 $@(a) $!(b|c)x $?(d)
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -177,7 +177,7 @@ The extglob kinds and nesting
 echo ?(a) *(a|b) +(a) @(a|b) !(a|+(b|c)) @() @(a||b)
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -266,7 +266,7 @@ The extglob source delimiters
 echo @(a b|[ab]|"x|y"|\)|$(echo x)|${x}) @(a(b|c))
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -350,7 +350,7 @@ Bracket negation
 ==================
 echo [^a] [!a]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -380,7 +380,7 @@ Range endpoints treat class and equivalence openings as literal brackets
 ==================
 : [A-[:digit:]] [A-[=Z=]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -426,7 +426,7 @@ Incomplete collating range endpoints keep the bracket close while complete symbo
 ==================
 : [A-[.abc] [A-[.Z.]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -465,7 +465,7 @@ Unclosed class and collating openings inside a bracket stay members
 ==================
 : [[:]] [[:a]:] [[.]] [[:a[=b=]c:]d] [[.a]b.]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -522,7 +522,7 @@ Bracket elements stay structured in case patterns and assignments
 ==================
 case x in [a[:alpha:]]) ;; esac; x=[a[.b.]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -572,7 +572,7 @@ Dollar-prefixed extglobs retain literal prefixes and pattern operators
 : $@(a) $?(b)
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -627,7 +627,7 @@ Extglobs inside a bracket fallback count as members
 : [a$?(b)[c] [@(<(b))][c]
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -697,7 +697,7 @@ Process substitutions, locale strings, and braces count as bracket fallback memb
 ==================
 : [<(b)][c] [$"b"<(x)][c] [{a,b}<(x)][c]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -781,7 +781,7 @@ The extglob suffixes stay in command words beside function definitions
 a[ ]@(x|y) arg; x@(a|b) arg; f+ () { :; }
 ) ]]
 
-------------------
+---
 
 0:0  - 3:0    program
 0:0  - 3:0      commands: complete_commands
@@ -891,7 +891,7 @@ An extglob ending inside a parameter preserves the complete parameter
 ==================
 [[ z == @(${x-)} ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -923,7 +923,7 @@ An extglob ending after a parameter keeps blanks inside the pattern word
 ==================
 [[ z == @(${x-(}) tail) ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -959,7 +959,7 @@ Balanced parentheses in a parameter preserve the enclosing extglob
 ==================
 [[ z == @(${x-()}) ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -993,7 +993,7 @@ A crossed inner extglob preserves both outer alternatives
 ==================
 [[ z == @(@(${x-) z}|b) ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1030,7 +1030,7 @@ A crossed inner extglob after an unclosed bracket keeps the outer extglob
 ==================
 [[ z == @([@(${x-) z}) ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1066,7 +1066,7 @@ A crossed extglob keeps an expansion with a process substitution after the close
 ==================
 [[ x == *(${x-)<(echo a)} ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1112,7 +1112,7 @@ An extglob opened inside a crossing expansion closes after it as literals
 ==================
 [[ x == *(${x-)+(a} b) ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1147,7 +1147,7 @@ An extglob keeps a parameter word whose process substitution holds a closing bra
 ==================
 [[ x == *(${x-<(echo })}) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1197,7 +1197,7 @@ case $s in @([a|b]|c)) :;; esac
 x=@([;]|c)
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1286,7 +1286,7 @@ Conditional patterns keep blanks inside bracket expressions within extglob group
 ==================
 [[ $s == @([ ]|x) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1321,7 +1321,7 @@ Unterminated brackets with nested openings are re-read from the next bracket
 ==================
 : a[.[.[=[=b=] [:[=\[:digit:] [[:a-[.b.]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1369,7 +1369,7 @@ An extglob with only a structural close preserves the parameter and alternative
 ==================
 [[ z == @(${x-(}) ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1403,7 +1403,7 @@ Empty class, equivalence, and collating elements retain their complete boundarie
 ==================
 : [[::]] [[..]] [[==]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1435,7 +1435,7 @@ Only empty collating symbols form special range endpoints
 ==================
 : [A-[..]] [A-[::]] [A-[==]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1483,4 +1483,4 @@ The extglob lexical boundaries reject a bracket-hidden closing parenthesis "echo
 ==================
 echo @([)])
 
-------------------
+---

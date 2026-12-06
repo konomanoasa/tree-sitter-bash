@@ -4,7 +4,7 @@ Parameter brace suppression extends past its syntax end and then resumes
 ==================
 : ${x:-{a}{b,c}}{d,e}
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -43,7 +43,7 @@ Quoted and escaped opening braces do not extend parameter brace suppression
 ==================
 : ${x:-\{a}{b,c} ${x:-"{a"}{b,c}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -87,7 +87,7 @@ Later parameter whitespace remains inside the surrounding brace suppression
 ==================
 : {L,${x:-{a}${y:-a b}{b,c}}}{d,e}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -128,7 +128,7 @@ Brace alternatives and sequences
 ==================
 echo pre{a,b}post {1..9..2} {z..a..-2} {,x,} {a,{b,c}}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -186,7 +186,7 @@ Invalid brace candidates
 ==================
 echo {x} {1..x} {1..9..x} {{a,b}} {a,{x}}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -228,7 +228,7 @@ Quoted braces
 ==================
 echo "{a,b}" \{a,b} {a\,b} a\@\(x\)
 
-------------------
+---
 
 (program
   (complete_commands
@@ -264,7 +264,7 @@ Substitution inside brace alternatives
 ==================
 echo {$(echo "{a,b}"),x}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -306,7 +306,7 @@ The extglob in brace alternative
 echo {@(a|b),x}
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -358,7 +358,7 @@ Brace alternatives retain both process substitution directions
 ==================
 : {a,<(:),>(:)}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -410,7 +410,7 @@ Brace separators take priority over bracket and extglob source
 : {[a,b]} {@(a,b)}
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -466,7 +466,7 @@ Brace crossings preserve source through lexical extglob ends
 : @({a,b),c} {@(a,b},c) @(({a,b),c})
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -538,7 +538,7 @@ Bash command headers and array words preserve enclosing brace expansions
 : {a,$(coproc worker case x in x) :;; esac)}
 : {a,$(a=(case))}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -743,7 +743,7 @@ Word groups and combined redirections preserve enclosing brace expansions
 : {a,$(: &>>out case)}
 ) ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -938,7 +938,7 @@ Simple command prefixes and array substitutions preserve enclosing braces
 : {a,$(coproc worker >out case)}
 : {a,$(time a[)]=1 :)}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1113,7 +1113,7 @@ Parameter headers and pattern quoting preserve enclosing braces
 : {a,"${!x/y/'"'}"}
 : {a,"${x[\}]#'"'}"}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1204,7 +1204,7 @@ Brace sequences expose endpoints and increments without evaluation
 ==================
 echo pre{01..09..2}post {x} {1..x}
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -1244,7 +1244,7 @@ Brace separators split crossing bracket and extglob source
 : {[a,b]} {[a,b],c} {@(a,b)} {@(a,b},c) @({a,b),c}
 ) ]]
 
-------------------
+---
 
 0:0  - 3:0    program
 0:0  - 3:0      commands: complete_commands
@@ -1349,7 +1349,7 @@ The extglob literal runs preserve process substitutions and tilde payload slashe
 : @(a<(:)|b) ~@(a/b|c)/d {a,@(b<(:)|c)}
 ) ]]
 
-------------------
+---
 
 0:0  - 3:0    program
 0:0  - 3:0      commands: complete_commands
@@ -1468,7 +1468,7 @@ Crossing extglobs inside bracket payloads retain brace ownership
 ==================
 a=([@({a,b),c}] [[:@({a,b),c}:]] [[.@({a,b),c}.]] [[=@({a,b),c}=]])
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -1582,7 +1582,7 @@ Brace source inside patterns respects the enclosing word mode
 x=[{a,b}]; case @({a,b}) in [{a,b}]) :;; esac; [[ x == @({a,b}) ]]; : ${v/@({a,b\})/x}
 ) ]]
 
-------------------
+---
 
 0:0  - 3:0    program
 0:0  - 3:0      commands: complete_commands
@@ -1734,7 +1734,7 @@ echo {a,${u:1<(2<<E
 E
 ) },c}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1781,7 +1781,7 @@ Parameter brace suppression protects enclosing alternative boundaries
 ==================
 : {L,${x:-{a}{b,c}}}
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -1819,7 +1819,7 @@ Parameter brace suppression ends at word boundaries when braces remain open
 ==================
 : ${x:-{a}{1..3} {d,e}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1854,7 +1854,7 @@ Braces retain nested pattern fields and class payloads
 : [{a,b}-z] @({a,b}) [[:pre{a,b}:]]
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1927,7 +1927,7 @@ Brace word extents keep layout and nested substitutions
 a=([{日,本 c}]); : {a,@($(printf x,y)|c)}
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -2012,7 +2012,7 @@ Nested braces retain bracket member range endpoint and class fields
 : [{a,b}] @({a,b}) [{a,b}-z] [a-{b,c}] [[:pre{upper,lower}post:]]
 ) ]]
 
-------------------
+---
 
 0:0  - 3:0    program
 0:0  - 3:0      commands: complete_commands
@@ -2141,7 +2141,7 @@ Quotes escapes substitutions and nested braces protect their own separators
 : {a,[b\,c]} {a,@("b,c"|d)} {a,@($(printf x,y)|c)} {a,@({x,y}|z)}
 ) ]]
 
-------------------
+---
 
 0:0  - 3:0    program
 0:0  - 3:0      commands: complete_commands
@@ -2283,7 +2283,7 @@ Brace crossings flatten an extglob while balanced nested groups survive
 : @(({a,b),c}) @({(a,b},c)) @(({a,b}))
 ) ]]
 
-------------------
+---
 
 0:0  - 3:0    program
 0:0  - 3:0      commands: complete_commands
@@ -2377,7 +2377,7 @@ Brace alternatives retain lexical word extents across pattern boundaries
 : @({日,本 c}) {@(a,b},c) next; a=([{a,b c}]); a[b[c d] e] tail
 ) ]]
 
-------------------
+---
 
 0:0  - 3:0    program
 0:0  - 3:0      commands: complete_commands
@@ -2499,7 +2499,7 @@ A brace separator splits an extglob group whose nested substitution holds a comm
 [[ x == $(echo {a,@($(: #c
 )b,c)}) ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -2564,7 +2564,7 @@ x
 E
 )|y)}) ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands

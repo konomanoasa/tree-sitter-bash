@@ -4,7 +4,7 @@ The word time remains a command name after one pipe newline
 : |
 time x
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -32,7 +32,7 @@ The word time remains a command name on the pipe stderr line
 ==================
 : |& time x
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -60,7 +60,7 @@ Quoted time remains a command name after a pipe stderr newline
 : |&
 "time" x
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -91,7 +91,7 @@ The word time remains a command name after a pipe stderr newline
 : |&
 time x
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -122,7 +122,7 @@ The word time remains a command name after two pipe newlines
 
 time x
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -152,7 +152,7 @@ The word time remains a command name after pipe comments
 # second
 time x
 
-------------------
+---
 
 (program
   (complete_commands
@@ -185,7 +185,7 @@ The word time remains a function name after a pipe stderr newline
 : |&
 time() { :; }
 
-------------------
+---
 
 (program
   (complete_commands
@@ -225,7 +225,7 @@ The word time and pipe stderr
 ==================
 time -p ! printf x |& cat
 
-------------------
+---
 
 (program
   (complete_commands
@@ -256,7 +256,7 @@ The word time option terminator
 ==================
 time -p -- :; time -- :
 
-------------------
+---
 
 (program
   (complete_commands
@@ -291,7 +291,7 @@ Pipeline negation lists and asynchronous terminators
 ==================
 ! echo a | cat && echo yes || echo no; wait &
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -348,7 +348,7 @@ Quoted negation and joined substitutions remain pipeline command words
 : | "!" : |& \! : | !(x|y) | !<(:)
 ) ]]
 
-------------------
+---
 
 0:0  - 3:0    program
 0:0  - 3:0      commands: complete_commands
@@ -448,7 +448,7 @@ if !; then :; fi
 echo $(!
 )
 
-------------------
+---
 
 (program
   (complete_commands
@@ -519,7 +519,7 @@ The word time repeated prefixes
 ==================
 ! time ! time -p :
 
-------------------
+---
 
 (program
   (complete_commands
@@ -546,7 +546,7 @@ The word time empty pipeline
 ==================
 time; time -p
 
-------------------
+---
 
 (program
   (complete_commands
@@ -570,7 +570,7 @@ Command boundaries reject ": | ! :\n"
 ==================
 : | ! :
 
-------------------
+---
 
 ==================
 Command boundaries reject ": |& ! :\n"
@@ -578,7 +578,7 @@ Command boundaries reject ": |& ! :\n"
 ==================
 : |& ! :
 
-------------------
+---
 
 ==================
 Command boundaries reject ": | !\n"
@@ -586,7 +586,7 @@ Command boundaries reject ": | !\n"
 ==================
 : | !
 
-------------------
+---
 
 ==================
 Command boundaries reject ": |& !\n"
@@ -594,7 +594,7 @@ Command boundaries reject ": |& !\n"
 ==================
 : |& !
 
-------------------
+---
 
 ==================
 Command boundaries reject "! && :\n"
@@ -602,7 +602,7 @@ Command boundaries reject "! && :\n"
 ==================
 ! && :
 
-------------------
+---
 
 ==================
 Command boundaries reject "! || :\n"
@@ -610,7 +610,7 @@ Command boundaries reject "! || :\n"
 ==================
 ! || :
 
-------------------
+---
 
 ==================
 Command boundaries reject "! | :\n"
@@ -618,7 +618,7 @@ Command boundaries reject "! | :\n"
 ==================
 ! | :
 
-------------------
+---
 
 ==================
 Command boundaries reject "!\n&& :\n"
@@ -627,7 +627,7 @@ Command boundaries reject "!\n&& :\n"
 !
 && :
 
-------------------
+---
 
 ==================
 Command boundaries reject "echo $(!)\n"
@@ -635,7 +635,7 @@ Command boundaries reject "echo $(!)\n"
 ==================
 echo $(!)
 
-------------------
+---
 
 ==================
 Command boundaries reject "case x in x) !;; esac\n"
@@ -643,7 +643,7 @@ Command boundaries reject "case x in x) !;; esac\n"
 ==================
 case x in x) !;; esac
 
-------------------
+---
 
 ==================
 Command boundaries reject "case x in x) !;& esac\n"
@@ -651,7 +651,7 @@ Command boundaries reject "case x in x) !;& esac\n"
 ==================
 case x in x) !;& esac
 
-------------------
+---
 
 ==================
 Command boundaries reject "]]\n"
@@ -659,7 +659,7 @@ Command boundaries reject "]]\n"
 ==================
 ]]
 
-------------------
+---
 
 ==================
 Command boundaries reject "! ]]\n"
@@ -667,7 +667,7 @@ Command boundaries reject "! ]]\n"
 ==================
 ! ]]
 
-------------------
+---
 
 ==================
 Command boundaries reject ": | ]]\n"
@@ -675,7 +675,7 @@ Command boundaries reject ": | ]]\n"
 ==================
 : | ]]
 
-------------------
+---
 
 ==================
 Command boundaries reject ": $(]])\n"
@@ -683,4 +683,4 @@ Command boundaries reject ": $(]])\n"
 ==================
 : $(]])
 
-------------------
+---

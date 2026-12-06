@@ -3,7 +3,7 @@ Declaration scalar braces preserve name subscript operator and value fields
 ==================
 declare x[{0,1}]=pre{a,b}post y+={1..3} empty=
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -51,7 +51,7 @@ Declaration compound elements retain their individual brace contexts
 ==================
 declare x=({a,b} [0]={c,d}) y={e,f}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -93,7 +93,7 @@ Quoted and escaped declaration braces stay literal
 ==================
 declare x="{a,b}" y=\{a,b\} z={c,d}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -131,7 +131,7 @@ Declaration arguments
 ==================
 declare -A a=([key]=value); typeset a+=(two); local b=(three); export c=(four); readonly d=(five)
 
-------------------
+---
 
 (program
   (complete_commands
@@ -210,7 +210,7 @@ Declaration prefixed assignments
 ==================
 x=1 declare -a a=(one) >out
 
-------------------
+---
 
 (program
   (complete_commands
@@ -245,7 +245,7 @@ Assignment and redirection order preserves scalar declaration fields
 
 >out x=y a=(one) declare b=(two); x=() >out c=z declare a=$v b+=~/p
 
-------------------
+---
 
 (program
   (linebreak
@@ -314,7 +314,7 @@ A declaration subscript keeps a brace expansion whose process substitution holds
 declare a[{x,<(: #c
 )}]=1
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -360,7 +360,7 @@ A blank ends a declaration word after a subscript process substitution that hold
 declare a[<(: #c
 ) b]=1
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -400,7 +400,7 @@ declare a[$(cat <<E)]=1
 k
 E
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -450,7 +450,7 @@ Declaration braces crossing the subscript boundary remain one argument word
 ==================
 declare x[{0]=a,1]=b} y={c,d}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -485,7 +485,7 @@ Declaration assignments stop after redirects and leading process substitutions
 >out declare a=(one) pre<(echo x) b=(two) >log c=value
 declare a=(one) <(echo x) b=value
 
-------------------
+---
 
 (program
   (complete_commands
@@ -572,7 +572,7 @@ Declarations survive leading redirects and substitutions inside arguments
 ==================
 >out declare pre<(echo x) a=(one) a=<(echo y) b=(two) "${v}" c=(three)
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -671,7 +671,7 @@ Declaration subscripts respect ordinary word and command boundaries: "declare a[
 ==================
 declare a[x y]=z b["x y"]=v; declare a[x; echo next
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -731,7 +731,7 @@ Declaration subscripts respect ordinary word and command boundaries rejects "dec
 ==================
 declare a[(i+1)]=x
 
-------------------
+---
 
 ==================
 Command boundaries reject "declare >out a=(one)\n"
@@ -739,7 +739,7 @@ Command boundaries reject "declare >out a=(one)\n"
 ==================
 declare >out a=(one)
 
-------------------
+---
 
 ==================
 Command boundaries reject "declare 2>out a=(one)\n"
@@ -747,7 +747,7 @@ Command boundaries reject "declare 2>out a=(one)\n"
 ==================
 declare 2>out a=(one)
 
-------------------
+---
 
 ==================
 Command boundaries reject "declare &>out a=(one)\n"
@@ -755,7 +755,7 @@ Command boundaries reject "declare &>out a=(one)\n"
 ==================
 declare &>out a=(one)
 
-------------------
+---
 
 ==================
 Command boundaries reject "declare {fd}>out a=(one)\n"
@@ -763,7 +763,7 @@ Command boundaries reject "declare {fd}>out a=(one)\n"
 ==================
 declare {fd}>out a=(one)
 
-------------------
+---
 
 ==================
 Command boundaries reject "declare <<<input a=(one)\n"
@@ -771,7 +771,7 @@ Command boundaries reject "declare <<<input a=(one)\n"
 ==================
 declare <<<input a=(one)
 
-------------------
+---
 
 ==================
 Command boundaries reject "declare <(echo x) a=(one)\n"
@@ -779,7 +779,7 @@ Command boundaries reject "declare <(echo x) a=(one)\n"
 ==================
 declare <(echo x) a=(one)
 
-------------------
+---
 
 ==================
 Command boundaries reject "declare >(echo x) a=(one)\n"
@@ -787,7 +787,7 @@ Command boundaries reject "declare >(echo x) a=(one)\n"
 ==================
 declare >(echo x) a=(one)
 
-------------------
+---
 
 ==================
 Command boundaries reject "declare a=(one)>out b=(two)\n"
@@ -795,7 +795,7 @@ Command boundaries reject "declare a=(one)>out b=(two)\n"
 ==================
 declare a=(one)>out b=(two)
 
-------------------
+---
 
 ==================
 Command prefixed declaration "command declare a=(one)\n"
@@ -803,7 +803,7 @@ Command prefixed declaration "command declare a=(one)\n"
 ==================
 command declare a=(one)
 
-------------------
+---
 
 ==================
 Builtin prefixed declaration "builtin declare a=(one)\n"
@@ -811,14 +811,14 @@ Builtin prefixed declaration "builtin declare a=(one)\n"
 ==================
 builtin declare a=(one)
 
-------------------
+---
 
 ==================
 Alias arguments preserve scalar and compound assignment structure
 ==================
 alias x=(one) y+=two
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -848,4 +848,4 @@ Quoted declaration array argument "\"declare\" a=(one two)\n"
 ==================
 "declare" a=(one two)
 
-------------------
+---

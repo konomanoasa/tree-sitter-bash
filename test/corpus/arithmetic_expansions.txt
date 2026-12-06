@@ -3,7 +3,7 @@ Structured arithmetic retains precedence assignment and conditional
 ==================
 echo $((x = 1 + 2 * 3)) $((x ? y : z))
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -43,7 +43,7 @@ An assignment in a conditional alternative stays arithmetic source
 ==================
 echo $((a ? b : c=2))
 
-------------------
+---
 
 (program
   (complete_commands
@@ -73,7 +73,7 @@ Arithmetic nested assignment
 ==================
 echo $((a ? b=1 : (c=2))) $((a=1,b=2,c))
 
-------------------
+---
 
 (program
   (complete_commands
@@ -123,7 +123,7 @@ A process substitution with a closing brace in a parameter pattern keeps the ope
 ==================
 echo $(( ${#x} + ${x#<(echo })} ))
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -168,7 +168,7 @@ Arithmetic source fragments stay together before expansion
 ==================
 echo $((0x$y)) $((12${suffix}))
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -200,7 +200,7 @@ Arithmetic evaluation errors remain arithmetic source
 ==================
 echo $((0xg)) $((printf hi)) $(((x)=1)) $((1;2)) $((1/0))
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -250,7 +250,7 @@ echo $(( 1 # c )) $[ 1 # c ] $(( 1 # c
  + 2 )) $[ 1 # c
  + 2 ]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -298,7 +298,7 @@ Arithmetic operators
 ==================
 echo $((a=2**3**2,b++,--c,++d+e--)) $((-2**2))
 
-------------------
+---
 
 (program
   (complete_commands
@@ -360,7 +360,7 @@ The extglob inside arithmetic substitution
 echo $((1+$(echo @(a|b))))
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -426,7 +426,7 @@ Arithmetic source retains ANSI-C and locale quotes around delimiters
 echo $(( $'a\'b' + $"1" + $ ))
 for (($'a;b';$"c)d";$'e')); do :; done
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -492,7 +492,7 @@ Bracket arithmetic quotations protect closing brackets
 ==================
 : $["1]"+2] $[1\]+2] $[${x:-']'}]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -535,7 +535,7 @@ Arithmetic source preserves ANSI-C and locale quotes without evaluating them
 ==================
 echo $(( $'a\'日' + $"$x" ))
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -581,7 +581,7 @@ A dollar separated from arithmetic quoting remains a source fragment
 echo $(( $
 '1' + $ ))
 
-------------------
+---
 
 0:0  - 2:0    program
 0:0  - 2:0      commands: complete_commands
@@ -617,7 +617,7 @@ Empty arithmetic and quoted arithmetic remain expansions
 ==================
 echo $(()) $(('1')) $(("2"))
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -649,7 +649,7 @@ Nested braces in arithmetic substitution
 ==================
 echo $((1+${ { printf 2; }; }))
 
-------------------
+---
 
 (program
   (complete_commands
@@ -698,7 +698,7 @@ Bracket arithmetic shares expression precedence and permits an empty expression
 ==================
 : $[1+2*3] $[]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -730,7 +730,7 @@ Comments in command substitutions inside arithmetic consume same-line closing de
 ==================
 echo $(( 1 + $(printf 2 # c) ))
 
-------------------
+---
 
 ==================
 Bracket arithmetic requires its closing bracket
@@ -738,7 +738,7 @@ Bracket arithmetic requires its closing bracket
 ==================
 : $[1+2
 
-------------------
+---
 
 ==================
 Bracket arithmetic cannot borrow a closing bracket from a quoted string
@@ -746,14 +746,14 @@ Bracket arithmetic cannot borrow a closing bracket from a quoted string
 ==================
 : $["1]"
 
-------------------
+---
 
 ==================
 Bracket arithmetic keeps unmatched parentheses and raw brackets as arithmetic source
 ==================
 : $[(1+2] $[1+2)] $[[1]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -793,7 +793,7 @@ Parentheses crossing parameter boundaries retain the parameter and arithmetic so
 ==================
 echo $(( ${x:-(1} + 2 )))
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -824,7 +824,7 @@ Hexadecimal prefixes without digits are numbers
 ==================
 echo $((0x)) $((0X+1)) $[0x]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -859,7 +859,7 @@ Arithmetic numbers expose radix prefixes
 ==================
 : $((0xff + 0XFE + 077 + 2#101 + 64#@_)) $((0xf@z))
 
-------------------
+---
 
 (program
   (complete_commands
@@ -910,7 +910,7 @@ Arithmetic bases
 ==================
 echo $((2#101+16#ff+36#Z+64#_+64#@+0xFF+077)) $((2#2)) $((65#1))
 
-------------------
+---
 
 (program
   (complete_commands
@@ -972,7 +972,7 @@ An unfinished numeric spelling is a single source fragment
 ==================
 echo $((0x$y)) $((0xg))
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -1014,7 +1014,7 @@ A base with a leading zero is arithmetic source
 ==================
 echo $((010#12)) $((08#1)) $((10#012))
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1047,7 +1047,7 @@ Arithmetic array sources
 ==================
 echo $((arr[x+y]+=1)) $((++arr[$x])) $((arr[b[2]]++))
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1103,7 +1103,7 @@ Arithmetic delimiters precede crossing subscript spellings
 ==================
 echo $((a[(]+1))) $((a[)(]+1)); ((a[(]+1)); echo $((a[$((1+2))]+1))
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1208,7 +1208,7 @@ Bracket and parenthesis arithmetic nest with array references
 ==================
 : $[a[1]+$((2*$[3]))]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1244,7 +1244,7 @@ Bracket arithmetic subscripts keep unbalanced parentheses as source
 
 : $[a[(]] $[a[1>(]+1] $[(b[)])]
 
-------------------
+---
 
 (program
   (linebreak
@@ -1296,7 +1296,7 @@ Nested arithmetic subscript substitution
 ==================
 echo $((a[${x}]+b[$(echo 1)]))
 
-------------------
+---
 
 (program
   (complete_commands

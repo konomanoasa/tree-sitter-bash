@@ -3,7 +3,7 @@ Basic parameter forms and patterns
 ==================
 echo $x ${x} ${x:-default} ${#x} ${x%%a*} "$@"
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -50,7 +50,7 @@ Parameter value operators
 ==================
 echo ${x:-a} ${x:=a} ${x:+a} ${x:?a} ${x-a} ${x+a} ${x=a} ${x?a}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -118,7 +118,7 @@ Case conversion and transformations
 ==================
 echo ${x^} ${x^^[ab]} ${x,?} ${x,,} ${x@U} ${x@u} ${x@L} ${x@Q} ${x@E} ${x@P} ${x@A} ${x@K} ${x@a} ${x@k}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -227,7 +227,7 @@ The extglob in parameter patterns
 echo ${x##@(a|b)} "${x%%!(a|b)}" ${x//@(a|b)/z}
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -306,7 +306,7 @@ Disabled parameter extglobs remain ordinary pattern source
 ==================
 echo ${x##@(a|b)} "${x%%!(a|b)}" ${x//@(a|b)/z}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -349,7 +349,7 @@ Special exclamation parameter operators
 ==================
 echo ${!:-none} ${!-none} ${!+yes}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -389,7 +389,7 @@ Parameter extglobs retain bracket members and partial brackets
 echo ${x/@(a[)]b)/X} ${x/@(a[)/X}
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -461,7 +461,7 @@ Disabled parameter extglobs retain ordinary brackets
 ==================
 echo ${x/@(a[)]b)/X} ${x/@(a[)/X}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -506,7 +506,7 @@ Unterminated parameter extglobs remain source within their expansion
 ==================
 echo ${x#@(a} ${x:-@(b} ${x/a/@(c}; echo next
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -569,7 +569,7 @@ A parameter extglob crossed by an expansion keeps the expansion past token delim
 ==================
 [[ x == ${u#+(${x-) })} ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -606,7 +606,7 @@ A parameter extglob ends by its structure before a parenthesis after the expansi
 ==================
 [[ ( x == ${u#+(${x-(})}a ) ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -647,7 +647,7 @@ Text after a crossing extglob in a parameter word leaves the close of its enclos
 [[ x = ${u-?(!(${x-(})a)b)} ]]
 [[ x = ${u-?(!(${x-(})[)a)} ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -724,7 +724,7 @@ A bracket in a conditional parameter pattern keeps an unclosed extglob opener as
 [[ x == "${u%%[!(]*}" ]]
 [[ x == ${u#[+(]} ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -785,7 +785,7 @@ Case toggle operators and pattern boundaries
 ==================
 : ${x~} "${x~~?}" ${x~~~}
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -838,7 +838,7 @@ The extquote inside quoted parameter
 ==================
 echo "${x:-$'\u3042'}" "${x:-$"hello"}"
 
-------------------
+---
 
 (program
   (complete_commands
@@ -874,7 +874,7 @@ Disabled parameter extglobs preserve quotes expansions and special parameters
 ==================
 echo ${x:-@("$y"|$(printf Z))} ${x/a/@(b|c)} ${x:-$@(a|b)}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -937,7 +937,7 @@ Quoted parameter process source
 ==================
 echo "${x:-<(echo hi)}"
 
-------------------
+---
 
 (program
   (complete_commands
@@ -964,7 +964,7 @@ Quoted parameter extglob value
 ==================
 echo "${x:-@(a|b)}"
 
-------------------
+---
 
 (program
   (complete_commands
@@ -992,7 +992,7 @@ Quoted parameter single-quote boundaries
 : "${x:-'"'}" "${x:-'a}b'}" "${x:-'${y}'}"
 : {a,"${x:-'"'}"}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1058,7 +1058,7 @@ Indirection and enumeration
 ==================
 echo ${!ref} ${!prefix*} ${!prefix@} ${!arr[@]} ${!arr[*]} ${!ref@Q}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1118,7 +1118,7 @@ Special parameter indirection preserves operators and targets
 ==================
 : ${!!} "${!$}" ${!$:-x} ${!-}
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -1173,7 +1173,7 @@ A nested parameter extglob leaves the closing parenthesis of its enclosing extgl
 ==================
 [[ x == ${u#+(a|+(${x-(}))} ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1217,7 +1217,7 @@ Nested parameter operators preserve each enclosing word boundary
 ==================
 : ${x:-${y:0:1}:suffix} ${x:-${y/a/b}/suffix} ${x/${y:-a\/b}/"${z:-c}d"}
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -1313,7 +1313,7 @@ Name enumeration retains nested expansions rejected by Bash
 ==================
 : ${!x${y}*} ${!x$(printf '}')*}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1362,7 +1362,7 @@ Parameter arrays and length
 ==================
 echo ${arr[x+y]} ${arr[$x]} ${arr["a ] b"]} ${arr[b[2]]} ${#arr[@]}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1428,7 +1428,7 @@ An error word in a subscript reads a process substitution holding a closing brac
 ==================
 echo ${a[${x?<(echo })}]}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1472,7 +1472,7 @@ Parameter array keys retain unmatched parentheses
 ==================
 echo ${a[(]} "${a[)]}" ${a[(key)]} after
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1520,7 +1520,7 @@ Array and substring sources preserve Bash dollar quotes
 ==================
 a[$"key"]=x; echo "${a[$"key"]}" ${x:$'1':$"2"}
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -1606,7 +1606,7 @@ Name enumeration keeps an unclosed prefix subscript before a later bracket
 ==================
 : ${!x[*} ] ${!y[a:b]*}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1640,7 +1640,7 @@ Name enumeration prefixes protect operators only inside closed subscripts
 ==================
 : ${!x\:[a:b]!*} ${!x[*}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1675,14 +1675,14 @@ Name enumeration operators after non-name prefix characters or unclosed subscrip
 ==================
 : ${!x.y:-*} ${!x!x-*} ${!xy[:-*}
 
-------------------
+---
 
 ==================
 Substring operands
 ==================
 echo ${x:1:2} ${x: -2} ${x:(a?b:c):d} ${x:a?b:c:d} ${x:${n}:$((m+1))}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1767,7 +1767,7 @@ Substring arithmetic hierarchy and incomplete source lexemes
 ==================
 : "${s: (n > 0 ? 1 : 0):2}" ${s:0x$y:2+3*4} ${s:(x y)+08: a["1:2"] }
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1848,7 +1848,7 @@ Substring operands share arithmetic precedence and conditional fields
 ==================
 : "${s: (n > 0 ? 1 : 0):2}"
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -1897,7 +1897,7 @@ Substring operands retain source without requiring valid arithmetic
 ==================
 : ${x:1?2} ${x:(1} ${x:1)} ${x:0:1:2}
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -1972,7 +1972,7 @@ Substring source keeps incomplete lexemes and each operand's known structure
 ==================
 : ${s:0x$y:2+3*4} ${s:(x y)+08: a["1:2"] }
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -2046,7 +2046,7 @@ Substring separators across quotes nested expansions and source parentheses
 ==================
 : "${x:1?${n:-2}:$(printf 3):a["1:2"]}" ${x:(${y:1?2:3:4}):`printf 2`} ${x:a[1:2]}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -2159,7 +2159,7 @@ Substring fields distinguish absent operands from whitespace source
 : ${x:} ${x::} ${x: 	: 
 }
 
-------------------
+---
 
 0:0  - 2:0    program
 0:0  - 2:0      commands: complete_commands
@@ -2210,7 +2210,7 @@ Substring boundaries resume outside quoted and nested expansion sources
 ==================
 : "${x:1?${n:-2}:$(printf 3):a["1:2"]}" ${x:(${y:1?2:3:4}):`printf 2`}
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -2332,7 +2332,7 @@ Parameter replacement
 ==================
 echo ${x/a/b} ${x//a/b} ${x/#a/b} ${x/%a/b} ${x/a} ${x/a/} ${x//\//x} ${x/[a/]/b}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -2427,7 +2427,7 @@ Quoted replacement
 ==================
 echo "${x//a/'b c'}" "${x/a/$'\n'}" ${x/a/$(echo hi)}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -2494,7 +2494,7 @@ A backslash keeps a process substitution opener in a quoted error word as text
 ==================
 echo "${x?\<(}"
 
-------------------
+---
 
 (program
   (complete_commands
@@ -2521,7 +2521,7 @@ Parameter process replacement
 ==================
 echo ${x/a/<(echo hi)}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -2564,7 +2564,7 @@ Replacement separators precede bracket and extglob patterns
 ==================
 echo ${x//[a/]/X} ${x//[a\/]/X} ${x/@(a/b)/X}
 
-------------------
+---
 
 (program
   (complete_commands
@@ -2618,7 +2618,7 @@ Parameter replacement and substring operands retain separate fields
 ==================
 echo ${x//[a/]/日} ${x:(a?b:c):2}
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -2673,7 +2673,7 @@ A replacement pattern extglob ends by its structure before a parenthesis in the 
 ==================
 [[ x == ${u/+(${x-(})/a)} ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -2715,7 +2715,7 @@ A parameter extglob contains a process substitution holding a closing brace
 ==================
 [[ x == ${u#+(<(echo }))} ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -2762,7 +2762,7 @@ A quoted error word and the value word nested in it read process substitutions
 ==================
 echo "${x?<(echo })}" "${x:?${y-<(echo })}}"
 
-------------------
+---
 
 (program
   (complete_commands
@@ -2826,7 +2826,7 @@ Replacement references respect local quotes and nested expansion ownership
 ==================
 echo "${x/a/pre&&\&'&'"&"$'&'}" ${x/&/${y:-&}${z/b/&}}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -2890,7 +2890,7 @@ Name enumeration prefixes keep stars and end at operators
 ==================
 : ${!x*y*} ${!x*!x@} ${!x[a:b]*} ${!x~*} ${!x[1]:-*} ${!-*}
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -2973,7 +2973,7 @@ Name enumeration leaves the backslash before its final operator in the prefix
 ==================
 : ${!x\*} "${!x\@}"
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -3015,7 +3015,7 @@ Special parameters followed by brackets are operators not length operands
 ==================
 : ${##[1]} ${#-[1]/a/b} ${#?[@]:-x} ${#_[1]}
 
-------------------
+---
 
 (program
   commands: (complete_commands

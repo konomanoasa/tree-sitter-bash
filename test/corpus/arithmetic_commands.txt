@@ -3,7 +3,7 @@ Arithmetic command precedence
 ==================
 ((x=2**3, x++))
 
-------------------
+---
 
 (program
   (complete_commands
@@ -34,7 +34,7 @@ Arithmetic command dynamic
 ==================
 (( 0x$x + ${a[i]} ))
 
-------------------
+---
 
 (program
   (complete_commands
@@ -64,7 +64,7 @@ Arithmetic command invalid value
 ==================
 (( 1;2 ))
 
-------------------
+---
 
 (program
   (complete_commands
@@ -89,7 +89,7 @@ Hashes remain arithmetic command source across newlines
 (( 1 # c
  + 2 ))
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -127,7 +127,7 @@ Arithmetic command empty
 ==================
 (( ))
 
-------------------
+---
 
 (program
   (complete_commands
@@ -146,7 +146,7 @@ Repeated arithmetic signs retain expansion-dependent and incomplete source
 ==================
 ((++$x,1++))
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -173,7 +173,7 @@ An escaped ANSI-C quote keeps the arithmetic command boundary
 ==================
 (( $'a\'b' )); printf AFTER
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -217,7 +217,7 @@ Repeated arithmetic signs before numbers form nested unary expressions
 ==================
 ((++1 + --1))
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -253,7 +253,7 @@ Repeated arithmetic signs after a number split into binary and unary operators
 ==================
 ((1++1))
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -278,7 +278,7 @@ Repeated arithmetic signs distinguish groups from prefix and postfix updates
 ==================
 ((++(x),+++x,x++++1))
 
-------------------
+---
 
 (program
   commands: (complete_commands

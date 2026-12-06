@@ -1305,14 +1305,12 @@ static void test_here_document_states_without_owned_storage_are_rejected(void) {
   tree_sitter_bash_external_scanner_deserialize(&restored, state, length);
   assert_scanner_matches_snapshot(&restored, state, length);
 
-  // One resume snapshot cannot close a repeated context twice.
   scanner.contexts[2].count = 2;
   length = snapshot(&scanner, state);
   scanner.contexts[2].count = 1;
   tree_sitter_bash_external_scanner_deserialize(&restored, state, length);
   assert(restored.context_count == 0 && restored.source.stage_count == 0);
 
-  // A suspended frame resumes at its first document.
   size_t documents = scanner.suspended_frames[0].documents.count;
   scanner.suspended_frames[0].documents.count = 0;
   length = snapshot(&scanner, state);

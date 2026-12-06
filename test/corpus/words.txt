@@ -3,7 +3,7 @@ Command-name brackets stop before ordinary suffixes and arguments
 ==================
 a[x][ ] tail; a[] next; echo a[ ]; "a"[ ] tail
 
-------------------
+---
 
 (program
   (complete_commands
@@ -69,7 +69,7 @@ Command-name brackets nest through assignments redirects and extglobs
 a[$(>out x=y a[)] ) ] next; a[ ]@(x|y) arg
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -158,7 +158,7 @@ Reserved word spellings glued to subscripts or plus signs are command words
 time[[ a ]] fi+ if[x]=1
 in[b] then+=2
 
-------------------
+---
 
 (program
   (complete_commands
@@ -208,7 +208,7 @@ Quoted and expanded command names
 ==================
 "printf" value; ${runner} arg
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -242,7 +242,7 @@ Reserved words remain words outside keyword positions
 ==================
 echo if then do done fi
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -273,7 +273,7 @@ Conditional closing words remain words outside command position
 ==================
 x=1 ]]; echo ]] >]]
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -317,7 +317,7 @@ Command-name subscripts retain whitespace and operators in one word
 a[ ] one; a[(x)] two; a[;|
 )] three; a[(] four
 
-------------------
+---
 
 0:0  - 2:0    program
 0:0  - 2:0      commands: complete_commands
@@ -401,7 +401,7 @@ eval a=(one two) tail
 let n+=(1 + 2)
 eval a[1]=(x y)
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -458,7 +458,7 @@ The eval compound-shaped argument retains quotes expansions comments and suffixe
 eval a=("x $v" $(printf z) # c
  q)tail next
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -504,7 +504,7 @@ The eval argument whitespace belongs to the single word
 ==================
 eval a=(x y)
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -530,7 +530,7 @@ eval a[]=(# head
  x[ # tail
  y) next
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -562,7 +562,7 @@ The eval arguments preserve whitespace and hashes inside extglobs
 eval a=(@( a#b | #c)) tail
 ) ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -615,7 +615,7 @@ The eval arguments preserve brace alternatives across comments
 eval a=({a, # {,(;
  b})
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -645,7 +645,7 @@ eval a=({a, # {,(;
 Trailing backslash at end of input is a literal
 ==================
 echo a\
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -667,7 +667,7 @@ Command-name subscript boundaries stop at the first lexical bracket pair
 ==================
 a[x][ ] tail; a[] next; echo a[ ]; "a"[ ] tail; a\[ ] tail; 1a[ ] tail; a-b[ ] tail
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -780,7 +780,7 @@ Nested command-name subscript bounds survive assignments and redirections
 ==================
 a[$(>out x=y a[)] ) ] next
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -839,7 +839,7 @@ The eval compound-shaped argument after a split subscript "eval x[1 2]=(1 2)\n"
 ==================
 eval x[1 2]=(1 2)
 
-------------------
+---
 
 ==================
 Quoting eval disables compound-shaped argument boundaries
@@ -847,7 +847,7 @@ Quoting eval disables compound-shaped argument boundaries
 ==================
 "eval" a=(one two)
 
-------------------
+---
 
 ==================
 A redirect after let ends compound-shaped argument boundaries
@@ -855,4 +855,4 @@ A redirect after let ends compound-shaped argument boundaries
 ==================
 let >out n=(1 + 2)
 
-------------------
+---

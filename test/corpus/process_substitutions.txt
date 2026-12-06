@@ -3,7 +3,7 @@ Process substitution in words and redirects
 ==================
 cat <(echo hi) pre<(echo hi)post > >(cat)
 
-------------------
+---
 
 (program
   (complete_commands
@@ -71,7 +71,7 @@ Descriptor spellings remain word prefixes before process substitutions
 ==================
 : 2<(printf x) {fd}>(:) {fd[0]}<(printf y)
 
-------------------
+---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
@@ -153,7 +153,7 @@ Nested process substitutions
 ==================
 echo $(cat <(echo hi)) $((1+$(cat <(echo 2))))
 
-------------------
+---
 
 (program
   (complete_commands

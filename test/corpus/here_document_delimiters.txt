@@ -4,7 +4,7 @@ Command reconstruction determines a conditional delimiter match value
 cat <<$( [[ x ]] )
 $( [[ x ]] )
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -66,7 +66,7 @@ BODY
 $([[ a =~ | && -n b ]])
 printf AFTER
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -137,7 +137,7 @@ x
 @(a|b)
 ) ]]
 
-------------------
+---
 
 (program
   (complete_commands
@@ -198,7 +198,7 @@ cat <<$'\x454OF'
 x
 E4OF
 
-------------------
+---
 
 (program
   (complete_commands
@@ -235,7 +235,7 @@ cat <<$'\q\x'
 x
 \q\x
 
-------------------
+---
 
 (program
   (complete_commands
@@ -272,7 +272,7 @@ cat << pre<(printf x)>(:)post
 $v
 pre<(printf x)>(:)post
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -335,7 +335,7 @@ cat <<$([[ a == @(b|<(c;d)) ]])
 body
 $([[ a == @(b|<(c;d)) ]])
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -412,7 +412,7 @@ cat <<$([[ a =~ (b  <(c;d)) ]])
 body
 $([[ a =~ (b  <(c;d)) ]])
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -499,7 +499,7 @@ cat <<$([[ ! = == @(a) ]])
 body
 $([[ ! = == @(a) ]])
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -557,7 +557,7 @@ cat <<$([[ -n =~ || a == @(b) ]])
 body
 $([[ -n =~ || a == @(b) ]])
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -619,7 +619,7 @@ cat <<$(for y
 { [[ a == @(b) ]]; })
 body
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -689,7 +689,7 @@ cat <<$(#c
 body
 $([[ a == @(b  c) ]])
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -749,7 +749,7 @@ cat <<$(time -- ! ;a)
 body
 $(time -p ! ; a)
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -802,7 +802,7 @@ cat <<$(! ! ;a)
 body
 $(; a)
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -853,7 +853,7 @@ cat <<$(a | time -- b)
 body
 $(a | time -- b)
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -907,7 +907,7 @@ cat <<$(coproc time;a)
 body
 $(coproc time; a)
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -964,7 +964,7 @@ cat <<$([[ a =~ b|
 body
 $([[ a =~ b| ]])
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1026,7 +1026,7 @@ $body
 ${  	printf "x"; }
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -1106,7 +1106,7 @@ $body
 ${| 	printf x; }
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -1168,7 +1168,7 @@ $body
 pre<(printf "a b")post
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -1242,7 +1242,7 @@ $body
 >(:)
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -1311,7 +1311,7 @@ $body
 printf after
 ) ]]
 
-------------------
+---
 
 0:0  - 6:0    program
 0:0  - 6:0      commands: complete_commands
@@ -1403,7 +1403,7 @@ body
 �
 echo AFTER
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1439,7 +1439,7 @@ cat <<$'\u0045OF'
 x
 EOF
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1476,7 +1476,7 @@ cat <<$'\u007e\u00e9\U0001f600'
 ~é😀
 ~\u00E9\U0001F600
 
-------------------
+---
 
 (program
   (complete_commands
@@ -1514,7 +1514,7 @@ cat <<$([[ = == @(a) ]])
 body
 $([[ = == @(a) ]])
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1570,7 +1570,7 @@ cat <<$([[ ((1)) ]])
 body
 $([[ ( ( -n 1 ) ) ]])
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1621,7 +1621,7 @@ cat <<${| }
 body
 ${ }
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1659,7 +1659,7 @@ $body
 ${ :; }
 printf after
 
-------------------
+---
 
 0:0  - 5:0    program
 0:0  - 5:0      commands: complete_commands
@@ -1731,7 +1731,7 @@ $body
 ${|:; }
 printf after
 
-------------------
+---
 
 0:0  - 5:0    program
 0:0  - 5:0      commands: complete_commands
@@ -1802,7 +1802,7 @@ body
 	
 echo AFTER
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1841,7 +1841,7 @@ BODY
 printf AFTER
 ) ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1927,7 +1927,7 @@ cat <<"$(echo "a")"
 $x
 $(echo a)
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -1977,7 +1977,7 @@ cat <<$(echo "a")
 $x
 $(echo "a")
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -2031,7 +2031,7 @@ $second
 $third
 $name
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -2094,7 +2094,7 @@ cat <<"$([[ a =~ ($'e\tf') ]])"
 body
 $([[ a =~ (e	f) ]])
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -2159,7 +2159,7 @@ $w
 @(a b|c)
 ) ]]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -2242,7 +2242,7 @@ ${	:; }
 $w
 ${| 	printf x; }
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -2339,7 +2339,7 @@ $body
 ${	printf 'x'; }
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -2401,7 +2401,7 @@ $body
 ${|	 :; }
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -2455,7 +2455,7 @@ $body
 ${|	 :; }
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -2514,7 +2514,7 @@ $body
 printf after
 ) ]]
 
-------------------
+---
 
 0:0  - 6:0    program
 0:0  - 6:0      commands: complete_commands
@@ -2608,7 +2608,7 @@ $body
 printf after
 ) ]]
 
-------------------
+---
 
 0:0  - 6:0    program
 0:0  - 6:0      commands: complete_commands
@@ -2701,7 +2701,7 @@ $body
 <(printf 'a	b')
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -2776,7 +2776,7 @@ $body
 ${ printf 'a	b'; }
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -2853,7 +2853,7 @@ $body
 ${|printf 'a	b'; }
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -2931,7 +2931,7 @@ $body
 E\c
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -2987,7 +2987,7 @@ $body
 E'
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -3041,7 +3041,7 @@ cat <<a$'\0ignored'b
 x
 ab
 
-------------------
+---
 
 (program
   (complete_commands
@@ -3080,7 +3080,7 @@ cat <<''
 body
 
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -3114,7 +3114,7 @@ cat <<"$(echo "a b")"
 body
 $(echo a b)
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -3168,7 +3168,7 @@ $body
 printf after
 ) ]]
 
-------------------
+---
 
 0:0  - 6:0    program
 0:0  - 6:0      commands: complete_commands
@@ -3261,7 +3261,7 @@ $body
 $(printf '\日')
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -3332,7 +3332,7 @@ cat <<"${x:-"a"}"
 $x
 ${x:-a}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -3373,7 +3373,7 @@ cat <<${x:-"a"}
 $x
 ${x:-"a"}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -3414,7 +3414,7 @@ cat <<$x
 body
 $x
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -3450,7 +3450,7 @@ cat <<$(echo ${x-<(echo })})
 body
 $(echo ${x-<(echo })})
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -3515,7 +3515,7 @@ cat <<"${x-\<(}"
 body
 ${x-\<(}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -3555,7 +3555,7 @@ cat <<"${x-<(printf >f A)}"
 body
 ${x-<(printf A > f)}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -3612,7 +3612,7 @@ cat <<"${x-"<(printf >f A)"}"
 body
 ${x-<(printf >f A)}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -3653,7 +3653,7 @@ cat <<$([[ a =~ ("${x-<(c;d)}") ]])
 body
 $([[ a =~ ("${x-<(c; d)}") ]])
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -3734,7 +3734,7 @@ Quoted parameter delimiter with extquote enabled
 body
 ${x:-ab}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -3777,7 +3777,7 @@ $body
 ${x[0]#'}"
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -3847,7 +3847,7 @@ $body
 ${v:-a b}
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -3911,7 +3911,7 @@ $body
 ${v:-ab}
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -3976,7 +3976,7 @@ cat <<"${x:-"a b"}"
 body
 ${x:-a b}
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -4017,7 +4017,7 @@ cat <<$[<(]
 body
 $[<(]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -4055,7 +4055,7 @@ cat <<$[ ${x-<(printf >f A)} ]
 body
 $[ ${x-<(printf >f A)} ]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -4112,7 +4112,7 @@ cat <<$[ "${x-<(printf >f A)}" ]
 body
 $[ "${x-<(printf A > f)}" ]
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -4171,7 +4171,7 @@ cat <<$( (( <(a;b) )) )
 body
 $( (( <(a;b) )))
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -4223,7 +4223,7 @@ cat <<$( ((1))#c
 body
 $( ((1)))
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -4272,7 +4272,7 @@ cat <<$(for ((;;))#c
 { a; })
 body
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -4333,7 +4333,7 @@ cat <<$({ ((1)) })
 body
 $({ ((1)); })
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -4388,7 +4388,7 @@ a)
 body
 $(a)
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -4439,7 +4439,7 @@ cat <<$(a=(x #c \
 body
 $(a=(x y); [[ b == @(c  d) ]])
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -4513,7 +4513,7 @@ body
 �
 echo AFTER
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -4551,7 +4551,7 @@ $body
 $(cat <<< x)
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -4623,7 +4623,7 @@ $body
 $(printf "a b")
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -4696,7 +4696,7 @@ $body
 $(printf 'a	b')
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -4776,7 +4776,7 @@ ${v:-'x'}
 )"
 ) ]]
 
-------------------
+---
 
 0:0  - 8:0    program
 0:0  - 8:0      commands: complete_commands
@@ -4901,7 +4901,7 @@ $body
 $(printf a b)
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -4974,7 +4974,7 @@ $body
 `printf a b`
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -5031,7 +5031,7 @@ $body
 `printf $'a\tb'`
 printf after
 
-------------------
+---
 
 0:0  - 4:0    program
 0:0  - 4:0      commands: complete_commands
@@ -5086,7 +5086,7 @@ body
 �
 echo AFTER
 
-------------------
+---
 
 (program
   commands: (complete_commands

@@ -3,7 +3,7 @@ The select word list
 ==================
 select choice in a b; do break; done
 
-------------------
+---
 
 (program
   (complete_commands
@@ -45,7 +45,7 @@ The select positional parameters
 ==================
 select choice; do break; done
 
-------------------
+---
 
 (program
   (complete_commands
@@ -81,7 +81,7 @@ The select brace body
 ==================
 select x in a b; { break; }
 
-------------------
+---
 
 (program
   (complete_commands
@@ -122,7 +122,7 @@ The select brace body missing separator "select x { :; }\n"
 ==================
 select x { :; }
 
-------------------
+---
 
 ==================
 The select word list missing separator "select x in a { :; }\n"
@@ -130,14 +130,14 @@ The select word list missing separator "select x in a { :; }\n"
 ==================
 select x in a { :; }
 
-------------------
+---
 
 ==================
 The for brace body
 ==================
 for x in a b; { :; }
 
-------------------
+---
 
 (program
   (complete_commands
@@ -179,7 +179,7 @@ for x in one two; do echo "$x"; done
 while test "$x"; do :; done
 until test "$y"; do :; done
 
-------------------
+---
 
 (program
   commands: (complete_commands
@@ -305,7 +305,7 @@ Single and empty iteration word lists retain their boundaries
 for x in a; do :; done
 select y in; do :; done
 
-------------------
+---
 
 0:0  - 2:0    program
 0:0  - 2:0      commands: complete_commands
@@ -379,7 +379,7 @@ The for brace body missing separator "for x { :; }\n"
 ==================
 for x { :; }
 
-------------------
+---
 
 ==================
 The for word list missing separator "for x in a { :; }\n"
@@ -387,7 +387,7 @@ The for word list missing separator "for x in a { :; }\n"
 ==================
 for x in a { :; }
 
-------------------
+---
 
 ==================
 Word loop body separators
@@ -398,7 +398,7 @@ select x
 { :; }
 select x in a b; { :; }
 
-------------------
+---
 
 (program
   (complete_commands
@@ -513,7 +513,7 @@ Compound commands close loop and if bodies after separators without a terminator
 while :; do :; ( : ) done
 if :; then :; { :; } fi
 
-------------------
+---
 
 (program
   commands: (complete_commands

@@ -16,7 +16,6 @@ fn main() {
   }
 
   println!("cargo::rerun-if-changed=src");
-
   build
     .include("src")
     .files(["src/parser.c", "src/scanner.c"])

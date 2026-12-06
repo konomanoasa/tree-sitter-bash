@@ -116,7 +116,7 @@ test("CST comparisons preserve structure and fields independently of continuatio
 function corpusCases() {
   const directory = join(root, "test", "corpus");
   const header = "==================\n";
-  const separator = "\n------------------\n";
+  const separator = "\n---\n";
   return readdirSync(directory)
     .sort()
     .flatMap((file) => {

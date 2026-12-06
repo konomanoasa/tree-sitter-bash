@@ -4,7 +4,7 @@ Comments stop at physical newline
 # header\
 echo ok # trailing
 
-------------------
+---
 
 (program
   leading: (linebreak
@@ -34,7 +34,7 @@ Comments starting with a function-like word are not function names
 : $(#(
 :)
 
-------------------
+---
 
 (program
   leading: (linebreak
@@ -79,7 +79,7 @@ echo a #\
 : `#\
 `
 
-------------------
+---
 
 (program
   (linebreak
