@@ -840,18 +840,18 @@ echo $((0x)) $((0X+1)) $[0x]
                   argument: (word
                     (arithmetic_expansion
                       expression: (arithmetic_number
-                        prefix: (literal_prefix))))
+                        prefix: (base_prefix))))
                   argument: (word
                     (arithmetic_expansion
                       expression: (arithmetic_binary_expression
                         left: (arithmetic_number
-                          prefix: (literal_prefix))
+                          prefix: (base_prefix))
                         operator: (arithmetic_operator)
                         right: (arithmetic_number))))
                   argument: (word
                     (arithmetic_expansion
                       expression: (arithmetic_number
-                        prefix: (literal_prefix)))))))))))
+                        prefix: (base_prefix)))))))))))
     separator: (newline_list)))
 
 ==================
@@ -879,27 +879,27 @@ Arithmetic numbers expose radix prefixes
                           (arithmetic_binary_expression
                             (arithmetic_binary_expression
                               (arithmetic_number
-                                (literal_prefix)
+                                (base_prefix)
                                 (number_digits))
                               (arithmetic_operator)
                               (arithmetic_number
-                                (literal_prefix)
+                                (base_prefix)
                                 (number_digits)))
                             (arithmetic_operator)
                             (arithmetic_number))
                           (arithmetic_operator)
                           (arithmetic_number
-                            (literal_prefix)
+                            (base_prefix)
                             (number_digits)))
                         (arithmetic_operator)
                         (arithmetic_number
-                          (literal_prefix)
+                          (base_prefix)
                           (number_digits)))))
                   (word
                     (arithmetic_expansion
                       (arithmetic_source_expression
                         (arithmetic_number
-                          (literal_prefix)
+                          (base_prefix)
                           (number_digits))
                         (arithmetic_source_fragment)
                         (arithmetic_variable)))))))))))
@@ -932,27 +932,27 @@ echo $((2#101+16#ff+36#Z+64#_+64#@+0xFF+077)) $((2#2)) $((65#1))
                               (arithmetic_binary_expression
                                 (arithmetic_binary_expression
                                   (arithmetic_number
-                                    (literal_prefix)
+                                    (base_prefix)
                                     (number_digits))
                                   (arithmetic_operator)
                                   (arithmetic_number
-                                    (literal_prefix)
+                                    (base_prefix)
                                     (number_digits)))
                                 (arithmetic_operator)
                                 (arithmetic_number
-                                  (literal_prefix)
+                                  (base_prefix)
                                   (number_digits)))
                               (arithmetic_operator)
                               (arithmetic_number
-                                (literal_prefix)
+                                (base_prefix)
                                 (number_digits)))
                             (arithmetic_operator)
                             (arithmetic_number
-                              (literal_prefix)
+                              (base_prefix)
                               (number_digits)))
                           (arithmetic_operator)
                           (arithmetic_number
-                            (literal_prefix)
+                            (base_prefix)
                             (number_digits)))
                         (arithmetic_operator)
                         (arithmetic_number))))
@@ -1038,7 +1038,7 @@ echo $((010#12)) $((08#1)) $((10#012))
                   (word
                     (arithmetic_expansion
                       (arithmetic_number
-                        (literal_prefix)
+                        (base_prefix)
                         (number_digits)))))))))))
     (newline_list)))
 

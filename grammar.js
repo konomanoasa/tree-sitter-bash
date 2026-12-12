@@ -490,12 +490,12 @@ const arithmeticRules = (prefix = "arithmetic") => {
     [`${prefix}_number`]: ($) =>
       choice(
         lexical($, $._arithmetic_number_begin),
-        seq(field("prefix", $.literal_prefix), $.number_digits),
+        seq(field("prefix", $.base_prefix), $.number_digits),
         seq(
-          field("prefix", alias($._explicit_base_prefix, $.literal_prefix)),
+          field("prefix", alias($._explicit_base_prefix, $.base_prefix)),
           alias($._explicit_base_digits, $.number_digits),
         ),
-        field("prefix", alias($._bare_literal_prefix_source, $.literal_prefix)),
+        field("prefix", alias($._bare_base_prefix_source, $.base_prefix)),
       ),
     [`${prefix}_variable`]: ($) => lexical($, $._arithmetic_variable_begin),
     [fragment]: ($) => lexical($, $._arithmetic_source_fragment_begin),
@@ -963,27 +963,34 @@ const commandRedirectContinuations = ($) => [
   $._separated_redirect,
 ];
 
-const assignmentWord = ($, value, ...start) =>
+const assignmentWord = ($, ...start) =>
   prec.dynamic(
     ASSIGNMENT_WORD_PRECEDENCE,
     prec.right(
-      seq(...start, $._assignment_header, optional(field("value", value))),
+      seq(
+        ...start,
+        $._assignment_header,
+        optional(
+          field("value", choice($.assignment_value, $.array_assignment)),
+        ),
+      ),
     ),
   );
 
-const declarationSuffix = (
-  $,
-  assignmentField,
-  continuation,
-  assignment = alias($._declaration_assignment_word, $.assignment_word),
-) =>
+const declarationSuffix = ($, assignmentField, continuation) =>
   choice(
     seq(
       $._word_separator,
       choice(
         $._declaration_end_suffix,
         seq(
-          choice(field(assignmentField, assignment), field("argument", $.word)),
+          choice(
+            field(
+              assignmentField,
+              alias($._declaration_assignment_word, $.assignment_word),
+            ),
+            field("argument", $.word),
+          ),
           optional(continuation),
         ),
       ),
@@ -1723,35 +1730,20 @@ export default grammar({
           choice(...commandRedirectContinuations($)),
           repeat(
             choice(
-              $._separated_scalar_assignment,
+              seq(
+                $._redirected_assignment_separator,
+                field("assignment", $.assignment_word),
+              ),
               ...commandRedirectContinuations($),
             ),
           ),
-          optional(seq($._word_separator, $._scalar_named_command)),
+          optional(seq($._word_separator, $._redirected_named_command)),
         ),
       ),
-    _separated_scalar_assignment: ($) =>
-      seq(
-        $._scalar_assignment_separator,
-        field(
-          "assignment",
-          alias($._scalar_assignment_word, $.assignment_word),
-        ),
-      ),
-    _scalar_named_command: ($) =>
+    _redirected_named_command: ($) =>
       choice(
         seq(field("name", $.word), optional($._cmd_suffix)),
-        seq(
-          field("name", $.declaration_name),
-          optional($._scalar_declaration_suffix),
-        ),
-      ),
-    _scalar_declaration_suffix: ($) =>
-      declarationSuffix(
-        $,
-        "assignment",
-        $._scalar_declaration_suffix,
-        alias($._scalar_declaration_assignment_word, $.assignment_word),
+        $._declaration_command,
       ),
     _named_command: ($) =>
       choice(
@@ -1848,7 +1840,7 @@ export default grammar({
         physical($, $._io_variable_close, "}"),
       ),
     io_number: lexeme("_io_number_begin"),
-    _io_file_prefix: ($) =>
+    io_file: ($) =>
       seq(
         choice(
           physical($, $._punct_less, "<", "operator"),
@@ -1868,20 +1860,8 @@ export default grammar({
           ),
         ),
         optional($._horizontal_layout),
+        field("filename", $.word),
       ),
-
-    io_file: ($) =>
-      choice(
-        seq($._io_file_prefix, field("filename", $._filename)),
-        seq(
-          field("operator", choice($.lessand, $.greatand)),
-          optional($._horizontal_layout),
-          field("filename", alias($._numeric_filename, $.word)),
-        ),
-      ),
-
-    _filename: ($) => $.word,
-    _numeric_filename: ($) => alias($.io_number, $.literal),
 
     andgreat: lexeme("_andgreat_begin"),
     anddgreat: lexeme("_anddgreat_begin"),
@@ -2017,23 +1997,11 @@ export default grammar({
         field("operator", $._assignment_operator),
       ),
 
-    assignment_word: ($) =>
-      assignmentWord($, choice($.assignment_value, $.array_assignment)),
-    _scalar_assignment_word: ($) => assignmentWord($, $.assignment_value),
+    assignment_word: ($) => assignmentWord($),
     _declaration_assignment_word: ($) =>
-      assignmentWord(
-        $,
-        choice($.assignment_value, $.array_assignment),
-        $._declaration_assignment_start,
-      ),
-    _scalar_declaration_assignment_word: ($) =>
-      assignmentWord($, $.assignment_value, $._declaration_assignment_start),
+      assignmentWord($, $._declaration_assignment_start),
     _coproc_declaration_assignment_word: ($) =>
-      assignmentWord(
-        $,
-        choice($.assignment_value, $.array_assignment),
-        $._coproc_declaration_assignment_start,
-      ),
+      assignmentWord($, $._coproc_declaration_assignment_start),
     _assignment_operator: ($) =>
       choice(physical($, $._punct_equals, "="), $.assignment_append),
     assignment_append: lexeme("_assignment_append_begin"),
@@ -3196,12 +3164,11 @@ export default grammar({
     _arithmetic_source_close: ($) =>
       physicalSource($, $._punct_right_parenthesis),
 
-    literal_prefix: ($) => lexical($, $._literal_prefix_begin),
+    base_prefix: ($) => lexical($, $._base_prefix_begin),
     number_digits: ($) => lexical($, $._number_digits_begin),
     _explicit_base_prefix: lexeme("_explicit_base_prefix_begin"),
     _explicit_base_digits: lexeme("_explicit_base_digits_begin"),
-    _bare_literal_prefix_source: ($) =>
-      lexical($, $._bare_literal_prefix_begin),
+    _bare_base_prefix_source: ($) => lexical($, $._bare_base_prefix_begin),
     arithmetic_expansion: ($) =>
       choice(
         arithmeticExpansion($, $._arithmetic_expansion_body),
@@ -3270,8 +3237,8 @@ export default grammar({
 
     _assignment_separator: ($) =>
       wordSeparator($, $._assignment_separator_begin),
-    _scalar_assignment_separator: ($) =>
-      wordSeparator($, $._scalar_assignment_separator_begin),
+    _redirected_assignment_separator: ($) =>
+      wordSeparator($, $._redirected_assignment_separator_begin),
 
     _redirect_separator: ($) => wordSeparator($, $._redirect_separator_begin),
 

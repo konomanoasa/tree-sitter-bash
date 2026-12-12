@@ -787,7 +787,7 @@ for (const grammar of grammars) {
       });
     });
 
-    test("a quoted substitution candidate depends on a closer in the following quote text", () => {
+    test("the command close leaves the next parenthesis in double-quoted text", () => {
       const seed = ': "$((printf ok) # (\n))"\n';
       assert.deepEqual(
         nodes(seed)
@@ -807,24 +807,70 @@ for (const grammar of grammars) {
         seed,
         remove: '))"',
         insert: ')"',
-        valid: false,
+        valid: true,
       });
     });
 
-    for (const [name, spelling, damaged] of [
-      ["a word break between quote segments", '"x"', '" x "'],
-      ["an unclosed backquote after the counted parenthesis", "`x`", "`x"],
-      ["an unclosed parameter after the counted parenthesis", `\${x}`, `\${x`],
+    test("a substitution in a parameter value keeps its command comment across quote contexts", () => {
+      const command = "$((printf ok) # )\n)";
+      const parameter = `\${x:-${command}}`;
+      for (const word of [parameter, `"${parameter}"`]) {
+        assert.deepEqual(
+          nodes(`: ${word}\n`)
+            .filter(({ type }) =>
+              [
+                "parameter_expansion",
+                "command_substitution",
+                "comment",
+              ].includes(type),
+            )
+            .map(({ type, text }) => [type, text]),
+          [
+            ["parameter_expansion", parameter],
+            ["command_substitution", command],
+            ["comment", "# )"],
+          ],
+          word,
+        );
+      }
+    });
+
+    for (const [name, spelling, replacement] of [
+      ["a blank between quotes", '"x"', '" x "'],
+      ["an unclosed backquote", "`x`", "`x"],
+      ["an unclosed parameter", `\${x}`, `\${x`],
     ]) {
-      test(`${name} cuts off the command close`, () => {
+      test(`${name} in a command comment leaves the substitution intact`, () => {
         assertEditRoundTrip(parser, {
           seed: `: "$((:) # )${spelling}\n)"\n`,
           remove: spelling,
-          insert: damaged,
-          valid: false,
+          insert: replacement,
+          valid: true,
         });
       });
     }
+
+    test("command syntax owns parentheses in case patterns and command names inside substitution candidates", () => {
+      for (const [subshell, suffix] of [
+        ["(case x in x) :;; esac)", "; :"],
+        ["(a[(]+1)", ""],
+        ["(a[)]+1)", ""],
+      ]) {
+        const command = `$(${subshell}${suffix})`;
+        assert.deepEqual(
+          nodes(`: ${command}\n`)
+            .filter(({ type }) =>
+              ["command_substitution", "subshell"].includes(type),
+            )
+            .map(({ type, text }) => [type, text]),
+          [
+            ["command_substitution", command],
+            ["subshell", subshell],
+          ],
+          command,
+        );
+      }
+    });
 
     test("repeated arithmetic signs keep their boundaries across contexts and logical layout", () => {
       for (const [expression, operators] of [
@@ -1185,6 +1231,38 @@ for (const grammar of grammars) {
         "echo after",
       );
     });
+
+    for (const [field, child, opening, closing] of [
+      ["word", "parameter_word", `\${x:-(}`, `\${x:-)}`],
+      ["pattern", "parameter_pattern", `\${x#(}`, `\${x#)}`],
+      ["replacement", "parameter_word", `\${x/a/(}`, `\${x/a/)}`],
+    ]) {
+      test(`parentheses in the parameter ${field} preserve the substitution candidate's close`, () => {
+        for (const [parameter, parenthesis] of [
+          [opening, "("],
+          [closing, ")"],
+        ]) {
+          const substitution = `$((printf ok); : ${parameter})`;
+          const actual = nodes(`printf "<%s>\\n" ${substitution}\n`);
+          assert.deepEqual(
+            actual
+              .filter(
+                (node) =>
+                  node.type === "command_substitution" ||
+                  node.type === "parameter_expansion" ||
+                  node.field === field,
+              )
+              .map(({ type, field, text }) => [type, field, text]),
+            [
+              ["command_substitution", undefined, substitution],
+              ["parameter_expansion", undefined, parameter],
+              [child, field, parenthesis],
+            ],
+            parameter,
+          );
+        }
+      });
+    }
 
     test("arithmetic boundary edits and repairs agree with fresh parsing", () => {
       const seed = `: "$(( \${x:-(1$((0))} + 2 )))"\necho after\n`;
@@ -1864,8 +1942,6 @@ for (const grammar of grammars) {
         ["a[$((1+2))]"],
       );
       for (const source of [
-        "echo $((a[(]+1))\n",
-        "echo $((a[)]+1))\n",
         "((a[(((]+1))\n",
         "for ((i=a[(];;)); do :; done\n",
         "declare a[)]=x\n",
@@ -2294,11 +2370,11 @@ for (const grammar of grammars) {
         valid: true,
       },
       {
-        name: "an arithmetic subscript loses a required lexical parenthesis",
+        name: "removing a subscript parenthesis changes arithmetic to command substitution",
         seed: "echo $((a[(key)]+1))\n",
         remove: "key)",
         insert: "key",
-        valid: false,
+        valid: true,
       },
       {
         name: "ERE range endpoint becomes a parameter expansion",

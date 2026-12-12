@@ -466,6 +466,124 @@ for (const grammar of grammars) {
           valid: true,
         });
     });
+    function matchingTexts(nodes, ...types) {
+      return nodes
+        .filter(({ type }) => types.includes(type))
+        .map(({ text }) => text);
+    }
+    for (const delimiter of ["':'", ":"]) {
+      test(`a substitution candidate matches <<${delimiter} after rendering the nested command`, () => {
+        const nested = "$(\n:\n)";
+        const candidate = `$((cat) <<${delimiter}\n${nested}\n:\nprintf AFTER\n)`;
+        const seed = `printf '<%s>\\n' "${candidate}"`;
+        const nodes = parseNodes(parser, seed);
+        const quoted = delimiter === "':'";
+        const body = quoted
+          ? "quoted_here_document_body"
+          : "here_document_body";
+        assert.deepEqual(
+          matchingTexts(nodes, "command_substitution"),
+          quoted ? [candidate] : [candidate, nested],
+        );
+        assert.deepEqual(
+          nodes
+            .filter(({ type }) => type === body || type === "here_document_end")
+            .map(({ field, text }) => [field, text]),
+          [
+            ["body", `${nested}\n`],
+            ["end", ":\n"],
+          ],
+        );
+        assert.ok(
+          matchingTexts(nodes, "simple_command").includes("printf AFTER"),
+        );
+      });
+    }
+    test("ordinary substitutions and protected dollar signs keep the original terminator", () => {
+      for (const start of ["$( (cat) <<':'\n$(", "$((cat) <<':'\n\\$("]) {
+        const seed = `echo "${start}\n:\n)\n:\nprintf AFTER\n)"`;
+        const nodes = parseNodes(parser, seed);
+        assert.deepEqual(
+          matchingTexts(nodes, "command_substitution", "double_quote_text"),
+          [`${start}\n:\n)`, "\n:\nprintf AFTER\n)"],
+        );
+      }
+    });
+    test("rendered terminators retain the entire source of the matching line", () => {
+      for (const [redirect, body, end, text = end] of [
+        ["<<'$(:)'", "A\n", "$(\n:\n)"],
+        ["<<'# $(:)'", "", "# $(\n:\n)"],
+        ["<<'X$(printf ok)Y'", "", "X$(printf    ok)Y"],
+        ["<<'$(printf a)'", "$(printf a) \n", "$(printf \\\na)"],
+        ["<<'b)'", "$(printf a\n", "b\n)"],
+        ["<<'b)'", "$(printf a\n", "\nb\n)"],
+        [`<<'b")'`, '$(echo  "a\n', 'b"\n)'],
+        ["<<-'$(:)'", "", "\t$(\n\t:\n\t)", "$(\n\t:\n\t)"],
+      ]) {
+        const seed = `echo "$((cat) ${redirect}\n${body}${end}\nprintf AFTER\n)"`;
+        const nodes = parseNodes(parser, seed);
+        assert.deepEqual(
+          matchingTexts(nodes, "quoted_here_document_body"),
+          body ? [body] : [],
+          seed,
+        );
+        assert.deepEqual(
+          matchingTexts(nodes, "here_document_end", "here_document_end_text"),
+          [`${end}\n`, text],
+          seed,
+        );
+        assert.ok(
+          matchingTexts(nodes, "simple_command").includes("printf AFTER"),
+          seed,
+        );
+      }
+    });
+    test("a removed inner terminator leaves the candidate bounded by its own closer", () => {
+      const seed = `echo "$((cat) <<':'\n$(\n:\n)\n) tail"\n`;
+      const nodes = parseNodes(parser, seed);
+      assert.deepEqual(
+        matchingTexts(
+          nodes,
+          "quoted_here_document_body",
+          "here_document_end_text",
+          "double_quote_text",
+        ),
+        ["$(\n:\n)\n", " tail"],
+      );
+      assertEditRoundTrip(parser, {
+        seed,
+        remove: ") tail",
+        insert: ":\n) tail",
+        valid: true,
+      });
+    });
+    test("an outer document reads candidates directly until another command input intervenes", () => {
+      const candidate = `$((cat) <<'$(:)'\n$(\n:\n)\nprintf AFTER\n)`;
+      for (const [input, expected] of [
+        [candidate, ["$(\n:\n)\nprintf AFTER\n", "OUT"]],
+        [`\${x:-${candidate}}`, ["$(\n:\n)\nprintf AFTER\n", "OUT"]],
+        [`$(printf %s "${candidate}")`, ["$(\n:\n)", "OUT"]],
+      ]) {
+        const nodes = parseNodes(parser, `cat <<OUT\n${input}\nOUT\n`);
+        assert.deepEqual(
+          matchingTexts(
+            nodes,
+            "quoted_here_document_body",
+            "here_document_end_text",
+          ),
+          expected,
+        );
+      }
+    });
+    test("edits to nested commands and candidate openers recompute the terminator", () => {
+      const seed = `echo "$((cat) <<':'\n$(\n:\n)\n:\nprintf AFTER\n)"\n`;
+      for (const [remove, insert] of [
+        ["$((", "$( ("],
+        ["$(\n:\n)", "$(printf a\n:\n)"],
+        ["':'", "'$(:)'"],
+      ])
+        assertEditRoundTrip(parser, { seed, remove, insert, valid: true });
+    });
     test("an ambiguous substitution restores its bounded input after delimiter and closer edits", () => {
       const seed = 'echo BEFORE\n: "$((cat) <<E\nx\nE\n)"\necho AFTER\n';
       for (const [remove, insert, valid] of [

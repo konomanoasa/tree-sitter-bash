@@ -128,14 +128,14 @@
     !fragment) @number
   (arithmetic_number
     [
-      (literal_prefix
+      (base_prefix
         !fragment)
       (number_digits
         !fragment)
     ] @number)
   (arithmetic_number
     [
-      (literal_prefix
+      (base_prefix
         fragment: (lexeme_fragment) @number)
       (number_digits
         fragment: (lexeme_fragment) @number)

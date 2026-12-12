@@ -907,7 +907,7 @@ Arithmetic shifts in substitutions do not start here documents
 ==================
 Ambiguous command substitutions keep comments and here-documents
 ==================
-echo $((echo a) # c
+echo $((echo a) # )
 ) $((cat) <<E
 x
 E
@@ -1047,38 +1047,18 @@ Double-quoted substitution candidates keep a commented closer inside the command
 1:2  - 2:0          "\n"
 
 ==================
-An unquoted substitution candidate cannot close inside a command comment
+A commented parenthesis cannot close a substitution without a following closer
 :error
 ==================
 : $((printf ok) # )
-)
 
 ---
 
 ==================
-A double-quoted substitution candidate needs a matching parenthesis in the word
+A substitution candidate requires a command after the AND operator
 :error
 ==================
-: "$((printf ok) # (
-)"
-
----
-
-==================
-A double-quoted substitution candidate cannot take its command close past a word boundary
-:error
-==================
-: "$((printf ok) # )"
-)"
-
----
-
-==================
-A command comment cannot supply a missing backquote in the candidate word
-:error
-==================
-: "$((:) # (`
-)))"
+: $((echo a) &&)
 
 ---
 

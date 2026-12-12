@@ -1603,6 +1603,44 @@ Subscript candidates share expansions and retain independently neutral nested su
 0:34 - 0:35                         "\""
 
 ==================
+Redirects after an assignment preserve compound values in the prefix and declaration arguments
+==================
+x=y>out b=(one) declare c+=(two)
+
+---
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  assignment: (assignment_word
+                    name: (variable_name)
+                    value: (assignment_value
+                      (literal)))
+                  redirect: (io_redirect
+                    body: (io_file
+                      filename: (word
+                        (literal))))
+                  assignment: (assignment_word
+                    name: (variable_name)
+                    value: (array_assignment
+                      element: (word
+                        (literal))))
+                  name: (declaration_name)
+                  assignment: (assignment_word
+                    name: (variable_name)
+                    operator: (assignment_append)
+                    value: (array_assignment
+                      element: (word
+                        (literal)))))))))))
+    separator: (newline_list)))
+
+==================
 Compound assignment boundaries reject "a=([)\n"
 :error
 ==================
@@ -1623,54 +1661,6 @@ Compound assignment boundaries reject "declare -A a=([x)\n"
 :error
 ==================
 declare -A a=([x)
-
----
-
-==================
-Compound assignment boundaries reject "x=y >out b=(one)\n"
-:error
-==================
-x=y >out b=(one)
-
----
-
-==================
-Compound assignment boundaries reject "x=y>out b=(one)\n"
-:error
-==================
-x=y>out b=(one)
-
----
-
-==================
-Compound assignment boundaries reject "x=y >out c=z b=(one)\n"
-:error
-==================
-x=y >out c=z b=(one)
-
----
-
-==================
-Compound assignment boundaries reject ">out x=y 2>err b=(one)\n"
-:error
-==================
->out x=y 2>err b=(one)
-
----
-
-==================
-Compound assignment boundaries reject "x=() >out declare b=(one)\n"
-:error
-==================
-x=() >out declare b=(one)
-
----
-
-==================
-Compound assignment boundaries reject "x=y >out declare a=x b+=(one)\n"
-:error
-==================
-x=y >out declare a=x b+=(one)
 
 ---
 

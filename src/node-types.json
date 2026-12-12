@@ -1010,7 +1010,7 @@
         "required": false,
         "types": [
           {
-            "type": "literal_prefix",
+            "type": "base_prefix",
             "named": true
           }
         ]
@@ -2213,7 +2213,7 @@
         "required": false,
         "types": [
           {
-            "type": "literal_prefix",
+            "type": "base_prefix",
             "named": true
           }
         ]
@@ -3080,6 +3080,32 @@
   },
   {
     "type": "bang",
+    "named": true,
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "base_prefix",
     "named": true,
     "fields": {
       "fragment": {
@@ -7070,32 +7096,6 @@
   },
   {
     "type": "literal",
-    "named": true,
-    "fields": {
-      "fragment": {
-        "multiple": true,
-        "required": false,
-        "types": [
-          {
-            "type": "lexeme_fragment",
-            "named": true
-          }
-        ]
-      }
-    },
-    "children": {
-      "multiple": true,
-      "required": false,
-      "types": [
-        {
-          "type": "here_document_sequence",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "literal_prefix",
     "named": true,
     "fields": {
       "fragment": {

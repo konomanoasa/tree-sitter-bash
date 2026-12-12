@@ -13,7 +13,7 @@
 #define TREE_SITTER_SERIALIZATION_BUFFER_SIZE 1024
 #endif
 
-#define SCANNER_SERIALIZATION_VERSION 49
+#define SCANNER_SERIALIZATION_VERSION 50
 #define SCANNER_STATE_CAPACITY (TREE_SITTER_SERIALIZATION_BUFFER_SIZE - 1)
 #define ARRAY_COUNT(array) (sizeof(array) / sizeof((array)[0]))
 #define RESERVED_WORD_LENGTH 8
@@ -258,6 +258,8 @@ struct HereDocument {
   size_t declaration_depth;
   size_t input_owner;
   size_t start_after;
+  size_t body_remaining;
+  size_t end_text_length;
   bool quoted;
   bool strip_tabs;
   bool ending;
@@ -436,7 +438,7 @@ static bool is_word_context(enum TokenType symbol) {
 
 static bool assignment_separator_is_valid(const bool *valid) {
   return valid[ASSIGNMENT_SEPARATOR_BEGIN] ||
-    valid[SCALAR_ASSIGNMENT_SEPARATOR_BEGIN];
+    valid[REDIRECTED_ASSIGNMENT_SEPARATOR_BEGIN];
 }
 
 static bool arithmetic_boundary_owner(enum TokenType opener) {
@@ -529,7 +531,8 @@ enum DocumentFlag {
   DOCUMENT_FLAG_ENDING = 4,
   DOCUMENT_FLAG_INHERITED = 8,
   DOCUMENT_FLAG_DELAYED = 16,
-  DOCUMENT_FLAG_MASK = 31,
+  DOCUMENT_FLAG_RENDERED = 32,
+  DOCUMENT_FLAG_MASK = 63,
 };
 
 enum ScannerFlag {
@@ -566,11 +569,16 @@ enum EmissionFlag {
   EMISSION_FLAG_MASK = 127,
 };
 
+static bool rendered_document(const struct HereDocument *document) {
+  return document->body_remaining || document->end_text_length;
+}
+
 static uint8_t document_flags(const struct HereDocument *document) {
   return (uint8_t)((document->quoted ? DOCUMENT_FLAG_QUOTED : 0) |
     (document->strip_tabs ? DOCUMENT_FLAG_STRIP_TABS : 0) |
     (document->ending ? DOCUMENT_FLAG_ENDING : 0) |
     (document->inherited ? DOCUMENT_FLAG_INHERITED : 0) |
+    (rendered_document(document) ? DOCUMENT_FLAG_RENDERED : 0) |
     (document->start_after > 0 ? DOCUMENT_FLAG_DELAYED : 0));
 }
 
@@ -605,6 +613,9 @@ static bool serialize_document(
   return write_state_size(writer, document->input_owner) &&
     (document->start_after == 0 ||
       write_state_size(writer, document->start_after)) &&
+    (!rendered_document(document) ||
+      (write_state_size(writer, document->body_remaining) &&
+        write_state_size(writer, document->end_text_length))) &&
     write_document_delimiter(writer, document);
 }
 
@@ -908,12 +919,17 @@ static bool read_document_body(
   size_t declaration_depth = 0;
   size_t input_owner = 0;
   size_t start_after = 0;
+  size_t body_remaining = 0;
+  size_t end_text_length = 0;
   size_t delimiter_length;
   if (
     (flags & ~DOCUMENT_FLAG_MASK) != 0 ||
     (with_declaration_depth && !read_size(state, &declaration_depth)) ||
     !read_size(state, &input_owner) ||
     ((flags & DOCUMENT_FLAG_DELAYED) != 0 && !read_size(state, &start_after)) ||
+    ((flags & DOCUMENT_FLAG_RENDERED) != 0 &&
+      (!read_size(state, &body_remaining) ||
+        !read_size(state, &end_text_length))) ||
     !read_size(state, &delimiter_length) ||
     delimiter_length > state->length - state->offset
   ) {
@@ -936,6 +952,8 @@ static bool read_document_body(
     .declaration_depth = declaration_depth,
     .input_owner = input_owner,
     .start_after = start_after,
+    .body_remaining = body_remaining,
+    .end_text_length = end_text_length,
     .quoted = (flags & DOCUMENT_FLAG_QUOTED) != 0,
     .strip_tabs = (flags & DOCUMENT_FLAG_STRIP_TABS) != 0,
     .ending = (flags & DOCUMENT_FLAG_ENDING) != 0,
@@ -1773,19 +1791,19 @@ static size_t enclosing_substitution_depth(const struct Scanner *scanner) {
 }
 
 /* Bash expands body text separately; nested pending documents cannot use its lines. */
-static bool substitution_closes_in_body(const struct Scanner *scanner) {
+static bool
+at_body_substitution_depth(const struct Scanner *scanner, size_t depth) {
   size_t owner = source_input_owner(scanner);
   if (owner == 0) return false;
   const struct SourceContext *context = &scanner->contexts[owner - 1];
   return is_here_document_context(context->opener) &&
     enclosing_substitution_depth(scanner) ==
-    context->substitution_depth + scanner->active.backquote_depth;
+    context->substitution_depth + scanner->active.backquote_depth + depth;
 }
 
 enum SubstitutionHost {
   SUBSTITUTION_HOST_WORD,
-  SUBSTITUTION_HOST_QUOTED,
-  SUBSTITUTION_HOST_BRACED,
+  SUBSTITUTION_HOST_NESTED,
   SUBSTITUTION_HOST_PATTERN,
 };
 
@@ -1818,7 +1836,7 @@ static enum SubstitutionHost
 substitution_host_after(enum SubstitutionHost host, enum TokenType opener) {
   switch (opener) {
     case DQ_OPEN:
-      return SUBSTITUTION_HOST_QUOTED;
+      return SUBSTITUTION_HOST_NESTED;
     case EXTGLOB_OPEN:
     case EXTGLOB_OPERATOR_BEGIN:
       return host == SUBSTITUTION_HOST_WORD ? SUBSTITUTION_HOST_PATTERN : host;
@@ -1833,7 +1851,7 @@ substitution_host_after(enum SubstitutionHost host, enum TokenType opener) {
     case ARITHMETIC_EXPANSION_OPEN:
     case BRACKET_ARITHMETIC_OPEN:
       return host == SUBSTITUTION_HOST_PATTERN ? host
-                                               : SUBSTITUTION_HOST_BRACED;
+                                               : SUBSTITUTION_HOST_NESTED;
     default:
       return host;
   }
@@ -2069,13 +2087,47 @@ static void finish_active_document(struct Scanner *scanner) {
   scanner->sequence_end_pending = true;
 }
 
+struct RenderedNewline {
+  size_t output;
+  size_t source;
+};
+
 struct ByteBuffer {
   char *data;
   size_t length;
   size_t capacity;
   size_t limit;
   bool failed;
+  struct RenderedNewline *newlines;
+  size_t newline_count;
+  size_t newline_capacity;
 };
+
+static void clear_byte_buffer(struct ByteBuffer *buffer) {
+  ts_free(buffer->data);
+  ts_free(buffer->newlines);
+}
+
+static bool record_rendered_newline(
+  struct ByteBuffer *buffer,
+  size_t output,
+  size_t source
+) {
+  struct RenderedNewline *lines = source_grow(
+    buffer->newlines,
+    &buffer->newline_capacity,
+    buffer->newline_count + 1,
+    sizeof(*lines)
+  );
+  if (!lines) {
+    buffer->failed = true;
+    return false;
+  }
+  buffer->newlines = lines;
+  lines[buffer->newline_count++] =
+    (struct RenderedNewline){.output = output, .source = source};
+  return true;
+}
 
 static bool grow_byte_buffer(struct ByteBuffer *buffer, size_t minimum) {
   if (buffer->limit != 0 && minimum > buffer->limit) {
@@ -2139,6 +2191,17 @@ append_bytes(struct ByteBuffer *buffer, const uint8_t *bytes, size_t length) {
 
 static bool append_byte(struct ByteBuffer *buffer, uint8_t byte) {
   return append_bytes(buffer, &byte, 1);
+}
+
+static bool render_buffer(struct ByteBuffer *out, const struct ByteBuffer *in) {
+  size_t start = out->length;
+  if (!append_bytes(out, (const uint8_t *)in->data, in->length)) return false;
+  for (size_t i = 0; i < in->newline_count; i++) {
+    const struct RenderedNewline *line = &in->newlines[i];
+    if (!record_rendered_newline(out, start + line->output, line->source))
+      return false;
+  }
+  return true;
 }
 
 static bool
@@ -3802,7 +3865,7 @@ enum CommandPosition {
   COMMAND_POSITION_START,
   COMMAND_POSITION_REDIRECT_PREFIX,
   COMMAND_POSITION_ASSIGNMENT_PREFIX,
-  COMMAND_POSITION_SCALAR_PREFIX,
+  COMMAND_POSITION_REDIRECTED_ASSIGNMENT_PREFIX,
   COMMAND_POSITION_WORD,
   COMMAND_POSITION_CLOSED,
   COMMAND_POSITION_FOR_NAME,
@@ -4137,18 +4200,16 @@ static bool finish_command_word(
   }
   bool coproc = position == COMMAND_POSITION_COPROC_NAME ||
     position == COMMAND_POSITION_COPROC_COMMAND;
-  bool assignment_position = command_assignment_position(position);
+  bool redirected = position == COMMAND_POSITION_REDIRECTED_ASSIGNMENT_PREFIX;
   bool at_command_start = command_reserved_position(position);
   if (
-    (assignment_position || position == COMMAND_POSITION_SCALAR_PREFIX) &&
+    (redirected || command_assignment_position(position)) &&
     !in_case_header &&
     word->head == COMMAND_WORD_ASSIGNMENT
   ) {
     reset_command_position(
       command,
-      position == COMMAND_POSITION_SCALAR_PREFIX
-        ? COMMAND_POSITION_SCALAR_PREFIX
-        : COMMAND_POSITION_ASSIGNMENT_PREFIX
+      redirected ? position : COMMAND_POSITION_ASSIGNMENT_PREFIX
     );
     return true;
   }
@@ -4178,7 +4239,7 @@ static bool finish_command_word(
 
 static void begin_command_redirect(struct CommandTracker *command) {
   if (command->position == COMMAND_POSITION_ASSIGNMENT_PREFIX)
-    command->position = COMMAND_POSITION_SCALAR_PREFIX;
+    command->position = COMMAND_POSITION_REDIRECTED_ASSIGNMENT_PREFIX;
   else if (command_assignment_position(command->position))
     command->position = COMMAND_POSITION_REDIRECT_PREFIX;
   command->redirect_operand = true;
@@ -4364,15 +4425,13 @@ struct CommandStart {
   bool first_word_is_reserved_candidate;
 };
 
-static bool match_here_document_delimiter_character(
+static bool match_delimiter_bytes(
   const struct HereDocument *document,
   size_t *offset,
-  int32_t character
+  const void *bytes,
+  size_t length
 ) {
-  uint8_t bytes[4];
-  size_t length;
   if (
-    !encode_utf8_scalar(character, bytes, &length) ||
     length > document->delimiter_length - *offset ||
     memcmp(document->delimiter + *offset, bytes, length) != 0
   ) {
@@ -4380,6 +4439,17 @@ static bool match_here_document_delimiter_character(
   }
   *offset += length;
   return true;
+}
+
+static bool match_here_document_delimiter_character(
+  const struct HereDocument *document,
+  size_t *offset,
+  int32_t character
+) {
+  uint8_t bytes[4];
+  size_t length;
+  return encode_utf8_scalar(character, bytes, &length) &&
+    match_delimiter_bytes(document, offset, bytes, length);
 }
 
 static bool
@@ -4511,7 +4581,17 @@ static bool here_document_input_init(
       .frame = document_frame,
       .at_line_start = snapshot.stages[snapshot.stage_count - 1].at_line_start,
     };
-    if (!logical_init_at(&boundary->view, native, &snapshot, 0, false, limit)) {
+    if (rendered_document(document)) {
+      boundary->matched = true;
+      boundary->end = document->body_remaining;
+    } else if (!logical_init_at(
+                 &boundary->view,
+                 native,
+                 &snapshot,
+                 0,
+                 false,
+                 limit
+               )) {
       goto failure;
     }
     input->count += 1;
@@ -4713,7 +4793,7 @@ static bool inherit_lookahead_documents(
   )
     known = known || input->pending.data[index].start_after == after;
   bool dropped =
-    !in_substitution && substitution_closes_in_body(input->scanner);
+    !in_substitution && at_body_substitution_depth(input->scanner, 0);
   size_t retained = 0;
   for (size_t index = 0; index < pending->count; index++) {
     struct HereDocument document = pending->data[index];
@@ -4940,7 +5020,7 @@ static enum HereDocumentLineKind read_here_document_line(
     return HERE_DOCUMENT_LINE_END_OF_INPUT;
   }
   size_t delimiter_offset = 0;
-  bool matches = true;
+  bool matches = !rendered_document(document);
   while (view.result == SOURCE_CHARACTER) {
     int32_t character = view.lexer.lookahead;
     if (character == SOURCE_BACKQUOTE_BOUNDARY) {
@@ -5041,6 +5121,17 @@ static bool scan_delimiter_quoted_value(
       return false;
     }
     lexer->advance(lexer, false);
+    if (
+      character == '\n' &&
+      delimiter &&
+      !dollar &&
+      !record_rendered_newline(
+        delimiter,
+        delimiter->length,
+        lexer_raw_position(lexer)
+      )
+    )
+      return false;
   }
   return false;
 }
@@ -5202,7 +5293,11 @@ static bool append_delimiter_quoted_value(
   bool complete = scan_delimiter_quoted_value(lexer, &value, dollar, &nul);
   bool accepted = complete && !value.failed;
   spelling->value.failed |= value.failed;
-  if (accepted && parameter) {
+  if (accepted && !dollar && !spelling->remove_quotes && !spelling->truncated) {
+    accepted = append_byte(&spelling->value, '\'') &&
+      render_buffer(&spelling->value, &value) &&
+      append_byte(&spelling->value, '\'');
+  } else if (accepted && parameter) {
     for (size_t index = 0; accepted && index < value.length; index++)
       accepted = append_delimiter_byte(spelling, (uint8_t)value.data[index]);
   } else if (accepted && value.length == 1 && value.data[0] == '\'') {
@@ -5223,7 +5318,7 @@ static bool append_delimiter_quoted_value(
     if (accepted) accepted = append_delimiter_character(spelling, '\'');
   }
   if (accepted && parameter && nul) spelling->truncated = true;
-  ts_free(value.data);
+  clear_byte_buffer(&value);
   return accepted;
 }
 
@@ -5260,8 +5355,20 @@ static bool append_delimiter_backquote(
     while (
       accepted && source.result == SOURCE_CHARACTER && source.consumed < end
     ) {
-      accepted = append_delimiter_character(spelling, source.lexer.lookahead);
+      int32_t c = source.lexer.lookahead;
+      accepted = append_delimiter_character(spelling, c);
       source.lexer.advance(&source.lexer, false);
+      if (
+        accepted &&
+        c == '\n' &&
+        !spelling->truncated &&
+        !spelling->remove_quotes
+      )
+        accepted = record_rendered_newline(
+          &spelling->value,
+          spelling->value.length,
+          source.consumed
+        );
     }
     accepted = accepted && source.result != SOURCE_FAILURE;
   }
@@ -5310,11 +5417,13 @@ struct RenderDocuments {
   size_t capacity;
   size_t depth;
   size_t body_end;
+  size_t limit;
 };
 
 struct RenderToken {
   struct ByteBuffer text;
   struct RenderDocument *document;
+  size_t source_newline;
   bool word;
   bool arithmetic;
   bool descriptor;
@@ -5331,10 +5440,6 @@ struct RenderInput {
 
 static bool render_text(struct ByteBuffer *out, const char *text) {
   return append_bytes(out, (const uint8_t *)text, strlen(text));
-}
-
-static bool render_buffer(struct ByteBuffer *out, const struct ByteBuffer *in) {
-  return append_bytes(out, (const uint8_t *)in->data, in->length);
 }
 
 static bool render_spells(const struct ByteBuffer *word, const char *text) {
@@ -5359,7 +5464,7 @@ static bool render_take(struct RenderInput *in, const char *text) {
 
 static void render_clear(struct RenderInput *in) {
   for (size_t i = 0; i < in->count; i++) {
-    ts_free(in->tokens[i].text.data);
+    clear_byte_buffer(&in->tokens[i].text);
   }
   ts_free(in->tokens);
 }
@@ -5368,7 +5473,7 @@ static void render_documents_clear(struct RenderDocuments *documents) {
   for (size_t i = 0; i < documents->count; i++) {
     struct RenderDocument *document = documents->data[i];
     clear_document(&document->document);
-    ts_free(document->body.data);
+    clear_byte_buffer(&document->body);
     ts_free(document);
   }
   ts_free(documents->data);
@@ -5387,6 +5492,7 @@ render_document_add(struct RenderDocuments *documents) {
   struct RenderDocument *document = ts_calloc(1, sizeof(*document));
   if (document == NULL) return NULL;
   document->depth = documents->depth;
+  document->body.limit = documents->limit;
   documents->data[documents->count++] = document;
   return document;
 }
@@ -5414,7 +5520,6 @@ static bool render_document_body(
   TSLexer *lexer,
   struct RenderDocument *token
 ) {
-  token->body.limit = SCANNER_STATE_CAPACITY;
   for (;;) {
     size_t before = token->body.length;
     enum HereDocumentLineKind kind = read_here_document_line(
@@ -5428,6 +5533,8 @@ static bool render_document_body(
       probe_fail(lexer);
       return false;
     }
+    bool newline = token->body.length > before &&
+      token->body.data[token->body.length - 1] == '\n';
     if (
       kind == HERE_DOCUMENT_LINE_DELIMITER ||
       kind == HERE_DOCUMENT_LINE_END_OF_INPUT
@@ -5439,8 +5546,23 @@ static bool render_document_body(
                token->document.delimiter,
                token->document.delimiter_length
              ) &&
-        render_text(&token->body, "\n");
+        render_text(&token->body, "\n") &&
+        (!newline ||
+          record_rendered_newline(
+            &token->body,
+            token->body.length,
+            lexer_raw_position(lexer)
+          ));
     }
+    if (
+      newline &&
+      !record_rendered_newline(
+        &token->body,
+        token->body.length,
+        lexer_raw_position(lexer)
+      )
+    )
+      return false;
   }
 }
 
@@ -5582,7 +5704,7 @@ static bool render_array_assignment(
     size_t end = lexer_raw_position(lexer);
     probe_seek(lexer, start);
     struct DelimiterSpelling word = {
-      .value = {.limit = SCANNER_STATE_CAPACITY},
+      .value = {.limit = documents->limit},
       .documents = documents
     };
     enum DelimiterReadResult read = read_delimiter_spelling(
@@ -5600,7 +5722,7 @@ static bool render_array_assignment(
     bool ok = read == DELIMITER_READ_WORD &&
       (first || render_text(out, " ")) &&
       render_buffer(out, &word.value);
-    ts_free(word.value.data);
+    clear_byte_buffer(&word.value);
     if (!ok) return false;
     first = false;
   }
@@ -5615,7 +5737,7 @@ static bool render_word(
   struct DelimiterFrame frame
 ) {
   struct DelimiterSpelling word = {
-    .value = {.limit = SCANNER_STATE_CAPACITY},
+    .value = {.limit = documents->limit},
     .documents = documents
   };
   enum DelimiterReadResult read =
@@ -5928,6 +6050,7 @@ static bool render_tokens(
     }
     if (is_one_of(c, "();|&<>\n")) {
       lexer->advance(lexer, false);
+      if (c == '\n') token->source_newline = lexer_raw_position(lexer);
       if (is_one_of(c, "<>") && lexer->lookahead == '(') {
         probe_seek(lexer, start);
       } else {
@@ -6123,11 +6246,12 @@ static bool render_redirection(
       is_decimal_digit(target->text.data[zeros + 1])
     )
       zeros++;
-  return append_bytes(
-           out,
-           (const uint8_t *)target->text.data + zeros,
-           target->text.length - zeros
-         ) &&
+  return (zeros == 0 ? render_buffer(out, &target->text)
+                     : append_bytes(
+                         out,
+                         (const uint8_t *)target->text.data + zeros,
+                         target->text.length - zeros
+                       )) &&
     (!here ||
       (target->document != NULL &&
         target->document->body_read &&
@@ -6159,11 +6283,11 @@ static bool render_nested_command(
   struct ByteBuffer *bodies,
   size_t depth
 ) {
-  struct ByteBuffer body = {.limit = SCANNER_STATE_CAPACITY};
+  struct ByteBuffer body = {.limit = out->limit};
   bool ok =
     render_command(in, &body, bodies, depth) && render_buffer(out, &body);
   out->failed |= body.failed;
-  ts_free(body.data);
+  clear_byte_buffer(&body);
   return ok;
 }
 
@@ -6259,7 +6383,7 @@ static bool
 render_group(struct RenderInput *in, struct ByteBuffer *out, size_t depth) {
   bool brace = render_take(in, "{");
   if (!brace) in->next++;
-  struct ByteBuffer group = {.limit = SCANNER_STATE_CAPACITY};
+  struct ByteBuffer group = {.limit = out->limit};
   bool ok =
     render_list(in, &group, depth) && render_take(in, brace ? "}" : ")");
   bool separated =
@@ -6269,7 +6393,7 @@ render_group(struct RenderInput *in, struct ByteBuffer *out, size_t depth) {
     render_buffer(out, &group) &&
     render_text(out, brace ? (separated ? " }" : "; }") : " )");
   out->failed |= group.failed;
-  ts_free(group.data);
+  clear_byte_buffer(&group);
   return ok;
 }
 
@@ -6385,7 +6509,7 @@ static bool render_command(
   else if (render_is(in, "for") || render_is(in, "select"))
     ok = render_iteration(in, out, depth);
   else compound = false;
-  struct ByteBuffer redirects = {.limit = SCANNER_STATE_CAPACITY};
+  struct ByteBuffer redirects = {.limit = out->limit};
   while (ok && in->next < in->count) {
     const struct RenderToken *token = &in->tokens[in->next];
     if (render_descriptor(in)) {
@@ -6407,7 +6531,7 @@ static bool render_command(
     ok = (out->length == 0 || render_text(out, " ")) &&
       render_buffer(out, &redirects);
   out->failed |= redirects.failed;
-  ts_free(redirects.data);
+  clear_byte_buffer(&redirects);
   return ok && out->length > 0;
 }
 
@@ -6433,8 +6557,8 @@ render_list(struct RenderInput *in, struct ByteBuffer *out, size_t depth) {
   if (render_stop(in)) return false;
   bool piped = false;
   for (;;) {
-    struct ByteBuffer command = {.limit = SCANNER_STATE_CAPACITY};
-    struct ByteBuffer bodies = {.limit = SCANNER_STATE_CAPACITY};
+    struct ByteBuffer command = {.limit = out->limit};
+    struct ByteBuffer bodies = {.limit = out->limit};
     size_t start = in->next;
     bool ok = piped || render_pipeline_prefix(in, out);
     bool empty = in->next > start &&
@@ -6444,7 +6568,8 @@ render_list(struct RenderInput *in, struct ByteBuffer *out, size_t depth) {
         (render_command(in, &command, &bodies, depth) &&
           render_buffer(out, &command)));
     out->failed |= command.failed;
-    ts_free(command.data);
+    clear_byte_buffer(&command);
+    size_t source_newline = 0;
     const char *join = "";
     const char *after_body = "";
     bool trailing = false;
@@ -6456,6 +6581,7 @@ render_list(struct RenderInput *in, struct ByteBuffer *out, size_t depth) {
       } else if (render_take(in, "\n")) {
         join = bodies.length == 0 ? "\n" : "";
         after_body = "\n";
+        source_newline = in->tokens[in->next - 1].source_newline;
       } else if (render_take(in, "&")) {
         join = " &";
         after_body = "  ";
@@ -6479,8 +6605,12 @@ render_list(struct RenderInput *in, struct ByteBuffer *out, size_t depth) {
     }
     bool done = render_stop(in);
     if (ok && (!done || trailing)) ok = render_text(out, join);
+    if (ok && !done && source_newline && !bodies.length)
+      ok = record_rendered_newline(out, out->length, source_newline);
     if (ok && bodies.length > 0) {
       ok = render_text(out, "\n") &&
+        (!source_newline ||
+          record_rendered_newline(out, out->length, source_newline)) &&
         render_buffer(out, &bodies) &&
         (done ? (!trailing || render_text(out, " "))
               : render_text(out, after_body));
@@ -6494,8 +6624,63 @@ render_list(struct RenderInput *in, struct ByteBuffer *out, size_t depth) {
       ok = render_text(out, " ");
     }
     out->failed |= bodies.failed;
-    ts_free(bodies.data);
+    clear_byte_buffer(&bodies);
     if (!ok || done) return ok;
+  }
+}
+
+struct CandidateDocument {
+  struct LogicalLexer source;
+  struct HereDocument *document;
+  size_t line;
+  size_t offset;
+  bool matches;
+  bool found;
+  bool rendered;
+};
+
+static void candidate_line_end(struct CandidateDocument *body, size_t end) {
+  if (
+    end >= body->line &&
+    body->matches &&
+    body->offset == body->document->delimiter_length
+  ) {
+    if (body->rendered) {
+      body->document->body_remaining = body->line;
+      body->document->end_text_length = end - body->line;
+    }
+    body->found = true;
+  }
+  body->line = end + 1;
+  body->offset = 0;
+  body->matches = true;
+}
+
+// A retained command separator splits the source span. A generated newline
+// without a source separator cannot produce a terminator node.
+static void match_rendered_command(
+  struct CandidateDocument *body,
+  const struct ByteBuffer *out
+) {
+  body->rendered = true;
+  size_t start = 0;
+  for (size_t index = 0; index <= out->newline_count; index++) {
+    size_t end = index == out->newline_count ? out->length
+                                             : out->newlines[index].output - 1;
+    if (body->matches && end > start) {
+      const char *bytes = out->data + start;
+      body->matches = !memchr(bytes, '\n', end - start) &&
+        match_delimiter_bytes(
+          body->document,
+          &body->offset,
+          bytes,
+          end - start
+        );
+    }
+    if (index == out->newline_count) break;
+    candidate_line_end(body, out->newlines[index].source - 1);
+    if (body->found) return;
+    start = end + 1;
   }
 }
 
@@ -6509,9 +6694,9 @@ static bool render_delimiter_command(
   int32_t introducer,
   int32_t opener
 ) {
+  struct ByteBuffer out = {.limit = spelling->documents->limit};
   struct RenderInput in = {.documents = spelling->documents};
   in.documents->depth++;
-  struct ByteBuffer out = {.limit = SCANNER_STATE_CAPACITY};
   bool reply = opener == '{' && lexer->lookahead == '|';
   if (reply) lexer->advance(lexer, false);
   bool ok = render_tokens(scanner, lexer, end, force_extglob, inherited, &in);
@@ -6534,8 +6719,11 @@ static bool render_delimiter_command(
         ok && append_delimiter_character(spelling, reply && filled ? '|' : ' ');
     else if (filled && out.data[0] == '(')
       ok = ok && append_delimiter_character(spelling, ' ');
-    for (size_t i = 0; ok && i < out.length; i++)
-      ok = append_delimiter_byte(spelling, (uint8_t)out.data[i]);
+    if (ok && !spelling->remove_quotes && !spelling->truncated)
+      ok = render_buffer(&spelling->value, &out);
+    else
+      for (size_t i = 0; ok && i < out.length; i++)
+        ok = append_delimiter_byte(spelling, (uint8_t)out.data[i]);
     if (opener == '{' && filled) {
       if (newline || !background)
         ok = ok && append_delimiter_character(spelling, newline ? '\n' : ';');
@@ -6547,7 +6735,7 @@ static bool render_delimiter_command(
   for (size_t i = 0; i < in.documents->count; i++)
     out.failed |= in.documents->data[i]->body.failed;
   if (out.failed) probe_fail(lexer);
-  ts_free(out.data);
+  clear_byte_buffer(&out);
   in.documents->depth--;
   render_clear(&in);
   return ok;
@@ -6799,6 +6987,17 @@ static enum DelimiterReadResult read_delimiter_spelling(
       break;
     }
     accepted = append_delimiter_character(spelling, character);
+    if (
+      accepted &&
+      character == '\n' &&
+      !spelling->truncated &&
+      !spelling->remove_quotes
+    )
+      accepted = record_rendered_newline(
+        &spelling->value,
+        spelling->value.length,
+        lexer_raw_position(lexer)
+      );
   }
   ts_free(frames.data);
   if (spelling->escaped)
@@ -6852,6 +7051,7 @@ static enum DelimiterReadResult read_rendered_delimiter(
     force_extglob,
     (struct DelimiterFrame){.end = end}
   );
+  ts_free(spelling.value.newlines);
   if (result != DELIMITER_READ_WORD) {
     ts_free(spelling.value.data);
     return result;
@@ -6875,7 +7075,7 @@ static enum DelimiterReadResult read_here_document_delimiter(
   struct HereDocument *document,
   bool force_extglob
 ) {
-  struct RenderDocuments documents = {0};
+  struct RenderDocuments documents = {.limit = SCANNER_STATE_CAPACITY};
   enum DelimiterReadResult result = read_rendered_delimiter(
     lexer,
     scanner,
@@ -7586,13 +7786,14 @@ static bool classify_word_separator(
   const bool *valid_symbols
 ) {
   lexer->mark_end(lexer);
-  bool scalar = !valid_symbols[ASSIGNMENT_SEPARATOR_BEGIN] &&
-    valid_symbols[SCALAR_ASSIGNMENT_SEPARATOR_BEGIN];
-  struct SeparatorTarget target = scan_separator_target(scanner, lexer, scalar);
+  bool redirected = !valid_symbols[ASSIGNMENT_SEPARATOR_BEGIN] &&
+    valid_symbols[REDIRECTED_ASSIGNMENT_SEPARATOR_BEGIN];
+  struct SeparatorTarget target =
+    scan_separator_target(scanner, lexer, redirected);
 
   if (target.assignment) {
-    enum TokenType symbol =
-      scalar ? SCALAR_ASSIGNMENT_SEPARATOR_BEGIN : ASSIGNMENT_SEPARATOR_BEGIN;
+    enum TokenType symbol = redirected ? REDIRECTED_ASSIGNMENT_SEPARATOR_BEGIN
+                                       : ASSIGNMENT_SEPARATOR_BEGIN;
     if (valid_symbols[symbol]) {
       lexer->result_symbol = symbol;
       return true;
@@ -7986,7 +8187,6 @@ static bool record_arithmetic_expansion(
 
 enum EmbeddedFrameKind {
   EMBEDDED_SOURCE,
-  EMBEDDED_WORD,
   EMBEDDED_SUBSCRIPT,
   EMBEDDED_PARENTHESES,
   EMBEDDED_SUBSTITUTION_SOURCE,
@@ -8025,16 +8225,10 @@ enum EmbeddedDocumentScan {
   DOCUMENT_SCAN_TO_SUBSTITUTION_END,
 };
 
-enum ParenthesisCount {
-  COUNT_NESTED_SYNTAX,
-  COUNT_WORD_SPELLING,
-  COUNT_OUTSIDE_COMMENTS,
-};
-
 struct EmbeddedSkip {
   size_t expansion_closer_budget;
   enum EmbeddedDocumentScan document_scan;
-  enum ParenthesisCount parenthesis_count;
+  struct CandidateDocument *body;
   struct EmbeddedFrame *frames;
   size_t frame_count;
   size_t frame_capacity;
@@ -8092,7 +8286,7 @@ embedded_host(const struct EmbeddedSkip *skip, enum SubstitutionHost host) {
         host = substitution_host_after(host, EXTGLOB_OPEN);
         break;
       case EMBEDDED_SOURCE:
-        if (frame->closer == '"') host = SUBSTITUTION_HOST_QUOTED;
+        if (frame->closer == '"') host = substitution_host_after(host, DQ_OPEN);
         else if (frame->closer == '}' || frame->closer == ']')
           host = substitution_host_after(host, PARAMETER_OPEN);
         break;
@@ -8181,11 +8375,6 @@ static bool embedded_push_frame(
     .closer = closer,
     .kind = kind,
     .quote = quote,
-    .raw_end = closer == '"' &&
-        skip->frame_count > 0 &&
-        frames[skip->frame_count - 1].kind == EMBEDDED_WORD
-      ? frames[skip->frame_count - 1].raw_end
-      : 0,
     .arithmetic_visible = kind == EMBEDDED_SOURCE &&
       closer == '}' &&
       (skip->frame_count == 0 ||
@@ -8946,15 +9135,14 @@ struct EmbeddedRoles {
 };
 
 static struct EmbeddedRoles embedded_roles(
-  const struct EmbeddedSkip *skip,
-  const struct EmbeddedFrame *frame
+  const struct EmbeddedFrame *frame,
+  bool substitution_word_context
 ) {
   struct EmbeddedRoles roles = {
     .conditional = frame->kind == EMBEDDED_CONDITIONAL,
     .array = frame->kind == EMBEDDED_ARRAY,
   };
   roles.in_command = frame->kind != EMBEDDED_SOURCE &&
-    frame->kind != EMBEDDED_WORD &&
     frame->kind != EMBEDDED_SUBSCRIPT &&
     frame->kind != EMBEDDED_PARENTHESES &&
     frame->kind != EMBEDDED_SUBSTITUTION_SOURCE &&
@@ -8963,8 +9151,7 @@ static struct EmbeddedRoles embedded_roles(
   roles.word_context = roles.in_command ||
     roles.conditional ||
     roles.array ||
-    (frame->kind == EMBEDDED_SUBSTITUTION_SOURCE &&
-      skip->parenthesis_count == COUNT_OUTSIDE_COMMENTS);
+    (frame->kind == EMBEDDED_SUBSTITUTION_SOURCE && substitution_word_context);
   return roles;
 }
 
@@ -8979,12 +9166,12 @@ static bool embedded_documents_deferred(const struct EmbeddedWalk *walk) {
 static void embedded_step(
   struct EmbeddedWalk *walk,
   struct EmbeddedFrame *frame,
+  struct EmbeddedRoles roles,
   struct CaseTracker *active_case,
   int32_t character
 ) {
   TSLexer *lexer = walk->lexer;
   struct EmbeddedSkip *skip = walk->skip;
-  struct EmbeddedRoles roles = embedded_roles(skip, frame);
   bool in_command = roles.in_command;
   bool conditional = roles.conditional;
   bool array = roles.array;
@@ -9142,6 +9329,76 @@ static void embedded_close_word(
   }
 }
 
+static void
+candidate_source_until(struct CandidateDocument *body, size_t position) {
+  struct LogicalLexer *source = &body->source;
+  while (
+    !body->found &&
+    source->result == SOURCE_CHARACTER &&
+    source->lexer.lookahead != SOURCE_BACKQUOTE_BOUNDARY &&
+    logical_lookahead_position(source) < position
+  ) {
+    int32_t c = source->lexer.lookahead;
+    if (c == '\n') candidate_line_end(body, logical_lookahead_position(source));
+    else if (body->matches)
+      body->matches = match_here_document_delimiter_character(
+        body->document,
+        &body->offset,
+        c
+      );
+    source->lexer.advance(&source->lexer, false);
+  }
+}
+
+static bool candidate_command(
+  const struct Scanner *scanner,
+  TSLexer *lexer,
+  struct CandidateDocument *body,
+  bool quoted
+) {
+  size_t start = probe_position(lexer);
+  if (!advance_before_parenthesis(lexer)) return false;
+  lexer->advance(lexer, false);
+  size_t content = probe_position(lexer);
+  if (
+    lexer->lookahead == '(' ||
+    skip_embedded_construct(scanner, lexer, ')', false) !=
+      ARITHMETIC_VALIDATION_VALID ||
+    lookahead_is_pending(lexer)
+  ) {
+    probe_seek(lexer, start);
+    return false;
+  }
+  size_t end = lexer_raw_position(lexer);
+  probe_seek(lexer, content);
+  struct RenderDocuments documents = {0};
+  struct DelimiterSpelling spelling = {.documents = &documents};
+  bool ok = render_delimiter_command(
+    scanner,
+    lexer,
+    end,
+    &spelling,
+    false,
+    quoted,
+    '$',
+    '('
+  );
+  if (ok) match_rendered_command(body, &spelling.value);
+  clear_byte_buffer(&spelling.value);
+  render_documents_clear(&documents);
+  if (!ok) {
+    probe_seek(lexer, start);
+    return false;
+  }
+  struct LogicalLexer *source = &body->source;
+  // The initial walk can take a body's # for a comment and miss the opener.
+  // A closer consumed by a nested command cannot also bound the candidate.
+  if (end >= source->limit) source->limit = 0;
+  while (source->result == SOURCE_CHARACTER && source->consumed < end)
+    source->lexer.advance(&source->lexer, false);
+  return true;
+}
+
 static enum ArithmeticValidation resume_embedded_construct(
   const struct Scanner *scanner,
   TSLexer *lexer,
@@ -9166,12 +9423,32 @@ static enum ArithmeticValidation resume_embedded_construct(
     return ARITHMETIC_VALIDATION_RESOURCE_FAILURE;
   }
 
+  bool substitution_word_context =
+    skip->document_scan == DOCUMENT_SCAN_TO_SUBSTITUTION_END &&
+    !skip->body &&
+    !unexpanded_context(scanner);
   while (
     walk.result == ARITHMETIC_VALIDATION_VALID &&
     skip->frame_count > 0 &&
     skip->document_scan != DOCUMENT_SCAN_FOUND_REDIRECT
   ) {
     struct EmbeddedFrame *frame = &skip->frames[skip->frame_count - 1];
+    if (skip->body) {
+      size_t position = lexer_raw_position(lexer);
+      size_t limit = skip->body->source.limit;
+      if (limit && (skip->body->found || position >= limit - 1)) break;
+      candidate_source_until(skip->body, position);
+      if (skip->body->found) {
+        if (limit) break;
+        skip->body = NULL;
+        substitution_word_context = !unexpanded_context(scanner);
+      } else if (
+        lexer->lookahead == '$' &&
+        frame->closer != '`' &&
+        candidate_command(scanner, lexer, skip->body, frame->closer == '"')
+      )
+        continue;
+    }
     if (frame->raw_end && lexer_raw_position(lexer) >= frame->raw_end) {
       embedded_pop_frame(skip, lexer);
       continue;
@@ -9181,7 +9458,8 @@ static enum ArithmeticValidation resume_embedded_construct(
       break;
     }
 
-    struct EmbeddedRoles roles = embedded_roles(skip, frame);
+    struct EmbeddedRoles roles =
+      embedded_roles(frame, substitution_word_context);
     int32_t character = lexer->lookahead;
     // Delimiter rendering reuses the word boundaries found by this walk.
     if (lookahead->length != 0) {
@@ -9210,7 +9488,7 @@ static enum ArithmeticValidation resume_embedded_construct(
     // Bash counts a candidate's parentheses without reading its backquotes.
     if (
       frame->closer == '`' &&
-      (skip->parenthesis_count != COUNT_NESTED_SYNTAX ||
+      (skip->document_scan == DOCUMENT_SCAN_TO_SUBSTITUTION_END ||
         unexpanded_context(scanner))
     ) {
       if (character == SOURCE_BACKQUOTE_BOUNDARY)
@@ -9222,15 +9500,10 @@ static enum ArithmeticValidation resume_embedded_construct(
     if (
       (roles.word_context ||
         parameter_word ||
-        frame->kind == EMBEDDED_WORD ||
         frame->kind == EMBEDDED_PARENTHESES) &&
       embedded_word_group(&walk, roles.word_context, parameter_word)
     )
       continue;
-    if (frame->kind == EMBEDDED_WORD && is_token_delimiter(lexer)) {
-      embedded_pop_frame(skip, lexer);
-      continue;
-    }
     embedded_close_word(lexer, frame, roles);
     bool array_assignment = roles.in_command &&
       character == '(' &&
@@ -9256,7 +9529,7 @@ static enum ArithmeticValidation resume_embedded_construct(
       lexer->advance(lexer, false);
       embedded_walk_push(&walk, ')', EMBEDDED_ARRAY);
     } else {
-      embedded_step(&walk, frame, active_case, character);
+      embedded_step(&walk, frame, roles, active_case, character);
     }
   }
 
@@ -9442,9 +9715,8 @@ read_arithmetic_word(TSLexer *lexer, enum TokenType *prefix) {
     state = arithmetic_word_after(state, ch);
     lexer->advance(lexer, false);
     if (prefix && state == ARITHMETIC_WORD_HEX_PREFIX) {
-      *prefix = is_hexadecimal_digit(lexer->lookahead)
-        ? LITERAL_PREFIX_BEGIN
-        : BARE_LITERAL_PREFIX_BEGIN;
+      *prefix = is_hexadecimal_digit(lexer->lookahead) ? BASE_PREFIX_BEGIN
+                                                       : BARE_BASE_PREFIX_BEGIN;
       lexer->mark_end(lexer);
     }
   } while (is_name_character(lexer->lookahead));
@@ -10181,7 +10453,7 @@ static bool render_for_arithmetic(
     size_t end = lookahead_input(lexer)->consumed - (field == 2 ? 1 : 0);
     probe_seek(lexer, start);
     struct DelimiterSpelling value = {
-      .value = {.limit = SCANNER_STATE_CAPACITY},
+      .value = {.limit = documents->limit},
       .documents = documents
     };
     enum DelimiterReadResult read = read_delimiter_spelling(
@@ -10200,7 +10472,7 @@ static bool render_for_arithmetic(
     ok = ok &&
       (value.value.length == 0 ? render_text(out, "1")
                                : render_buffer(out, &value.value));
-    ts_free(value.value.data);
+    clear_byte_buffer(&value.value);
     probe_seek(lexer, stop);
     lexer->advance(lexer, false);
     ok = ok && render_text(out, field < 2 ? "; " : "))");
@@ -10220,24 +10492,6 @@ static enum TokenType classify_arithmetic_scan(
   return symbol;
 }
 
-static enum ArithmeticValidation read_counted_parentheses(
-  const struct Scanner *scanner,
-  TSLexer *lexer,
-  size_t start,
-  struct EmbeddedSkip *skip
-) {
-  enum EmbeddedFrameKind kind = skip->parenthesis_count == COUNT_NESTED_SYNTAX
-    ? EMBEDDED_PARENTHESES
-    : EMBEDDED_SUBSTITUTION_SOURCE;
-  probe_seek(lexer, start);
-  if (!embedded_push_frame(skip, ')', kind)) {
-    probe_fail(lexer);
-    return ARITHMETIC_VALIDATION_RESOURCE_FAILURE;
-  }
-  skip->started = true;
-  return resume_embedded_construct(scanner, lexer, ')', false, skip);
-}
-
 static enum ArithmeticValidation resume_command_candidate(
   const struct Scanner *scanner,
   TSLexer *lexer,
@@ -10252,48 +10506,27 @@ static enum ArithmeticValidation resume_command_candidate(
   clear_embedded_skip(skip);
   skip->force_extglob = force_extglob;
   skip->document_scan = DOCUMENT_SCAN_TO_SUBSTITUTION_END;
-  skip->parenthesis_count =
-    unexpanded_context(scanner) ? COUNT_WORD_SPELLING : COUNT_OUTSIDE_COMMENTS;
-  return read_counted_parentheses(scanner, lexer, start, skip);
-}
-
-// Raw position after the matching ')' in this reading, or zero if absent.
-static size_t counted_close(
-  const struct Scanner *scanner,
-  TSLexer *lexer,
-  size_t start,
-  enum ParenthesisCount count
-) {
-  struct EmbeddedSkip skip = {.parenthesis_count = count};
-  enum ArithmeticValidation result =
-    read_counted_parentheses(scanner, lexer, start, &skip);
-  clear_embedded_skip(&skip);
-  return result == ARITHMETIC_VALIDATION_VALID ? lexer_raw_position(lexer) : 0;
-}
-
-// Adjacent text can belong to the same word even after the quote closes.
-static bool quoted_word_reaches(
-  const struct Scanner *scanner,
-  TSLexer *lexer,
-  size_t start,
-  size_t end
-) {
   probe_seek(lexer, start);
-  struct EmbeddedSkip skip = {
-    .started = true,
-    .parenthesis_count = COUNT_WORD_SPELLING
-  };
-  enum ArithmeticValidation result = ARITHMETIC_VALIDATION_RESOURCE_FAILURE;
-  if (embedded_push_frame(&skip, '\0', EMBEDDED_WORD)) {
-    skip.frames[0].raw_end = end;
-    if (embedded_push_frame(&skip, '"', EMBEDDED_SOURCE))
-      result = resume_embedded_construct(scanner, lexer, '"', false, &skip);
+  if (!embedded_push_frame(skip, ')', EMBEDDED_SUBSTITUTION_SOURCE)) {
+    probe_fail(lexer);
+    return ARITHMETIC_VALIDATION_RESOURCE_FAILURE;
   }
-  clear_embedded_skip(&skip);
-  if (result == ARITHMETIC_VALIDATION_RESOURCE_FAILURE) probe_fail(lexer);
-  return result == ARITHMETIC_VALIDATION_VALID &&
-    !lookahead_is_pending(lexer) &&
-    lexer_raw_position(lexer) >= end;
+  skip->started = true;
+  return resume_embedded_construct(scanner, lexer, ')', false, skip);
+}
+
+static struct SubstitutionBoundary
+substitution_boundary(const struct NativeInput *native, size_t end) {
+  // Each nested braced or bracket expansion needs a distinct physical closer.
+  size_t closers = end;
+  if (end <= native->count) {
+    closers = 0;
+    for (size_t index = 0; index < end; index++)
+      if (is_one_of(native->characters[index], "}]")) closers++;
+  }
+  return (
+    struct SubstitutionBoundary
+  ){.remaining = end + 1, .expansion_closers = closers};
 }
 
 static bool ambiguous_command_boundary(
@@ -10305,46 +10538,17 @@ static bool ambiguous_command_boundary(
   struct EmbeddedSkip skip = {.document_scan = DOCUMENT_SCAN_TO_REDIRECT};
   enum ArithmeticValidation result =
     resume_command_candidate(scanner, lexer, start, &skip);
-  size_t end = lexer_raw_position(lexer);
-  size_t command_position = probe_position(lexer);
   bool bounded = skip.document_scan == DOCUMENT_SCAN_TO_SUBSTITUTION_END;
   clear_embedded_skip(&skip);
   if (result != ARITHMETIC_VALIDATION_VALID || lookahead_is_pending(lexer))
     return false;
-  if (bounded) {
-    struct NativeInput *native = lookahead_input(lexer)->native;
-    // Each nested braced or bracket expansion needs a distinct physical closer.
-    size_t closers = end;
-    if (end <= native->count) {
-      closers = 0;
-      for (size_t index = 0; index < end; index++)
-        if (is_one_of(native->characters[index], "}]")) closers++;
-    }
-    scanner->substitution = (struct SubstitutionBoundary){
-      .remaining = end + 1,
-      .expansion_closers = closers
-    };
-    return true;
-  }
-  // The word spelling also counts parentheses in `${`, `$[` and process
-  // substitutions that the structural count skips.
-  if (counted_close(scanner, lexer, start, COUNT_NESTED_SYNTAX) == end)
-    return true;
-  if (lookahead_is_pending(lexer)) return false;
-  size_t word_end = counted_close(scanner, lexer, start, COUNT_WORD_SPELLING);
-  size_t word_position = probe_position(lexer);
-  if (word_end == end) return true;
-  if (
-    !word_end ||
-    lookahead_is_pending(lexer) ||
-    substitution_host(scanner) != SUBSTITUTION_HOST_QUOTED ||
-    unexpanded_context(scanner) ||
-    counted_close(scanner, lexer, start, COUNT_OUTSIDE_COMMENTS) != end
-  )
-    return false;
-  return word_end < end
-    ? quoted_word_reaches(scanner, lexer, word_position, end)
-    : quoted_word_reaches(scanner, lexer, command_position, word_end);
+  if (!bounded) return true;
+
+  scanner->substitution = substitution_boundary(
+    lookahead_input(lexer)->native,
+    lexer_raw_position(lexer)
+  );
+  return true;
 }
 
 static bool scan_arithmetic_left_parenthesis(
@@ -12057,7 +12261,7 @@ static bool commit_substitution_end(struct Scanner *scanner) {
   if (!pop_substitution_context(scanner)) return false;
   if (
     bounded ||
-    substitution_closes_in_body(scanner) ||
+    at_body_substitution_depth(scanner, 0) ||
     substitution_host(scanner) == SUBSTITUTION_HOST_PATTERN
   )
     discard_enclosed_pending_documents(scanner);
@@ -12533,6 +12737,14 @@ static void cut_bracket_cache(struct BracketCache *cache, size_t cut) {
   }
 }
 
+static void consume_document_body(struct HereDocumentFrame *frame, size_t cut) {
+  if (frame->documents.count == 0) return;
+  struct HereDocument *document = frame->documents.data;
+  if (document->ending)
+    document->end_text_length = cut_remaining(document->end_text_length, cut);
+  else document->body_remaining = cut_remaining(document->body_remaining, cut);
+}
+
 static bool consume_context_remaining(struct Scanner *scanner, size_t cut) {
   scanner->extglob_search_remaining =
     cut_remaining(scanner->extglob_search_remaining, cut);
@@ -12546,11 +12758,13 @@ static bool consume_context_remaining(struct Scanner *scanner, size_t cut) {
     size_t *after = &scanner->pending.data[index].start_after;
     *after = *after > cut ? *after - cut : 0;
   }
+  consume_document_body(&scanner->active, cut);
   if (scanner->active.interrupted.active) {
     struct LexicalEmission *saved = &scanner->active.interrupted;
     saved->remaining = saved->remaining > cut ? saved->remaining - cut : 0;
   }
   for (size_t index = 0; index < scanner->suspended_frame_count; index++) {
+    consume_document_body(&scanner->suspended_frames[index], cut);
     struct LexicalEmission *saved =
       &scanner->suspended_frames[index].interrupted;
     if (saved->active)
@@ -12955,6 +13169,14 @@ static bool lexical_escape(TSLexer *lexer, enum TokenType symbol) {
   return accept_character(lexer, symbol);
 }
 
+static bool here_document_end_text_complete(
+  const struct Scanner *scanner,
+  const struct LogicalLexer *input
+) {
+  return !scanner->active.documents.count ||
+    input->consumed >= scanner->active.documents.data[0].end_text_length;
+}
+
 static bool lexical_text(
   const struct Scanner *scanner,
   struct LogicalLexer *input,
@@ -12984,7 +13206,11 @@ static bool lexical_text(
       symbol == QUOTED_HERE_DOCUMENT_TEXT ||
       symbol == QUOTED_HERE_DOCUMENT_END_TEXT
     ) {
-      if (character == '\n') {
+      if (
+        character == '\n' &&
+        (symbol == QUOTED_HERE_DOCUMENT_TEXT ||
+          here_document_end_text_complete(scanner, input))
+      ) {
         break;
       }
     } else {
@@ -15398,10 +15624,15 @@ static enum DispatchResult classify_brace_word_start(
 }
 
 static enum DispatchResult classify_here_document_end_line_end(
+  const struct Scanner *scanner,
   struct LogicalLexer *input,
   const bool *valid
 ) {
-  if (!valid[HERE_DOCUMENT_END_LINE_END] || input->lexer.lookahead != '\n')
+  if (
+    !valid[HERE_DOCUMENT_END_LINE_END] ||
+    input->lexer.lookahead != '\n' ||
+    !here_document_end_text_complete(scanner, input)
+  )
     return DISPATCH_NEXT;
   return dispatch_outcome(
     accept_character(&input->lexer, HERE_DOCUMENT_END_LINE_END)
@@ -15469,10 +15700,7 @@ static enum DispatchResult classify_redirect_descriptor(
   const bool *valid
 ) {
   if (
-    (!valid[FILE_DESCRIPTOR] &&
-      !valid[IO_VARIABLE_OPEN] &&
-      !valid[WORD_START] &&
-      !valid[COMMAND_WORD_START]) ||
+    (!valid[FILE_DESCRIPTOR] && !valid[IO_VARIABLE_OPEN]) ||
     (input->lexer.lookahead != '{' && !is_decimal_digit(input->lexer.lookahead))
   )
     return DISPATCH_NEXT;
@@ -15486,8 +15714,7 @@ static enum DispatchResult classify_redirect_descriptor(
   lookahead_clear(&probe);
   logical_rewind(input);
   if (!complete) return DISPATCH_REJECTED;
-  if (symbol == TOKEN_COUNT) return DISPATCH_NEXT;
-  if (!valid[symbol]) return DISPATCH_REJECTED;
+  if (symbol == TOKEN_COUNT || !valid[symbol]) return DISPATCH_NEXT;
   do {
     input->lexer.advance(&input->lexer, false);
   } while (
@@ -16236,7 +16463,7 @@ static bool classify_logical_source(
   if (result == DISPATCH_NEXT)
     result = classify_brace_word_start(scanner, input, valid);
   if (result == DISPATCH_NEXT)
-    result = classify_here_document_end_line_end(input, valid);
+    result = classify_here_document_end_line_end(scanner, input, valid);
   if (result == DISPATCH_NEXT)
     result = classify_tilde_end(scanner, input, valid);
   if (result == DISPATCH_NEXT) result = classify_time_option(input, valid);
@@ -16686,6 +16913,65 @@ static bool begin_inherited_line(
   return true;
 }
 
+// The candidate sees commands before the document reads its lines. Keep just
+// the two raw distances needed to bound later scans, including suspended ones.
+static bool
+scan_candidate_document(struct Scanner *scanner, TSLexer *lexer, size_t owner) {
+  struct SubstitutionBoundary *boundary =
+    &scanner->contexts[owner].substitution;
+  size_t limit = boundary->remaining - 1;
+  struct NativeInput native = {.lexer = lexer};
+  struct CandidateDocument body = {
+    .document = scanner->active.documents.data,
+    .matches = true,
+  };
+  struct SourceSnapshot candidate = scanner->source;
+  candidate.stage_count = top_context(scanner)->stage_count;
+  struct LogicalLexer view = {0};
+  struct LookaheadLexer probe = {0};
+  struct EmbeddedSkip skip = {
+    .document_scan = DOCUMENT_SCAN_TO_SUBSTITUTION_END,
+    .body = &body,
+    .started = true,
+  };
+  bool ok =
+    logical_init_at(&body.source, &native, &scanner->source, 0, false, limit) &&
+    logical_init_at(&view, &native, &candidate, 0, false, 0) &&
+    lookahead_begin(&probe, &view.lexer) &&
+    lookahead_local_policy(&probe.lexer, false, false) &&
+    embedded_push_frame(&skip, ')', EMBEDDED_SUBSTITUTION_SOURCE);
+  if (ok) {
+    enum ArithmeticValidation result =
+      resume_embedded_construct(scanner, &probe.lexer, ')', false, &skip);
+    ok = result != ARITHMETIC_VALIDATION_RESOURCE_FAILURE;
+    if (!body.source.limit) {
+      if (result == ARITHMETIC_VALIDATION_VALID && !skip.frame_count) {
+        limit = lexer_raw_position(&probe.lexer);
+        *boundary = substitution_boundary(&native, limit);
+      } else {
+        body.document->body_remaining = body.document->end_text_length = 0;
+        body.rendered = false;
+      }
+    }
+  }
+  if (ok && body.rendered && !body.found) {
+    candidate_source_until(&body, limit - 1);
+    if (
+      !body.found &&
+      (body.offset || stripped_tabs_end_input(&body.source, body.line))
+    )
+      candidate_line_end(&body, body.source.consumed);
+    if (!body.found) body.document->body_remaining = limit - 1;
+  }
+  ok = ok && !native.failed && body.source.result != SOURCE_FAILURE;
+  clear_embedded_skip(&skip);
+  lookahead_clear(&probe);
+  logical_clear(&view);
+  logical_clear(&body.source);
+  native_input_clear(&native);
+  return ok;
+}
+
 static enum DispatchResult scan_structural_token(
   struct Scanner *scanner,
   TSLexer *lexer,
@@ -16705,9 +16991,18 @@ static enum DispatchResult scan_structural_token(
       ? QUOTED_HERE_DOCUMENT_BODY_START
       : HERE_DOCUMENT_BODY_START;
     if (valid[body]) {
+      const struct SourceContext *context = substitution_context(scanner);
+      size_t owner = context &&
+          context->substitution.remaining > 2 &&
+          !at_body_substitution_depth(scanner, 1)
+        ? (size_t)(context - scanner->contexts)
+        : SIZE_MAX;
       scanner->active.at_line_start = true;
       lexer->result_symbol = (TSSymbol)body;
-      return dispatch_outcome(source_context_push(scanner, body));
+      return dispatch_outcome(
+        source_context_push(scanner, body) &&
+        (owner == SIZE_MAX || scan_candidate_document(scanner, lexer, owner))
+      );
     }
   }
   return DISPATCH_NEXT;

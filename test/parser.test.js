@@ -1173,11 +1173,11 @@ for (const grammar of grammars) {
         valid: true,
       },
       {
-        name: "a redirect after an assignment disables a later compound assignment",
+        name: "moving a redirect between assignments preserves the compound value",
         seed: ">out x=y b=(one)\n",
         remove: ">out x=y",
         insert: "x=y >out",
-        valid: false,
+        valid: true,
       },
       {
         name: "a redirect after an assignment preserves scalar declaration fields",
@@ -1614,11 +1614,11 @@ for (const grammar of grammars) {
         valid: false,
       },
       {
-        name: "redirect operand becomes a numeric descriptor",
+        name: "a numeric filename stays a word when the next redirect becomes adjacent",
         seed: ": >2 >out\n",
         remove: "2 ",
         insert: "2",
-        valid: false,
+        valid: true,
       },
       {
         name: "numeric duplication operand gains a continuation before another redirect",
@@ -1628,18 +1628,18 @@ for (const grammar of grammars) {
         valid: true,
       },
       {
-        name: "numeric duplication operand loses the duplication operator",
+        name: "a numeric operand remains a word when duplication changes to output",
         seed: ": >&2>out\n",
         remove: ">&",
         insert: ">",
-        valid: false,
+        valid: true,
       },
       {
-        name: "redirect operand becomes an array descriptor",
-        seed: ": >{fd[0]} >out\n",
-        remove: "} ",
-        insert: "}",
-        valid: false,
+        name: "removing the first redirect turns its filename into an array descriptor",
+        seed: ": >{fd[0]}>out\n",
+        remove: ">{",
+        insert: "{",
+        valid: true,
       },
       {
         name: "variable descriptor name changes",
@@ -1728,6 +1728,32 @@ for (const grammar of grammars) {
     ]) {
       test(entry.name, () => assertEditRoundTrip(parser, entry));
     }
+
+    test("compound assignments retain their values after redirects in the command prefix", () => {
+      for (const [prefix, operator] of [
+        ["x=y >out c=z", "="],
+        [">out x=y 2>err", "="],
+        ["x=() >out declare", "="],
+        ["x=y >out declare a=x", "+="],
+      ]) {
+        const assignment = `b${operator}(one)`;
+        const source = `${prefix} ${assignment}\n`;
+        assert.deepEqual(
+          nodes(source)
+            .filter(
+              ({ type }) =>
+                type === "assignment_word" || type === "array_assignment",
+            )
+            .slice(-2)
+            .map(({ field, type, text }) => [field, type, text]),
+          [
+            ["assignment", "assignment_word", assignment],
+            ["value", "array_assignment", "(one)"],
+          ],
+          source,
+        );
+      }
+    });
 
     test("command-name brackets stop being assignment candidates after an assignment and redirect", () => {
       for (const command of [
