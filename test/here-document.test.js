@@ -141,6 +141,12 @@ const delimiterCases = [
     end: `$(printf \${x:-ab})`,
   },
   {
+    name: "delimiter-array-lines-in-parameter-and-command-words",
+    word: `\${v:-$(a=(x\\\\\ny))}$(echo \${v:-$(a=(x\\\\\ny))})`,
+    end: `\${v:-$(a=(x\\\\ y))}$(echo \${v:-$(a=(x\\y))})`,
+    nestedEnd: `\${v:-$(a=(x\\y))}$(echo \${v:-$(a=(x\\y))})`,
+  },
+  {
     name: "delimiter-combined-conditions",
     word: `@("\${x:-$'ab'}"|c)`,
     end: `@("\${x:-ab}"|c)`,
@@ -216,6 +222,11 @@ const delimiterCases = [
     end: "$( ((1)))",
   },
   {
+    name: "delimiter-arithmetic-quoted-parameter-renders-process-redirection",
+    word: `$(("\${x#>(printf >f $(printf  y))}"))`,
+    end: `$(("\${x#>(printf $(printf y) > f)}"))`,
+  },
+  {
     name: "delimiter-cancelled-negation-subshell",
     word: "$(! ! (a) | b)",
     end: "$( ( a ) | b)",
@@ -229,6 +240,11 @@ const delimiterCases = [
     name: "delimiter-conditional-empty-regex-operands",
     word: "$([[ a =~ &&\n( b =~ ) ]])",
     end: "$([[ a =~  && ( b =~  ) ]])",
+  },
+  {
+    name: "delimiter-regex-group-closes-inside-a-parameter-before-a-conjunction",
+    word: `$([[ x =~ (\${x:-)}&&a ]])`,
+    end: `$([[ x =~ (\${x:-)} && -n a ]])`,
   },
   {
     name: "delimiter-regex-group-retains-inner-conjunction",
@@ -399,7 +415,7 @@ for (const grammar of grammars) {
         valid: true,
       });
     });
-    test("a delimiter retains the source and fields on either side of a bounded parameter", () => {
+    test("a bounded delimiter substitution keeps expansion fields only outside its document body", () => {
       for (const [contents, substitution, bodies, parameters] of [
         ["$[1)]", "$[1)", ["$[1", ")\nBODY\n"], []],
         [`\${x-)}`, `\${x-)`, [`\${x-`, ")\nBODY\n"], []],
@@ -408,13 +424,13 @@ for (const grammar of grammars) {
           `\${x-\${y:-v}`,
           `\${x-\${y:-v}\n)`,
           [`\${x-\${y:-v}\n`, "BODY\n"],
-          ["y"],
+          [],
         ],
         [
           `\${p:-v}\${x-)}`,
           `\${p:-v}\${x-)`,
           [`\${p:-v}\${x-`, ")\nBODY\n"],
-          ["p"],
+          [],
         ],
         [`x\nE\n\${x-)}`, `x\nE\n\${x-)`, ["x\n", ")\nBODY\n"], []],
         [
@@ -432,30 +448,15 @@ for (const grammar of grammars) {
       ]) {
         const head = "$((cat) <<E\n";
         const seed = `cat <<${head}${contents}\n)\nBODY\n`;
-        const parsed = parser.parse(seed, { arguments: ["-c"] });
-        assert.equal(parsed.status, 0, parsed.output);
-        const nodes = sourceNodes(parsed.tree, seed);
-        assert.equal(
-          nodes.find((n) => n.type === "command_substitution")?.text,
+        const nodes = parseNodes(parser, seed);
+        assert.deepEqual(matchingTexts(nodes, "command_substitution"), [
           head + substitution,
-        );
-        assert.deepEqual(
-          nodes
-            .filter((n) => n.type === "here_document_body")
-            .map((n) => n.text),
-          bodies,
-        );
+        ]);
+        assert.deepEqual(matchingTexts(nodes, "here_document_body"), bodies);
         assert.deepEqual(
           nodes.filter((n) => n.field === "parameter").map((n) => n.text),
           parameters,
         );
-        if (contents.includes("$(printf"))
-          assert.ok(
-            nodes.some(
-              (n) =>
-                n.type === "command_substitution" && n.text === "$(printf  hi)",
-            ),
-          );
       }
       const seed = `cat <<$((cat) <<E\n\${x-v}\n)\nBODY\n`;
       for (const insert of [`\${x-)}`, `\${x-`, `\${x-\${y:-v}`])
@@ -506,6 +507,22 @@ for (const grammar of grammars) {
         assert.deepEqual(
           matchingTexts(nodes, "command_substitution", "double_quote_text"),
           [`${start}\n:\n)`, "\n:\nprintf AFTER\n)"],
+        );
+      }
+    });
+    test("candidate quoting controls array line joining in a rendered terminator", () => {
+      const line = "$(a=(x\\\\\ny))";
+      for (const [quote, delimiter] of [
+        ["", "$(a=(x\\y))"],
+        ['"', "$(a=(x\\\\ y))"],
+      ]) {
+        const seed = `echo ${quote}$((cat) <<'${delimiter}'\n${line}\nprintf AFTER\n)${quote}\n`;
+        const nodes = parseNodes(parser, seed);
+        assert.deepEqual(matchingTexts(nodes, "here_document_end_text"), [
+          line,
+        ]);
+        assert.ok(
+          matchingTexts(nodes, "simple_command").includes("printf AFTER"),
         );
       }
     });
@@ -812,6 +829,58 @@ for (const grammar of grammars) {
       assert.equal(parser.parse(source, {}).status, 0);
     });
 
+    test("documents declared inside delimiter substitutions accept incomplete expansions as text", () => {
+      for (const [declaration, close] of [
+        ["$(cat <<E", ")"],
+        ["$(echo $(cat <<E)", ")"],
+        ["<(cat <<E", ")"],
+        ["${ cat <<E", "}"],
+        ["${|cat <<E", "}"],
+      ]) {
+        const seed = `cat << ${declaration}\n$(if)\n\${\n$(x\n\`if\`\nE\n${close}\n$outer\n`;
+        const nodes = parseNodes(parser, seed);
+        assert.deepEqual(matchingTexts(nodes, "here_document_text"), [
+          "$(if)",
+          "${",
+          "$(x",
+          "`if`",
+        ]);
+        assert.deepEqual(matchingTexts(nodes, "here_document_end_text"), ["E"]);
+        assert.deepEqual(matchingTexts(nodes, "parameter_expansion"), [
+          "$outer",
+        ]);
+      }
+    });
+    test("carried delimiter documents retain quoting, tab stripping and continued terminators", () => {
+      const line = "$x $(echo x) $((1+2)) \\$x `echo x`";
+      const seed = `cat <<$(cat <<-END <<'Q')\n\t${line}\n\tE\\\nND\n$(if)\nQ\n$outer\n`;
+      const nodes = parseNodes(parser, seed);
+      assert.deepEqual(matchingTexts(nodes, "here_document_body"), [
+        `${line}\n`,
+        "$outer\n",
+      ]);
+      assert.deepEqual(matchingTexts(nodes, "here_document_text"), [line]);
+      assert.deepEqual(matchingTexts(nodes, "quoted_here_document_text"), [
+        "$(if)",
+      ]);
+      assert.deepEqual(matchingTexts(nodes, "here_document_end_text"), [
+        "E\\\nND",
+        "Q",
+      ]);
+      assert.deepEqual(matchingTexts(nodes, "parameter_expansion"), ["$outer"]);
+      assertEditRoundTrip(parser, {
+        seed,
+        remove: "<<$(",
+        insert: "$(",
+        valid: true,
+      });
+      assertEditRoundTrip(parser, {
+        seed,
+        remove: "$outer",
+        insert: "$(if)",
+        valid: false,
+      });
+    });
     test("delimiter rendering and source ownership use the same nested document order", () => {
       for (const [seed, bodies, ends] of [
         [
@@ -1635,8 +1704,135 @@ for (const grammar of grammars) {
       });
     });
 
+    test("arithmetic delimiters resume preserving process spelling after a quoted parameter", () => {
+      const word = `$(("\${x:-<(printf  x)}"+\${y:->(printf  y)}))`;
+      const end = `$(("\${x:-<(printf x)}"+\${y:->(printf  y)}))`;
+      const seed = `cat <<${word}\n${word}\n${end}\necho AFTER\n`;
+      const actual = nodes(seed);
+      assert.deepEqual(matchingTexts(actual, "here_end"), [word]);
+      assert.deepEqual(matchingTexts(actual, "process_substitution"), [
+        "<(printf  x)",
+        ">(printf  y)",
+      ]);
+      assert.deepEqual(matchingTexts(actual, "here_document_body"), [
+        `${word}\n`,
+      ]);
+      assert.deepEqual(matchingTexts(actual, "here_document_end_text"), [end]);
+      assert.ok(matchingTexts(actual, "simple_command").includes("echo AFTER"));
+      assertEditRoundTrip(parser, {
+        seed,
+        remove: `"\${x:-<(printf  x)}"`,
+        insert: `\${x:-<(printf  x)}`,
+        valid: true,
+      });
+    });
+
+    test("the substitution host controls delimiter spelling independently of body expansion", () => {
+      const value = `\${x:-$'ab'}`;
+      const inherited = `\${x:-ab}`;
+      const plain = `\${x:-'ab'}`;
+      const pattern = `\${x#$'a\\x42'}`;
+      const quotedPattern = `\${x#'aB'}`;
+      for (const [open, close, word, end] of [
+        ["$(", ")", value, plain],
+        ['"$(', ')"', value, inherited],
+        [`"\${ `, '}"', value, inherited],
+        [`"\${|`, '}"', value, inherited],
+        ['"$(echo $(', '))"', value, plain],
+        ['$(echo "$(', ')")', value, inherited],
+        [`"$(echo \${v:-$(`, ')})"', value, inherited],
+        ['"$(a=([$(', ')]=v))"', value, inherited],
+        ['"$(a=([x]=$(', ')))"', value, plain],
+        ['"$( (( $(', ') )) )"', value, inherited],
+        ['"$(echo $(( $(', ') )))"', value, plain],
+        ['"$(', ')"', `\${x:-$'a\\0b'}Z`, `\${x:-a`],
+        ['"$(', ')"', pattern, quotedPattern],
+        ['"$(', ')"', `\${a[$'ab']}`, `\${a[ab]}`],
+        ['"$(', ')"', "$(( $'ab' ))", "$(( ab ))"],
+        ["$(", ")", `$(( "${value}" ))`, `$(( "${inherited}" ))`],
+        ['"$(', ')"', `$(( ${pattern} ))`, `$(( \${x#aB} ))`],
+        ['"$(', ')"', `$(( "${pattern}" ))`, `$(( "${quotedPattern}" ))`],
+        ['"$(', ')"', `$(echo ${value})`, `$(echo ${plain})`],
+      ]) {
+        const source = `echo ${open}cat <<${word}\n$v\n${end}\nprintf AFTER\n${close}\n`;
+        const actual = nodes(source);
+        assert.deepEqual(
+          matchingTexts(
+            actual,
+            "here_end",
+            "here_document_body",
+            "here_document_end_text",
+          ),
+          [word, "$v\n", end],
+          source,
+        );
+        assert.ok(
+          matchingTexts(actual, "parameter_expansion").includes("$v"),
+          source,
+        );
+        assert.ok(
+          matchingTexts(actual, "simple_command").includes("printf AFTER"),
+          source,
+        );
+      }
+      const quoted = nodes(`echo "$(cat <<$'a\\x42'\n$v\naB\n)"\n`);
+      assert.deepEqual(matchingTexts(quoted, "quoted_here_document_body"), [
+        "$v\n",
+      ]);
+      assert.deepEqual(matchingTexts(quoted, "parameter_expansion"), []);
+      const command = `$(cat <<${value})`;
+      const seed = `echo "${command}"\n$v\n${inherited}\n${plain}\nprintf AFTER\n`;
+      assertEditRoundTrip(parser, {
+        seed,
+        remove: `"${command}"`,
+        insert: command,
+        valid: true,
+      });
+    });
+
+    test("a quoted substitution in a delimiter matches its own document while rendering", () => {
+      const word = `\${x:-$'ab'}`;
+      const end = `\${x:-ab}`;
+      const outer = `"$(cat <<${word}\n$v\n${end}\n)"`;
+      const actual = nodes(`cat <<${outer}\n`);
+      assert.deepEqual(matchingTexts(actual, "here_end"), [outer, word]);
+      assert.deepEqual(matchingTexts(actual, "here_document_text"), ["$v"]);
+      assert.deepEqual(matchingTexts(actual, "here_document_end_text"), [end]);
+    });
+
+    test("array delimiter matching joins lines while retaining both source elements", () => {
+      const word = "$(a=(x\\\\\ny))";
+      const seed = `cat <<${word}\nBODY\n$(a=(x\\y))\necho AFTER\n`;
+      const actual = nodes(seed);
+      assert.deepEqual(matchingTexts(actual, "here_end"), [word]);
+      assert.deepEqual(
+        actual
+          .filter(({ field }) => field === "element")
+          .map(({ text }) => text),
+        ["x\\\\", "y"],
+      );
+      assert.deepEqual(
+        matchingTexts(actual, "escaped_character", "line_continuation"),
+        ["\\\\"],
+      );
+      assert.deepEqual(matchingTexts(actual, "here_document_body"), ["BODY\n"]);
+      assert.deepEqual(matchingTexts(actual, "here_document_end_text"), [
+        "$(a=(x\\y))",
+      ]);
+      assert.ok(matchingTexts(actual, "simple_command").includes("echo AFTER"));
+      for (const insert of ["\\\n", "\\\\\\\n", "\\\\\n "])
+        assertEditRoundTrip(parser, {
+          seed,
+          remove: "\\\\\n",
+          insert,
+          valid: true,
+        });
+    });
+
     test("delimiter spelling preserves control bytes and layout through edits", () => {
       for (const [word, end, nonEnd] of [
+        ['"$(a=(x\\\\\ny))"', "$(a=(x\\ y))", "$(a=(x\\y))"],
+        ["$(a=([0]=x\\\\\ny))", "$(a=([0]=x\\y))", "$(a=([0]=x\\\\ y))"],
         ["\x01", "\x01", "\x01\x01"],
         ["\x7f", "\x7f", "\x01\x7f"],
         ["'\x01'", "\x01", "\x01\x01"],
@@ -2067,12 +2263,15 @@ for (const grammar of grammars) {
     for (const entry of delimiterCases) {
       test(entry.name, () => {
         const end = entry.end;
-        const redirect = `: <<${entry.word}\n$body\n${end}\n`;
+        const redirect = (terminator) =>
+          `: <<${entry.word}\n$body\n${terminator}\n`;
         if (entry.requiresPatternContext)
-          assert.equal(parser.parse(redirect, {}).status, 1);
-        const source = entry.requiresPatternContext
-          ? `[[ x == $(${redirect}) ]]\n`
-          : redirect;
+          assert.equal(parser.parse(redirect(end), {}).status, 1);
+        const document = (terminator) =>
+          entry.requiresPatternContext
+            ? `[[ x == $(${redirect(terminator)}) ]]\n`
+            : redirect(terminator);
+        const source = document(end);
         const nodes = parseNodes(parser, source);
         assert.deepEqual(
           nodes
@@ -2086,14 +2285,15 @@ for (const grammar of grammars) {
             .map(({ text }) => text),
           [entry.word],
         );
-        const nested = `: {a,$(${source})}\n`;
+        const nestedEnd = entry.nestedEnd ?? end;
+        const nested = `: {a,$(${document(nestedEnd)})}\n`;
         const nestedNodes = parseNodes(parser, nested);
         assert.ok(nestedNodes.some(({ type }) => type === "brace_expansion"));
         assert.deepEqual(
           nestedNodes
             .filter(({ type }) => type === "here_document_end_text")
             .map(({ text }) => text),
-          [end],
+          [nestedEnd],
         );
         const prefix = "shopt -s extquote\n";
         const seed = prefix + source;

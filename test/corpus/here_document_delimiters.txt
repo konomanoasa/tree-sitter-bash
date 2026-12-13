@@ -4764,15 +4764,15 @@ printf after
 3:12 - 4:0          "\n"
 
 ==================
-Delimiter quoting is local to its word inside quoted command substitution
+Quoted command substitution changes extglob and parameter delimiters while both bodies expand
 :cst
 ==================
 [[ x == $(
 : "$(cat << @($'a\tb'|c) << ${v:-$'x'}
 $first
-@('a	b'|c)
+@(a	b|c)
 $second
-${v:-'x'}
+${v:-x}
 )"
 ) ]]
 
@@ -4875,14 +4875,14 @@ ${v:-'x'}
 2:0  - 2:1                                                                    "$"
 2:1  - 2:6                                                                    parameter: variable_name `first`
 3:0  - 4:0                                                                end: here_document_end
-3:0  - 3:10                                                                 here_document_end_text `@('a\tb'|c)`
+3:0  - 3:8                                                                  here_document_end_text `@(a\tb|c)`
 4:0  - 6:0                                                              document: here_document
 4:0  - 5:0                                                                body: here_document_body
 4:0  - 4:7                                                                  parameter_expansion
 4:0  - 4:1                                                                    "$"
 4:1  - 4:7                                                                    parameter: variable_name `second`
 5:0  - 6:0                                                                end: here_document_end
-5:0  - 5:9                                                                  here_document_end_text `${v:-'x'}`
+5:0  - 5:7                                                                  here_document_end_text `${v:-x}`
 6:0  - 6:1                                                      ")"
 6:1  - 6:2                                                    "\""
 6:2  - 7:0                                  separator: newline_list

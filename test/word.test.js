@@ -228,6 +228,52 @@ for (const grammar of grammars) {
         }
       }
     });
+    test("nested extglobs leave structural closes for enclosing groups when the lexical close is missing", () => {
+      const value = `\${x-(}`;
+      const inner = `+(${value})`;
+      const bracket = `\${u#[+(]}`;
+      const middle = `!(@(${bracket}))`;
+      for (const [pattern, nested, alternatives, parameter] of [
+        [`+(${inner})`, [inner], [inner, value], value],
+        [
+          `@(a|${middle}|b)`,
+          [middle, `@(${bracket})`],
+          ["a", middle, `@(${bracket})`, bracket, "b"],
+          bracket,
+        ],
+        [`@((${inner})|b)`, [inner], [`(${inner})`, inner, value, "b"], value],
+        [`+(${inner}))`, [], [`${inner})`], value],
+      ]) {
+        const source = `[[ z == ${pattern} ]]\n`;
+        const actual = nodes(source);
+        for (const [kind, expected] of [
+          ["extglob_pattern", [pattern, ...nested]],
+          ["extglob_alternative", alternatives],
+          ["parameter_expansion", [parameter]],
+        ]) {
+          assert.deepEqual(
+            actual.filter(({ type }) => type === kind).map(({ text }) => text),
+            expected,
+            source,
+          );
+        }
+      }
+    });
+    test("editing a nested extglob switches between missing, structural and lexical closes", () => {
+      const seed = `[[ z == +(+(\${x-(})) ]]\n`;
+      assertEditRoundTrip(parser, {
+        seed,
+        remove: "))",
+        insert: ")",
+        valid: false,
+      });
+      assertEditRoundTrip(parser, {
+        seed,
+        remove: "))",
+        insert: ")))",
+        valid: true,
+      });
+    });
     test("source option commands do not change brace pattern or replacement classification", () => {
       const source = `echo {a,b} *.txt "\${x/a/&}"\n`;
       const kinds = [
@@ -1012,8 +1058,14 @@ for (const grammar of grammars) {
       }
     });
 
-    test("hexadecimal prefixes retain fragments beside quotes escapes and expansions", () => {
+    test("invalid arithmetic constants stay in one fragment up to quotes escapes and expansions", () => {
       for (const [expression, fragment] of [
+        ["1@2", "1@2"],
+        ["10#12#3", "10#12#3"],
+        ["12##3", "12##3"],
+        ["64#@#3", "64#@#3"],
+        ["1a#2", "1a#2"],
+        ["1@\\\n2$y", "1@\\\n2"],
         ["0xg", "0xg"],
         ["0XG", "0XG"],
         ["0x$y", "0x"],
@@ -1053,6 +1105,8 @@ for (const grammar of grammars) {
       [`\${x:-((1} + 2 ))`, `\${x:-((1}`],
       [`( \${x:-1)} + 2`, `\${x:-1)}`],
       [`\${x:-\${y:-(1}} + 2 )`, `\${x:-\${y:-(1}}`],
+      [`\${x:-$[(1]} + 2 )`, `\${x:-$[(1]}`],
+      [`$[\${x:-(1}] + 2 )`, `\${x:-(1}`],
       [`\${x#z(} + 2 )`, `\${x#z(}`],
       [`\${x%z(} + 2 )`, `\${x%z(}`],
       [`\${x/z/(} + 2 )`, `\${x/z/(}`],
@@ -1109,16 +1163,21 @@ for (const grammar of grammars) {
       }
     });
 
-    test("protected and balanced parameter parentheses preserve arithmetic operators", () => {
-      for (const parameter of [
+    test("protected and balanced parentheses in expansions preserve arithmetic operators", () => {
+      for (const operand of [
         `\${x:-(1+2)}`,
         `\${x:-"("}`,
         `\${x:-\\(}`,
         `\${x:-$(printf '(')}`,
         `\${x:-\`printf '('\`}`,
         `\${x:-"\${y:-(1}"}`,
+        "$[(1+2)]",
+        '$["("]',
+        "$[\\(]",
+        "$[$(printf '(')]",
+        '$["$[(1]"]',
       ]) {
-        const expansion = `$(( ${parameter} + 2 ))`;
+        const expansion = `$(( ${operand} + 2 ))`;
         const actual = nodes(`: "${expansion})"\n`);
         assert.equal(
           actual.find(({ type }) => type === "arithmetic_expansion")?.text,
@@ -1127,7 +1186,7 @@ for (const grammar of grammars) {
         assert.equal(
           actual.find(({ type }) => type === "arithmetic_binary_expression")
             ?.text,
-          `${parameter} + 2`,
+          `${operand} + 2`,
         );
         assert.equal(
           actual.filter(({ type }) => type === "double_quote_text").at(-1)
@@ -1135,6 +1194,208 @@ for (const grammar of grammars) {
           ")",
         );
       }
+    });
+
+    test("bracket arithmetic shares parentheses with its enclosing expansion and command", () => {
+      const expression = "$p $[(1$q] + 2 )";
+      const expansion = `$(( ${expression} ))`;
+      const command = `(( n = ${expression} ))`;
+      const actual = nodes(
+        `p='(' q=')'; echo ${expansion}\n${command}; echo $n\n`,
+      );
+      assert.deepEqual(
+        actual
+          .filter(
+            ({ type }) =>
+              type === "arithmetic_expansion" || type === "arithmetic_command",
+          )
+          .map(({ type, text }) => [type, text]),
+        [
+          ["arithmetic_expansion", expansion],
+          ["arithmetic_expansion", "$[(1$q]"],
+          ["arithmetic_command", command],
+          ["arithmetic_expansion", "$[(1$q]"],
+        ],
+      );
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "arithmetic_source_fragment")
+          .map(({ text }) => text),
+        ["(", ")", "(", ")"],
+      );
+    });
+
+    test("bracket arithmetic carries parenthesis depth across subscripts and for fields", () => {
+      const seed = "for (( i=$[a[(0]]; i<1; i++ ) )); do :; done\n";
+      const actual = nodes(
+        `${seed}for (( (i=0; $[i)]; i++ )); do :; done\n(( a[$[(0]]=0 )))\n`,
+      );
+      assert.deepEqual(
+        actual
+          .filter(({ type }) => type === "arithmetic_source_expression")
+          .map(({ field, text }) => [field, text]),
+        [
+          ["initializer", "i=$[a[(0]]"],
+          ["update", "i++ )"],
+          ["initializer", "(i=0"],
+          ["condition", "$[i)]"],
+          ["expression", "i)"],
+          ["expression", "a[$[(0]]=0 )"],
+          ["expression", "(0"],
+        ],
+      );
+      assertEditRoundTrip(parser, {
+        seed,
+        remove: " ) ))",
+        insert: " ))",
+        valid: false,
+      });
+      assert.equal(
+        parser.parse("for (( a[$[(0]]=0; 0; i++ )); do :; done\n", {}).status,
+        1,
+      );
+    });
+
+    test("bracket arithmetic preserves the subshell when the arithmetic close no longer matches", () => {
+      const candidate = "$(( $[(1] + 2 ))";
+      const actual = nodes(`: ${candidate}\necho after\n`);
+      assert.deepEqual(
+        actual
+          .filter(({ type }) =>
+            [
+              "command_substitution",
+              "subshell",
+              "arithmetic_expansion",
+            ].includes(type),
+          )
+          .map(({ text }) => text),
+        [candidate, "( $[(1] + 2 )", "$[(1]"],
+      );
+      assertEditRoundTrip(parser, {
+        seed: ": $(( $[(1] + 2 )))\necho after\n",
+        remove: ")))",
+        insert: "))",
+        valid: true,
+      });
+    });
+
+    test("nested parentheses select the outer substitution without moving its close", () => {
+      const opening = `$(: \${x:-(})`;
+      const closing = `$(: \${x:-)})`;
+      for (const [suffix, expected] of [
+        [opening, "command_substitution"],
+        [closing, "command_substitution"],
+        [`\`: \${x:-)}\``, "command_substitution"],
+        ['`: # ( "\n:`', "command_substitution"],
+        ['`: # " (\n:`', "arithmetic_expansion"],
+        [`\${ : \${x:-(}; }`, "command_substitution"],
+        [`\${| : \${x:-)}; }`, "command_substitution"],
+        [`\${x:-$(: \${y:-)})}`, "command_substitution"],
+        [`$(: \${x:-()})`, "arithmetic_expansion"],
+        [opening + closing, "arithmetic_expansion"],
+        [closing + opening, "command_substitution"],
+        ["$(: \\))", "arithmetic_expansion"],
+        ["`: '('`", "arithmetic_expansion"],
+        ['"$(: ")")"', "arithmetic_expansion"],
+        ['$(: "$( : ")" )")', "arithmetic_expansion"],
+      ]) {
+        const group = `(probe${suffix})`;
+        const candidate = `$(${group})`;
+        const source = `: "${candidate})"\n`;
+        const actual = nodes(source);
+        assert.equal(
+          actual.find(({ text }) => text === candidate)?.type,
+          expected,
+          source,
+        );
+        assert.deepEqual(
+          actual
+            .filter(({ type }) => type === "subshell")
+            .map(({ text }) => text),
+          expected === "command_substitution" ? [group] : [],
+          source,
+        );
+        assert.equal(
+          actual.filter(({ type }) => type === "double_quote_text").at(-1)
+            ?.text,
+          ")",
+          source,
+        );
+      }
+    });
+
+    test("only reconstructed commands discard comments and optional case openers during arithmetic selection", () => {
+      for (const [body, rendered, original] of [
+        [": # )\n", "arithmetic_expansion", "command_substitution"],
+        [
+          "case x in (x) :;; esac",
+          "command_substitution",
+          "arithmetic_expansion",
+        ],
+      ]) {
+        const nested = `$(${body})`;
+        const backquote = `\`${body}\``;
+        const candidate = `$((probe${nested}))`;
+        const raw = `$((probe${backquote}))`;
+        for (const [source, outer, inner, expected] of [
+          [`: "${candidate}"`, candidate, nested, rendered],
+          [`: "${raw}"`, raw, backquote, original],
+          [`cat <<E\n${candidate}\nE\n`, candidate, nested, original],
+          [`cat <<E\n$(echo "${candidate}")\nE\n`, candidate, nested, rendered],
+        ]) {
+          const actual = nodes(source);
+          assert.ok(
+            actual.some(
+              ({ type, text }) => type === expected && text === outer,
+            ),
+            source,
+          );
+          const nestedType =
+            inner === backquote
+              ? "backquote_substitution"
+              : "command_substitution";
+          assert.ok(
+            actual.some(
+              ({ type, text }) => type === nestedType && text === inner,
+            ),
+            source,
+          );
+        }
+      }
+    });
+
+    test("only the ambiguous dollar opener can switch to a subshell", () => {
+      const expression = `probe$(: \${x:-)})`;
+      for (const [source, expected] of [
+        [`: $((${expression}))`, "command_substitution"],
+        [`: $[${expression}]`, "arithmetic_expansion"],
+        [`((${expression}))`, "arithmetic_command"],
+        [`for ((${expression};0;)); do :; done`, "arithmetic_for_clause"],
+      ]) {
+        assert.deepEqual(
+          nodes(source)
+            .filter(({ type }) =>
+              [
+                "command_substitution",
+                "arithmetic_expansion",
+                "arithmetic_command",
+                "arithmetic_for_clause",
+              ].includes(type),
+            )
+            .map(({ type }) => type),
+          [expected, "command_substitution"],
+          source,
+        );
+      }
+    });
+
+    test("balancing a nested parameter changes a subshell substitution to arithmetic and back", () => {
+      assertEditRoundTrip(parser, {
+        seed: `: "$((probe$(: \${x:-)})))"\necho after\n`,
+        remove: `\${x:-)}`,
+        insert: `\${x:-()}`,
+        valid: true,
+      });
     });
 
     test("crossing arithmetic command and for fields retain their boundaries", () => {
@@ -2016,6 +2277,42 @@ for (const grammar of grammars) {
       }
     });
 
+    test("ERE groups count unquoted parentheses without splitting parameter expansions", () => {
+      for (const [operand, expansion, value] of [
+        [`(\${x:-(}))`, `\${x:-(}`, "("],
+        [`(\${x:-)}`, `\${x:-)}`, ")"],
+        [`((\${x#(})))`, `\${x#(}`, "("],
+        [`(\${x/a/)}`, `\${x/a/)}`, ")"],
+      ]) {
+        const source = `[[ x =~ ${operand} ]]; echo next\n`;
+        assert.deepEqual(
+          nodes(source)
+            .filter(
+              ({ type, text }) =>
+                type === "regex_operand" ||
+                type === "parameter_expansion" ||
+                (type === "literal" && text === value) ||
+                type === "simple_command",
+            )
+            .map(({ type, text }) => [type, text]),
+          [
+            ["regex_operand", operand],
+            ["parameter_expansion", expansion],
+            ["literal", value],
+            ["simple_command", "echo next"],
+          ],
+          source,
+        );
+      }
+      const bracket = `[\${x:-(}) ]`;
+      assert.equal(
+        nodes(`[[ x =~ (${bracket}) ]]\n`).find(
+          ({ type }) => type === "bracket_expression",
+        )?.text,
+        bracket,
+      );
+    });
+
     test("ERE line continuations retain count, class name and delimiter ranges", () => {
       const actual = nodes("[[ x =~ [[:di\\\ngit:]]{1\\\n2,3}?\\\n$ ]]\n");
       assert.equal(
@@ -2039,7 +2336,7 @@ for (const grammar of grammars) {
       );
     });
 
-    for (const [name, pattern] of [
+    for (const [name, pattern, ...commands] of [
       ["unclosed bracket", "[a-z"],
       ["unclosed interval", "a{2"],
       ["empty alternative", "a|"],
@@ -2048,6 +2345,25 @@ for (const grammar of grammars) {
       ["class as range endpoint", "[[:alpha:]-z]"],
       ["bracket ending a lexical group", "([a)]b"],
       ["bracket starting a lexical group", "[a(]b)"],
+      ["parameter outside a group", `\${x:-(}`],
+      ["parameter in double quotes", `("\${x:-(}")`],
+      ["quoted parameter text in a group", `(\${x:-'('}\${y:-"("})`],
+      ["nested parameter opening another group", `(\${x:-\${y:-(}}))`],
+      [
+        "parameter inside a command substitution",
+        `($(printf \${x:-(})))`,
+        "printf",
+      ],
+      [
+        "parameter inside a process substitution",
+        `(<(printf \${x:-)})`,
+        "printf",
+      ],
+      [
+        "parameter quoted inside a command substitution",
+        `($(printf "\${x:-(}"))`,
+        "printf",
+      ],
       ["empty collating symbol", "[[..]]"],
       ["empty character class", "[[:]]"],
     ]) {
@@ -2061,7 +2377,7 @@ for (const grammar of grammars) {
           actual
             .filter(({ type, field }) => type === "word" && field === "name")
             .map(({ text }) => text),
-          ["echo"],
+          [...commands, "echo"],
         );
       });
     }
@@ -2454,6 +2770,27 @@ for (const grammar of grammars) {
         valid: true,
       },
       {
+        name: "ERE group loses the close required by a parameter value",
+        seed: `[[ x =~ (\${x:-(})) ]]\n`,
+        remove: "}))",
+        insert: "})",
+        valid: false,
+      },
+      {
+        name: "ERE group already closed inside a parameter gains an extra close",
+        seed: `[[ x =~ (\${x:-)} ]]\n`,
+        remove: "}",
+        insert: "})",
+        valid: false,
+      },
+      {
+        name: "ERE parameter gains an escaped close inside a command substitution",
+        seed: `: "$( [[ x =~ (\${x:-)} ]] )"\n`,
+        remove: ")}",
+        insert: "\\)})",
+        valid: true,
+      },
+      {
         name: "ERE bracket gains a lexical parenthesis pair",
         seed: "[[ x =~ [ab] ]]\n",
         remove: "ab",
@@ -2818,6 +3155,20 @@ for (const grammar of grammars) {
         valid: true,
       },
       {
+        name: "arithmetic digits containing @ lose their explicit base",
+        seed: ": $((64#@2))\n",
+        remove: "64#",
+        insert: "1",
+        valid: true,
+      },
+      {
+        name: "a subscript base constant gains a second hash",
+        seed: `: \${a[10#12]}\n`,
+        remove: "12",
+        insert: "12#3",
+        valid: true,
+      },
+      {
         name: "arithmetic array subscript gains substitution",
         seed: "echo $((a[x]+1))\n",
         remove: "[x]",
@@ -3030,6 +3381,44 @@ for (const grammar of grammars) {
       }
     });
 
+    test("a brace after $$ leaves the first closing brace for the outer parameter expansion", () => {
+      const value = `\${x:-$\${y}`;
+      const pattern = `\${x#$\${y}`;
+      for (const [source, expansion, wordType, textType] of [
+        [`"${value}tail}"`, value, "parameter_word", "double_quote_text"],
+        [`${value}tail}`, value, "parameter_word", "literal"],
+        [`${pattern}tail}`, pattern, "parameter_pattern", "literal"],
+      ]) {
+        assert.deepEqual(
+          nodes(source)
+            .filter(({ type }) =>
+              [
+                "parameter_expansion",
+                "special_parameter",
+                wordType,
+                textType,
+              ].includes(type),
+            )
+            .map(({ type, text }) => [type, text]),
+          [
+            ["parameter_expansion", expansion],
+            [wordType, `$\${y`],
+            ["parameter_expansion", "$$"],
+            ["special_parameter", "$"],
+            [textType, "{y"],
+            [textType, "tail}"],
+          ],
+          source,
+        );
+      }
+      assertEditRoundTrip(parser, {
+        seed: `: "${value}"\n`,
+        remove: "$$",
+        insert: "$$$",
+        valid: false,
+      });
+    });
+
     test("parameter closing braces are not protected by an unquoted subscript", () => {
       for (const source of [
         `: \${x[}]}\n`,
@@ -3059,6 +3448,53 @@ for (const grammar of grammars) {
       ]) {
         const source = `: "\${x[${subscript}]}"\n`;
         assert.equal(parser.parse(source, {}).status, 0, source);
+      }
+    });
+
+    test("parameter values in regex operands and name prefixes inherit the surrounding quotes", () => {
+      const values = `\${x:-~}\${y:-\\.}`;
+      const names = `\${!a[${values}]*}`;
+      for (const [seed, part] of [
+        [`[[ z =~ ${values} ]]\n`, values],
+        [`: ${names}\n`, names],
+        [`[[ z =~ ^(${names})$ ]]\n`, names],
+        [`: \${!a[${values}]@}\n`, values],
+      ]) {
+        const quoted = `"${part}"`;
+        for (const [source, tildeType, escapeType] of [
+          [seed, "tilde_expansion", "escaped_character"],
+          [
+            seed.replace(part, quoted),
+            "double_quote_text",
+            "double_quote_text",
+          ],
+        ]) {
+          assert.deepEqual(
+            nodes(source)
+              .filter(({ type }) =>
+                [
+                  "parameter_word",
+                  "tilde_expansion",
+                  "escaped_character",
+                  "double_quote_text",
+                ].includes(type),
+              )
+              .map(({ type, text }) => [type, text]),
+            [
+              ["parameter_word", "~"],
+              [tildeType, "~"],
+              ["parameter_word", "\\."],
+              [escapeType, "\\."],
+            ],
+            source,
+          );
+        }
+        assertEditRoundTrip(parser, {
+          seed,
+          remove: part,
+          insert: quoted,
+          valid: true,
+        });
       }
     });
 
@@ -3162,6 +3598,47 @@ for (const grammar of grammars) {
       }
     });
 
+    test("complete brackets take precedence over extglobs only within parameter words", () => {
+      for (const [word, brackets, groups] of [
+        [`\${u#[@(]x)}`, ["[@(]"], []],
+        [`\${u:-@([+(]x|b)}`, ["[+(]"], ["@([+(]x|b)"]],
+        [`\${u/[@(x|y)]/+(z)}`, ["[@(x|y)]"], ["+(z)"]],
+        [`\${u#[[:a@(x:]b)]}`, ["[[:a@(x:]b)]"], []],
+        [`\${u#@(a[+(x))}`, [], ["@(a[+(x))", "+(x)"]],
+        [`\${u/[@(/]x)}`, [], []],
+        [`\${u#[@(}x]`, [], []],
+        [`@(\${u#[+(]})`, ["[+(]"], [`@(\${u#[+(]})`]],
+        ["[@(]x)", [], ["@(]x)"]],
+      ]) {
+        const source = `[[ x == ${word} ]]\n`;
+        const actual = nodes(source);
+        for (const [kind, expected] of [
+          ["pattern_bracket_source", brackets],
+          ["extglob_pattern", groups],
+        ]) {
+          assert.deepEqual(
+            actual.filter(({ type }) => type === kind).map(({ text }) => text),
+            expected,
+            source,
+          );
+        }
+      }
+      assert.equal(parser.parse("[[ x == @([)]) ]]\n", {}).status, 1);
+    });
+    test("editing a parameter bracket switches between members and nested extglobs", () => {
+      assertEditRoundTrip(parser, {
+        seed: `[[ x == \${u#[@(]x)} ]]\n`,
+        remove: "]",
+        insert: "",
+        valid: true,
+      });
+      assertEditRoundTrip(parser, {
+        seed: `[[ x == \${u#@(a[+(x))} ]]\n`,
+        remove: "[+(x)",
+        insert: "[+(]x",
+        valid: true,
+      });
+    });
     test("dollar-prefixed extglobs retain lexical patterns in word contexts", () => {
       for (const operator of ["@", "?", "*", "!", "+"]) {
         const pattern = `${operator}(a|b)`;
@@ -3482,6 +3959,171 @@ for (const grammar of grammars) {
             type === "parameter_expansion" && text === `\${p}`,
         ),
       );
+    });
+
+    test("parameter words keep leading angle brackets separate from process substitutions", () => {
+      for (const [header, field, prefix, substitution] of [
+        ["x:-", "word", "<", "<(echo })"],
+        ["x:-", "word", "<", ">(echo })"],
+        ["x:-", "word", ">", "<(echo })"],
+        ["x:-", "word", ">", ">(echo })"],
+        ["x:-", "word", "<<", "<(echo })"],
+        ["x#", "pattern", "<", ">(echo })"],
+        ["x/a/", "replacement", ">", "<(echo })"],
+      ]) {
+        const word = prefix + substitution;
+        const expansion = `\${${header}${word}}`;
+        const actual = nodes(`: ${expansion}\n`);
+        assert.equal(
+          actual.find((node) => node.field === field)?.text,
+          word,
+          expansion,
+        );
+        assert.deepEqual(
+          actual
+            .filter(
+              ({ type, text }) =>
+                type === "parameter_expansion" ||
+                type === "process_substitution" ||
+                type === "command_substitution_body" ||
+                (type === "literal" && text === prefix),
+            )
+            .map(({ type, text }) => [type, text]),
+          [
+            ["parameter_expansion", expansion],
+            ["literal", prefix],
+            ["process_substitution", substitution],
+            ["command_substitution_body", "echo }"],
+          ],
+          expansion,
+        );
+      }
+    });
+
+    test("editing adjacent angle brackets preserves separate process and parameter closers", () => {
+      const seed = `: \${x:-<<(echo })}\n`;
+      for (const [remove, insert, valid] of [
+        ["<<", "<", true],
+        ["<<", "<>", true],
+        [")}", "}", false],
+        [")}", ")", false],
+      ]) {
+        assertEditRoundTrip(parser, { seed, remove, insert, valid });
+      }
+    });
+
+    test("quoted parameter values protect braces inside complete process spellings", () => {
+      for (const [header, word] of [
+        ["x:-", "<(echo })tail"],
+        ["x:-", "<<(echo })"],
+        ["x-", "<(echo })>(echo a}b)"],
+        ["x[0]:=", "<(echo >(echo }) })tail"],
+        ["x=", ">((echo }) && echo })t"],
+        ["!x:+", "<(case a in a) echo };; esac)end"],
+        ["x+", "prefix>(echo a}b)"],
+      ]) {
+        const expansion = `\${${header}${word}}`;
+        const source = `: "${expansion}"\n`;
+        assert.deepEqual(
+          nodes(source)
+            .filter(({ type }) =>
+              [
+                "parameter_expansion",
+                "parameter_word",
+                "double_quote_text",
+                "process_substitution",
+              ].includes(type),
+            )
+            .map(({ type, text }) => [type, text]),
+          [
+            ["parameter_expansion", expansion],
+            ["parameter_word", word],
+            ["double_quote_text", word],
+          ],
+          source,
+        );
+      }
+    });
+
+    test("quoted process text preserves nested quotes, expansions and surrounding braces", () => {
+      const value = `a<(echo } '"' \${y:-Y}} $(printf X)})tail`;
+      const expansion = `\${x:-${value}}`;
+      const word = `{a,"${expansion}"}`;
+      assert.deepEqual(
+        nodes(`: ${word}\n`)
+          .filter(({ type }) =>
+            [
+              "brace_expansion",
+              "parameter_expansion",
+              "parameter_word",
+              "single_quoted",
+              "command_substitution",
+              "process_substitution",
+              "double_quote_text",
+            ].includes(type),
+          )
+          .map(({ type, text }) => [type, text]),
+        [
+          ["brace_expansion", word],
+          ["parameter_expansion", expansion],
+          ["parameter_word", value],
+          ["double_quote_text", "a<(echo } "],
+          ["single_quoted", "'\"'"],
+          ["double_quote_text", " "],
+          ["parameter_expansion", `\${y:-Y}`],
+          ["parameter_word", "Y"],
+          ["double_quote_text", "Y"],
+          ["double_quote_text", "} "],
+          ["command_substitution", "$(printf X)"],
+          ["double_quote_text", "})tail"],
+        ],
+      );
+    });
+
+    test("quoted process boundaries stay local to each inherited parameter word", () => {
+      const inner = `\${y:-<(echo } \${z:-Z}})end}`;
+      const outer = `\${x:-${inner}}`;
+      assert.deepEqual(
+        nodes(`cat <<E\n${outer}\nE\n`)
+          .filter(({ type }) => type === "parameter_expansion")
+          .map(({ text }) => text),
+        [outer, inner, `\${z:-Z}`],
+      );
+      for (const [source, expected] of [
+        [`: "\${x:-\\<(echo })tail}"`, `\${x:-\\<(echo }`],
+        [`: "\${x:-<(echo }tail}"`, `\${x:-<(echo }`],
+        [`: "\${x:-<(}"`, `\${x:-<(}`],
+      ]) {
+        assert.deepEqual(
+          nodes(source)
+            .filter(({ type }) => type === "parameter_expansion")
+            .map(({ text }) => text),
+          [expected],
+          source,
+        );
+      }
+    });
+
+    test("editing a quoted process boundary changes which brace closes the parameter", () => {
+      const seed = `: "\${x:-<(echo $v})tail}"\n`;
+      assertEditRoundTrip(parser, {
+        seed,
+        remove: ")",
+        insert: "",
+        valid: true,
+      });
+      assertEditRoundTrip(parser, {
+        seed,
+        remove: "tail}",
+        insert: "tail",
+        valid: false,
+      });
+      assertEditRoundTrip(parser, {
+        seed: `: "\${a:-<(}"\n: "\${b:-<(echo }end}"\n`,
+        remove: "end",
+        insert: ")end",
+        valid: true,
+      });
     });
 
     test("quoted parameter value words preserve single-quoted source boundaries", () => {

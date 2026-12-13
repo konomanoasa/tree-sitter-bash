@@ -106,7 +106,6 @@ function createTreeSitter() {
     mkdirSync(cacheDirectory, { recursive: true });
     mkdirSync(libraryDirectory);
     mkdirSync(treeSitterConfigDirectory, { recursive: true });
-    // CLI discovery requires a tree-sitter-* directory.
     copyFiles(
       [
         "tree-sitter.json",

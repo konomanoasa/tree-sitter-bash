@@ -789,9 +789,9 @@ Bracket arithmetic keeps unmatched parentheses and raw brackets as arithmetic so
     separator: (newline_list)))
 
 ==================
-Parentheses crossing parameter boundaries retain the parameter and arithmetic source
+Parentheses crossing parameter and bracket arithmetic boundaries retain both expansions
 ==================
-echo $(( ${x:-(1} + 2 )))
+echo $(( ${x:-(1} + 2 ))) $(( ( $[1)] + 2 ))
 
 ---
 
@@ -816,7 +816,17 @@ echo $(( ${x:-(1} + 2 )))
                             (double_quote_text)))
                         (arithmetic_operator)
                         (arithmetic_number)
-                        (arithmetic_source_fragment)))))))))))
+                        (arithmetic_source_fragment))))
+                  argument: (word
+                    (arithmetic_expansion
+                      expression: (arithmetic_source_expression
+                        (arithmetic_source_fragment)
+                        (arithmetic_expansion
+                          expression: (arithmetic_source_expression
+                            (arithmetic_number)
+                            (arithmetic_source_fragment)))
+                        (arithmetic_operator)
+                        (arithmetic_number)))))))))))
     separator: (newline_list)))
 
 ==================
@@ -855,9 +865,9 @@ echo $((0x)) $((0X+1)) $[0x]
     separator: (newline_list)))
 
 ==================
-Arithmetic numbers expose radix prefixes
+Arithmetic numbers expose radix prefixes only for valid constants
 ==================
-: $((0xff + 0XFE + 077 + 2#101 + 64#@_)) $((0xf@z))
+: $((0xff + 0XFE + 077 + 2#101 + 64#@_)) $((0xf@z+a@2))
 
 ---
 
@@ -898,11 +908,11 @@ Arithmetic numbers expose radix prefixes
                   (word
                     (arithmetic_expansion
                       (arithmetic_source_expression
-                        (arithmetic_number
-                          (base_prefix)
-                          (number_digits))
                         (arithmetic_source_fragment)
-                        (arithmetic_variable)))))))))))
+                        (arithmetic_operator)
+                        (arithmetic_variable)
+                        (arithmetic_source_fragment)
+                        (arithmetic_number)))))))))))
     (newline_list)))
 
 ==================

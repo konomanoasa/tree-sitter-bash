@@ -162,7 +162,7 @@ const keywordRules = () =>
     ]),
   );
 
-// One stack entry per delimiter lets recovery reach the command.
+// One entry per delimiter lets recovery reach the command.
 const PHYSICAL_RULES = {
   _io_variable_open: "{",
   _io_variable_close: "}",
@@ -281,19 +281,32 @@ const quotedLiterals = ($) => [
   $.dollar_single_quoted,
   $.locale_quoted,
 ];
+const expansionParts = (
+  $,
+  parameter = $.parameter_expansion,
+  backquote = $.backquote_substitution,
+) => [
+  $.current_shell_substitution,
+  $.reply_substitution,
+  parameter,
+  $.command_substitution,
+  $.arithmetic_expansion,
+  backquote,
+];
+const quotedExpansionParts = ($, backquote) =>
+  expansionParts(
+    $,
+    alias($._double_quoted_parameter_expansion, $.parameter_expansion),
+    backquote,
+  );
 const structuredSourceParts = ($) => [
   $.escaped_character,
   $.parameter_replacement_reference,
   ...quotedLiterals($),
   $.process_substitution,
-  $.current_shell_substitution,
-  $.reply_substitution,
   $.brace_expansion,
   $.extglob_pattern,
-  $.parameter_expansion,
-  $.command_substitution,
-  $.arithmetic_expansion,
-  $.backquote_substitution,
+  ...expansionParts($),
 ];
 const patternSpecialElement = ($, character) =>
   repeat1(field("element", choice(character, ...structuredSourceParts($))));
@@ -645,24 +658,15 @@ const trailingComment = ($) =>
 const inheritedDocument = ($) =>
   alias($._inherited_here_document_sequence, $.here_document_sequence);
 
-const quotedDollarExpansionParts = ($) => [
-  $.current_shell_substitution,
-  $.reply_substitution,
-  alias($._double_quoted_parameter_expansion, $.parameter_expansion),
-  $.command_substitution,
-  $.arithmetic_expansion,
-];
-const quotedExpansionParts = ($) => [
-  ...quotedDollarExpansionParts($),
-  $.backquote_substitution,
-];
 const doubleQuotedPart = ($) =>
   choice(
     $.double_quote_text,
     $.double_quote_escape,
     inheritedDocument($),
-    ...quotedDollarExpansionParts($),
-    alias($._double_quoted_backquote_substitution, $.backquote_substitution),
+    ...quotedExpansionParts(
+      $,
+      alias($._double_quoted_backquote_substitution, $.backquote_substitution),
+    ),
   );
 const singleQuoted = ($, opener) =>
   seq(
@@ -838,7 +842,17 @@ const bracedParameterSource = ($, classifiedParameter) =>
     $._unclassified_numeric_parameter_source,
   );
 
-const bracedParameterBody = ($, word) =>
+const parameterNamePrefix = ($, expansions) =>
+  repeat1(
+    choice(
+      alias($._parameter_names_text, $.literal),
+      $.escaped_character,
+      ...quotedLiterals($),
+      ...expansions,
+    ),
+  );
+
+const bracedParameterBody = ($, word, prefix) =>
   choice(
     seq(
       $._braced_parameter_header,
@@ -860,7 +874,7 @@ const bracedParameterBody = ($, word) =>
           $.parameter_indirection_operator,
         ),
       ),
-      field("prefix", $.parameter_name_prefix),
+      field("prefix", prefix),
       field("operator", $.parameter_names_operator),
     ),
     seq($._braced_parameter_value_header, optional(field("word", word))),
@@ -2528,7 +2542,8 @@ export default grammar({
 
     parameter_expansion: ($) =>
       parameterExpansion($, $._parameter_expansion_body),
-    _parameter_expansion_body: ($) => bracedParameterBody($, $.parameter_word),
+    _parameter_expansion_body: ($) =>
+      bracedParameterBody($, $.parameter_word, $.parameter_name_prefix),
 
     _double_quoted_parameter_expansion: ($) =>
       parameterExpansion($, $._double_quoted_parameter_expansion_body),
@@ -2536,6 +2551,7 @@ export default grammar({
       bracedParameterBody(
         $,
         alias($._double_quoted_parameter_word, $.parameter_word),
+        alias($._double_quoted_parameter_name_prefix, $.parameter_name_prefix),
       ),
 
     _unbraced_parameter: ($) =>
@@ -2597,15 +2613,9 @@ export default grammar({
     _parameter_names_indirection_operator: lexeme(
       "_parameter_names_indirection_begin",
     ),
-    parameter_name_prefix: ($) =>
-      repeat1(
-        choice(
-          alias($._parameter_names_text, $.literal),
-          $.escaped_character,
-          ...quotedLiterals($),
-          ...quotedExpansionParts($),
-        ),
-      ),
+    parameter_name_prefix: ($) => parameterNamePrefix($, expansionParts($)),
+    _double_quoted_parameter_name_prefix: ($) =>
+      parameterNamePrefix($, quotedExpansionParts($)),
     _parameter_names_text: lexeme("_parameter_names_text_begin"),
     parameter_substring: ($) =>
       seq(
@@ -3103,7 +3113,7 @@ export default grammar({
         $.escaped_character,
         $.tilde_expansion,
         $.process_substitution,
-        ...quotedExpansionParts($),
+        ...expansionParts($),
       ),
 
     arithmetic_command: ($) =>

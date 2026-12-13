@@ -22,7 +22,6 @@ struct LogicalLexer {
   TSLexer lexer;
   struct NativeInput *native;
   size_t read_position;
-  /* One past the raw offset of the closing parenthesis, or zero if unbounded. */
   size_t limit;
   size_t base;
   struct SourceCursor cursor;

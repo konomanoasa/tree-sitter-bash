@@ -513,7 +513,8 @@ static void assert_delimiter_match_value(
       &scanner,
       false,
       &document,
-      false
+      false,
+      (struct CommandSpelling){0}
     ) == DELIMITER_READ_WORD
   );
   assert(document.quoted);
@@ -680,6 +681,16 @@ test_delimiter_read_preserves_bytes_and_distinguishes_failures(void) {
     {"$'\\c\\\\'\n", 0, DELIMITER_READ_WORD, "\x1c"},
     {"$'E\\c'\n", 0, DELIMITER_READ_WORD, "E\\c"},
     {"@\n", 0xfffd, DELIMITER_READ_WORD, "\xef\xbf\xbd"},
+    {"$(a=(x\\\\@\ny))\n", 0, DELIMITER_READ_WORD, "$(a=(x\\y))"},
+    {"$(a=(x\\\\\\\\\n y))\n", 0, DELIMITER_READ_WORD, "$(a=(x\\\\\\ y))"},
+    {"$(a=(x\\\\\\\n\ny))\n", 0, DELIMITER_READ_WORD, "$(a=(x\\\\ y))"},
+    {"$(a=(x\\\\\n#y\nz))\n", 0, DELIMITER_READ_WORD, "$(a=(x\\#y z))"},
+    {"$(a=(x\\\\\n #y\nz))\n", 0, DELIMITER_READ_WORD, "$(a=(x\\ z))"},
+    {"$(a=(x\\\\\n[a  b]=c))\n", 0, DELIMITER_READ_WORD, "$(a=(x\\[a b]=c))"},
+    {"$(a=(\"x\\\\\ny\" [x\\\\\ny]=z))\n",
+      0,
+      DELIMITER_READ_WORD,
+      "$(a=(\"x\\\\\ny\" [x\\\\\ny]=z))"},
     {"E\\", -1, DELIMITER_READ_WORD, "E\\"},
     {"\\", -1, DELIMITER_READ_WORD, "\\"},
     {"'E'\\", -1, DELIMITER_READ_WORD, "E\\"},
@@ -735,7 +746,8 @@ test_delimiter_read_preserves_bytes_and_distinguishes_failures(void) {
         &scanner,
         false,
         &document,
-        false
+        false,
+        (struct CommandSpelling){0}
       ) == cases[index].expected
     );
     bool accepted = cases[index].expected == DELIMITER_READ_WORD;
@@ -817,7 +829,8 @@ test_delimiter_allocation_failures_preserve_the_failure_reason(void) {
         &scanner,
         false,
         &document,
-        false
+        false,
+        (struct CommandSpelling){0}
       );
       reuse_fail_allocation_call = 0;
       if (failure == 0) {
@@ -2590,6 +2603,8 @@ static void test_local_lookahead_failures_leave_no_state_or_allocations(void) {
     {"x[$(printf 0)]=~", ASSIGNMENT_ARGUMENT_START, true},
     {":() { :; }", FNAME_TOKEN, true},
     {"( ${x:-(1$((0))} + 2 )))", ARITHMETIC_SOURCE_LEFT_PARENTHESIS, true},
+    {"((probe$(: \"$( : \")\" )\")))", ARITHMETIC_EXPANSION_OPEN, true},
+    {"((probe$(: ${x:-)})))", ARITHMETIC_EXPANSION_OPEN, false},
     {" E\n", HERE_END_BEGIN, false},
     {"a[$(cat <<E)]=1", DECLARATION_ASSIGNMENT_START, true},
     {"@($(cat <<E))\nx\nE\n) ]]", EXTGLOB_OPERATOR_BEGIN, true},

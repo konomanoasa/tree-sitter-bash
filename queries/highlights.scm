@@ -153,15 +153,55 @@
     !fragment) @variable
   (arithmetic_variable
     fragment: (lexeme_fragment) @variable)
-  (variable_name
-    !fragment) @variable
-  (variable_name
-    fragment: (lexeme_fragment) @variable)
-  (name
-    !fragment) @variable
-  (name
-    fragment: (lexeme_fragment) @variable)
 ]
+
+(assignment_word
+  name: [
+    (variable_name
+      !fragment) @variable
+    (variable_name
+      fragment: (lexeme_fragment) @variable)
+  ])
+
+(io_variable
+  name: [
+    (variable_name
+      !fragment) @variable
+    (variable_name
+      fragment: (lexeme_fragment) @variable)
+  ])
+
+(array_reference
+  name: [
+    (variable_name
+      !fragment) @variable
+    (variable_name
+      fragment: (lexeme_fragment) @variable)
+  ])
+
+(parameter_expansion
+  parameter: [
+    (variable_name
+      !fragment) @variable
+    (variable_name
+      fragment: (lexeme_fragment) @variable)
+  ])
+
+(for_clause
+  name: [
+    (name
+      !fragment) @variable
+    (name
+      fragment: (lexeme_fragment) @variable)
+  ])
+
+(select_clause
+  name: [
+    (name
+      !fragment) @variable
+    (name
+      fragment: (lexeme_fragment) @variable)
+  ])
 
 [
   (positional_parameter
@@ -177,12 +217,13 @@
     fragment: (lexeme_fragment) @variable.builtin)
 ]
 
-[
-  (function_name
-    !fragment) @function
-  (function_name
-    fragment: (lexeme_fragment) @function)
-]
+(function_definition
+  name: [
+    (function_name
+      !fragment) @function
+    (function_name
+      fragment: (lexeme_fragment) @function)
+  ])
 
 [
   (if_keyword
@@ -338,16 +379,64 @@
 (assignment_word
   "=" @operator)
 
+(separator_op
+  "&" @operator)
+
 [
-  "&" @operator
-  "|" @operator
+  (pipe_sequence
+    "|" @operator)
+  (pattern_list
+    "|" @operator)
+  (reply_substitution
+    "|" @operator)
+  (extglob_pattern
+    "|" @operator)
+  (extglob_group
+    "|" @operator)
+  (extended_reg_exp
+    "|" @operator)
+  (regex_source_expression
+    "|" @operator)
 ]
 
 ";" @punctuation.delimiter
 
 [
-  "{" @punctuation.bracket
-  "}" @punctuation.bracket
+  (brace_group
+    [
+      "{"
+      "}"
+    ] @punctuation.bracket)
+  (brace_expansion
+    [
+      "{"
+      "}"
+    ] @punctuation.bracket)
+  (current_shell_substitution
+    [
+      "{"
+      "}"
+    ] @punctuation.bracket)
+  (reply_substitution
+    [
+      "{"
+      "}"
+    ] @punctuation.bracket)
+  (io_variable
+    [
+      "{"
+      "}"
+    ] @punctuation.bracket)
+  (parameter_expansion
+    [
+      "{"
+      "}"
+    ] @punctuation.bracket)
+  (ere_dupl_symbol
+    [
+      "{"
+      "}"
+    ] @punctuation.bracket)
 ]
 
 [

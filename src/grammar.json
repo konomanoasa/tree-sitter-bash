@@ -8347,19 +8347,19 @@
         },
         {
           "type": "SYMBOL",
-          "name": "current_shell_substitution"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "reply_substitution"
-        },
-        {
-          "type": "SYMBOL",
           "name": "brace_expansion"
         },
         {
           "type": "SYMBOL",
           "name": "extglob_pattern"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "current_shell_substitution"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "reply_substitution"
         },
         {
           "type": "SYMBOL",
@@ -12104,19 +12104,19 @@
         },
         {
           "type": "SYMBOL",
-          "name": "current_shell_substitution"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "reply_substitution"
-        },
-        {
-          "type": "SYMBOL",
           "name": "brace_expansion"
         },
         {
           "type": "SYMBOL",
           "name": "extglob_pattern"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "current_shell_substitution"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "reply_substitution"
         },
         {
           "type": "SYMBOL",
@@ -12249,19 +12249,19 @@
         },
         {
           "type": "SYMBOL",
-          "name": "current_shell_substitution"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "reply_substitution"
-        },
-        {
-          "type": "SYMBOL",
           "name": "brace_expansion"
         },
         {
           "type": "SYMBOL",
           "name": "extglob_pattern"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "current_shell_substitution"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "reply_substitution"
         },
         {
           "type": "SYMBOL",
@@ -12586,19 +12586,19 @@
         },
         {
           "type": "SYMBOL",
-          "name": "current_shell_substitution"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "reply_substitution"
-        },
-        {
-          "type": "SYMBOL",
           "name": "brace_expansion"
         },
         {
           "type": "SYMBOL",
           "name": "extglob_pattern"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "current_shell_substitution"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "reply_substitution"
         },
         {
           "type": "SYMBOL",
@@ -12731,19 +12731,19 @@
         },
         {
           "type": "SYMBOL",
-          "name": "current_shell_substitution"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "reply_substitution"
-        },
-        {
-          "type": "SYMBOL",
           "name": "brace_expansion"
         },
         {
           "type": "SYMBOL",
           "name": "extglob_pattern"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "current_shell_substitution"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "reply_substitution"
         },
         {
           "type": "SYMBOL",
@@ -12945,19 +12945,19 @@
         },
         {
           "type": "SYMBOL",
-          "name": "current_shell_substitution"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "reply_substitution"
-        },
-        {
-          "type": "SYMBOL",
           "name": "brace_expansion"
         },
         {
           "type": "SYMBOL",
           "name": "extglob_pattern"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "current_shell_substitution"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "reply_substitution"
         },
         {
           "type": "SYMBOL",
@@ -13085,19 +13085,19 @@
         },
         {
           "type": "SYMBOL",
-          "name": "current_shell_substitution"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "reply_substitution"
-        },
-        {
-          "type": "SYMBOL",
           "name": "brace_expansion"
         },
         {
           "type": "SYMBOL",
           "name": "extglob_pattern"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "current_shell_substitution"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "reply_substitution"
         },
         {
           "type": "SYMBOL",
@@ -13382,19 +13382,19 @@
                                   },
                                   {
                                     "type": "SYMBOL",
-                                    "name": "current_shell_substitution"
-                                  },
-                                  {
-                                    "type": "SYMBOL",
-                                    "name": "reply_substitution"
-                                  },
-                                  {
-                                    "type": "SYMBOL",
                                     "name": "brace_expansion"
                                   },
                                   {
                                     "type": "SYMBOL",
                                     "name": "extglob_pattern"
+                                  },
+                                  {
+                                    "type": "SYMBOL",
+                                    "name": "current_shell_substitution"
+                                  },
+                                  {
+                                    "type": "SYMBOL",
+                                    "name": "reply_substitution"
                                   },
                                   {
                                     "type": "SYMBOL",
@@ -13702,19 +13702,19 @@
                                   },
                                   {
                                     "type": "SYMBOL",
-                                    "name": "current_shell_substitution"
-                                  },
-                                  {
-                                    "type": "SYMBOL",
-                                    "name": "reply_substitution"
-                                  },
-                                  {
-                                    "type": "SYMBOL",
                                     "name": "brace_expansion"
                                   },
                                   {
                                     "type": "SYMBOL",
                                     "name": "extglob_pattern"
+                                  },
+                                  {
+                                    "type": "SYMBOL",
+                                    "name": "current_shell_substitution"
+                                  },
+                                  {
+                                    "type": "SYMBOL",
+                                    "name": "reply_substitution"
                                   },
                                   {
                                     "type": "SYMBOL",
@@ -14038,19 +14038,19 @@
                       },
                       {
                         "type": "SYMBOL",
-                        "name": "current_shell_substitution"
-                      },
-                      {
-                        "type": "SYMBOL",
-                        "name": "reply_substitution"
-                      },
-                      {
-                        "type": "SYMBOL",
                         "name": "brace_expansion"
                       },
                       {
                         "type": "SYMBOL",
                         "name": "extglob_pattern"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "current_shell_substitution"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "reply_substitution"
                       },
                       {
                         "type": "SYMBOL",
@@ -14302,19 +14302,19 @@
                       },
                       {
                         "type": "SYMBOL",
-                        "name": "current_shell_substitution"
-                      },
-                      {
-                        "type": "SYMBOL",
-                        "name": "reply_substitution"
-                      },
-                      {
-                        "type": "SYMBOL",
                         "name": "brace_expansion"
                       },
                       {
                         "type": "SYMBOL",
                         "name": "extglob_pattern"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "current_shell_substitution"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "reply_substitution"
                       },
                       {
                         "type": "SYMBOL",
@@ -14611,19 +14611,19 @@
                       },
                       {
                         "type": "SYMBOL",
-                        "name": "current_shell_substitution"
-                      },
-                      {
-                        "type": "SYMBOL",
-                        "name": "reply_substitution"
-                      },
-                      {
-                        "type": "SYMBOL",
                         "name": "brace_expansion"
                       },
                       {
                         "type": "SYMBOL",
                         "name": "extglob_pattern"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "current_shell_substitution"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "reply_substitution"
                       },
                       {
                         "type": "SYMBOL",
@@ -14875,19 +14875,19 @@
                       },
                       {
                         "type": "SYMBOL",
-                        "name": "current_shell_substitution"
-                      },
-                      {
-                        "type": "SYMBOL",
-                        "name": "reply_substitution"
-                      },
-                      {
-                        "type": "SYMBOL",
                         "name": "brace_expansion"
                       },
                       {
                         "type": "SYMBOL",
                         "name": "extglob_pattern"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "current_shell_substitution"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "reply_substitution"
                       },
                       {
                         "type": "SYMBOL",
@@ -17220,8 +17220,13 @@
               "type": "FIELD",
               "name": "prefix",
               "content": {
-                "type": "SYMBOL",
-                "name": "parameter_name_prefix"
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_double_quoted_parameter_name_prefix"
+                },
+                "named": true,
+                "value": "parameter_name_prefix"
               }
             },
             {
@@ -17798,6 +17803,67 @@
       ]
     },
     "parameter_name_prefix": {
+      "type": "REPEAT1",
+      "content": {
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_parameter_names_text"
+            },
+            "named": true,
+            "value": "literal"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "escaped_character"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "single_quoted"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "double_quoted"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "dollar_single_quoted"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "locale_quoted"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "current_shell_substitution"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "reply_substitution"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "parameter_expansion"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "command_substitution"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "arithmetic_expansion"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "backquote_substitution"
+          }
+        ]
+      }
+    },
+    "_double_quoted_parameter_name_prefix": {
       "type": "REPEAT1",
       "content": {
         "type": "CHOICE",
@@ -22208,13 +22274,8 @@
           "name": "reply_substitution"
         },
         {
-          "type": "ALIAS",
-          "content": {
-            "type": "SYMBOL",
-            "name": "_double_quoted_parameter_expansion"
-          },
-          "named": true,
-          "value": "parameter_expansion"
+          "type": "SYMBOL",
+          "name": "parameter_expansion"
         },
         {
           "type": "SYMBOL",

@@ -199,6 +199,40 @@ function assertCommand(arguments_) {
 
 const cases = [
   {
+    name: "parameter defaults keep stars literal while removal operands use patterns",
+    parts: [
+      ["echo", "function.call"],
+      [" ", ""],
+      ["$", "variable"],
+      ["{", "punctuation.bracket"],
+      ["x", "variable"],
+      [":-", "operator"],
+      ["*", "string"],
+      ["}", "punctuation.bracket"],
+      [" ", ""],
+      ["$", "variable"],
+      ["{", "punctuation.bracket"],
+      ["x", "variable"],
+      ["#", "operator"],
+      ["*", "character.special"],
+      ["}", "punctuation.bracket"],
+      ["\n", ""],
+    ],
+  },
+  {
+    name: "literal braces inside a brace alternative are not expansion delimiters",
+    parts: [
+      ["echo", "function.call"],
+      [" ", ""],
+      ["{", "punctuation.bracket"],
+      ["a", "string"],
+      [",", "punctuation.delimiter"],
+      ["{x}", "string"],
+      ["}", "punctuation.bracket"],
+      ["\n", ""],
+    ],
+  },
+  {
     name: "inherited bodies have their own captures inside a fragmented parameter name",
     parts: [
       [":", "function.call"],
