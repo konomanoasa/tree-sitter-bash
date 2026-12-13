@@ -71,24 +71,6 @@ function sourceNodes(output, source) {
   });
 }
 
-function namedStructure(output, includeFields) {
-  const depths = [];
-  let result = "";
-  for (const entry of parseCst(output)) {
-    const { field, type } = nodeIdentity(entry);
-    if (type.startsWith('"') || type === "line_continuation") continue;
-    while (depths.at(-1) >= entry.depth) {
-      result += ")";
-      depths.pop();
-    }
-    if (result) result += " ";
-    if (includeFields && field !== undefined) result += `${field}: `;
-    result += `(${type}`;
-    depths.push(entry.depth);
-  }
-  return result + ")".repeat(depths.length);
-}
-
 function cstFingerprint(output) {
   const structure = [];
   const continuations = [];
@@ -129,7 +111,6 @@ function assertCommandsOutsideErrors(nodes, labels, output) {
 export {
   assertCommandsOutsideErrors,
   cstFingerprint,
-  namedStructure,
   nodeIdentity,
   parseCst,
   sourceNodes,

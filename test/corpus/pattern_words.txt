@@ -457,7 +457,7 @@ Incomplete collating range endpoints keep the bracket close while complete symbo
                           start: (pattern_bracket_character_source)
                           operator: (pattern_bracket_range_operator_source)
                           end: (pattern_collating_symbol_source
-                            value: (pattern_collating_symbol_character_source)))))))))))))
+                            element: (pattern_collating_symbol_character_source)))))))))))))
     separator: (newline_list)))
 
 ==================
@@ -504,7 +504,7 @@ Unclosed class and collating openings inside a bracket stay members
                         member: (pattern_bracket_character_source)
                         member: (pattern_bracket_character_source)
                         member: (pattern_equivalence_class_source
-                          value: (pattern_equivalence_class_character_source))
+                          element: (pattern_equivalence_class_character_source))
                         member: (pattern_bracket_character_source)
                         member: (pattern_bracket_character_source)))
                     (literal))
@@ -512,9 +512,9 @@ Unclosed class and collating openings inside a bracket stay members
                     (pattern_bracket_source
                       members: (pattern_bracket_members_source
                         member: (pattern_collating_symbol_source
-                          value: (pattern_collating_symbol_character_source)
-                          value: (pattern_collating_symbol_character_source)
-                          value: (pattern_collating_symbol_character_source))))))))))))
+                          element: (pattern_collating_symbol_character_source)
+                          element: (pattern_collating_symbol_character_source)
+                          element: (pattern_collating_symbol_character_source))))))))))))
     separator: (newline_list)))
 
 ==================
@@ -541,12 +541,12 @@ case x in [a[:alpha:]]) ;; esac; x=[a[.b.]]
                     items: (case_list
                       item: (case_item
                         patterns: (pattern_list
-                          word: (word
+                          alternative: (word
                             (pattern_bracket_source
                               members: (pattern_bracket_members_source
                                 member: (pattern_bracket_character_source)
                                 member: (pattern_character_class_source
-                                  content: (pattern_character_class_content_source))))))
+                                  name: (pattern_character_class_content_source))))))
                         terminator: (dsemi)))
                     (esac_keyword)))))))
         separator: (separator_op)
@@ -562,7 +562,7 @@ case x in [a[:alpha:]]) ;; esac; x=[a[.b.]]
                         members: (pattern_bracket_members_source
                           member: (pattern_bracket_character_source)
                           member: (pattern_collating_symbol_source
-                            value: (pattern_collating_symbol_character_source)))))))))))))
+                            element: (pattern_collating_symbol_character_source)))))))))))))
     separator: (newline_list)))
 
 ==================

@@ -295,8 +295,8 @@ const structuredSourceParts = ($) => [
   $.arithmetic_expansion,
   $.backquote_substitution,
 ];
-const patternSpecialValue = ($, character) =>
-  repeat1(field("value", choice(character, ...structuredSourceParts($))));
+const patternSpecialElement = ($, character) =>
+  repeat1(field("element", choice(character, ...structuredSourceParts($))));
 const bracketFallback = ($, first, literal, bracket, end) =>
   seq(
     alias(first, $.literal),
@@ -761,10 +761,10 @@ const braceSubstitution = ($, dollar, open) =>
     $._brace_substitution_tail,
   );
 const extglobAlternatives = ($) => [
-  physical($, $._extglob_open, "("),
+  physical($, $._extglob_open, "(", "opening"),
   optional(field("alternative", $.extglob_alternative)),
   repeat($._separated_extglob_alternative),
-  physical($, $._extglob_close, ")"),
+  physical($, $._extglob_close, ")", "closing"),
 ];
 const extglobPattern = ($) =>
   seq(field("operator", $.extglob_operator), ...extglobAlternatives($));
@@ -778,7 +778,7 @@ const patternSpecialClassSource = ($, marker, characterSource) =>
     PATTERN_PRECEDENCE.specialElement,
     seq(
       patternSpecialStart($, marker),
-      optional(patternSpecialValue($, characterSource)),
+      optional(patternSpecialElement($, characterSource)),
       patternSpecialEnd($, marker),
     ),
   );
@@ -788,13 +788,13 @@ const patternCharacterClassStructuredContent = ($) =>
 
 const patternCharacterClassBody = ($, content) =>
   choice(
-    field("content", content),
+    field("name", content),
     seq(
-      optional(field("content", content)),
+      optional(field("name", content)),
       repeat1(
         seq(
-          field("content", patternCharacterClassStructuredContent($)),
-          optional(field("content", content)),
+          field("name", patternCharacterClassStructuredContent($)),
+          optional(field("name", content)),
         ),
       ),
     ),
@@ -1021,14 +1021,17 @@ const assignmentPlainChunk = ($) => lexical($, $._assignment_literal_begin);
 const parameterPlainChunk = ($) => lexical($, $._parameter_literal_begin);
 const patternBracketPrefix = ($, members, opener) =>
   seq(
-    physical($, opener, "["),
+    physical($, opener, "[", "opening"),
     optional(field("negation", $.pattern_bracket_negation_source)),
     field("members", members),
   );
 const patternBracketExpression = ($, prefix) =>
   prec.dynamic(
     PATTERN_PRECEDENCE.expression,
-    prec.right(2, seq(prefix, physical($, $._punct_right_bracket, "]"))),
+    prec.right(
+      2,
+      seq(prefix, physical($, $._punct_right_bracket, "]", "closing")),
+    ),
   );
 const patternBracketList = ($, member, initialRange) =>
   prec.right(
@@ -1706,7 +1709,7 @@ export default grammar({
               optional($._horizontal_layout),
             ),
           ),
-          field("word", alias($._case_word, $.word)),
+          field("alternative", alias($._case_word, $.word)),
           repeat($._separated_case_word),
         ),
       ),
@@ -1716,7 +1719,7 @@ export default grammar({
         optional($._horizontal_layout),
         physical($, $._punct_pipe, "|"),
         optional($._horizontal_layout),
-        field("word", alias($._case_word, $.word)),
+        field("alternative", alias($._case_word, $.word)),
       ),
     dsemi_and: lexeme("_dsemi_and_begin"),
     _dsemi: ($) => alias($._dsemi_lexeme, $.dsemi),
@@ -2418,9 +2421,9 @@ export default grammar({
       ),
     brace_expansion: ($) =>
       seq(
-        physical($, $._brace_open, "{"),
+        physical($, $._brace_open, "{", "opening"),
         $._brace_expansion_body,
-        physical($, $._brace_close, "}"),
+        physical($, $._brace_close, "}", "closing"),
       ),
     _brace_expansion_body: ($) =>
       choice(
@@ -2866,22 +2869,24 @@ export default grammar({
         4,
         seq(
           choice(
-            $.one_char_or_coll_elem_ere,
+            field("operand", $.one_char_or_coll_elem_ere),
             physical($, $._ere_left_anchor_begin, "^"),
             physical($, $._ere_right_anchor_begin, "$"),
             prec(3, $._ere_group),
           ),
-          repeat($.ere_dupl_symbol),
+          repeat(field("quantifier", $.ere_dupl_symbol)),
         ),
       ),
     _ere_group: ($) =>
       seq(
         physical($, $._regex_open, "(", "opening"),
-        optional(field("expression", $._regex_expression)),
+        optional(field("body", $._regex_expression)),
         physical($, $._regex_close, ")", "closing"),
       ),
     _ere_source_group_expression: ($) =>
-      prec.right(seq($._ere_group, repeat($.ere_dupl_symbol))),
+      prec.right(
+        seq($._ere_group, repeat(field("quantifier", $.ere_dupl_symbol))),
+      ),
     one_char_or_coll_elem_ere: ($) =>
       choice(
         $.ordinary_character,
@@ -2899,19 +2904,20 @@ export default grammar({
         5,
         seq(
           choice(
-            physical($, $._ere_star, "*"),
-            physical($, $._ere_plus, "+"),
-            physical($, $._ere_question, "?"),
+            physical($, $._ere_star, "*", "operator"),
+            physical($, $._ere_plus, "+", "operator"),
+            physical($, $._ere_question, "?", "operator"),
             seq(
-              physical($, $._ere_interval_open, "{"),
-              field("minimum", ereCount($)),
-              optional(
+              physical($, $._ere_interval_open, "{", "opening"),
+              choice(
+                field("count", ereCount($)),
                 seq(
+                  field("minimum", ereCount($)),
                   physical($, $._ere_comma, ","),
                   optional(field("maximum", ereCount($))),
                 ),
               ),
-              physical($, $._ere_interval_close, "}"),
+              physical($, $._ere_interval_close, "}", "closing"),
             ),
           ),
           optional(field("modifier", $.repetition_modifier)),
@@ -2956,9 +2962,9 @@ export default grammar({
     regex_source_fragment: lexeme("_ere_fragment_begin"),
     bracket_expression: ($) =>
       seq(
-        physical($, $._ere_bracket_open, "["),
+        physical($, $._ere_bracket_open, "[", "opening"),
         choice($.matching_list, $.nonmatching_list),
-        physical($, $._ere_bracket_close, "]"),
+        physical($, $._ere_bracket_close, "]", "closing"),
       ),
     matching_list: ($) => $.bracket_list,
     nonmatching_list: ($) =>
@@ -2982,12 +2988,15 @@ export default grammar({
     _ere_initial_range: ($) =>
       seq(
         alias($._ere_initial_start, $.start_range),
-        choice($.end_range, physical($, $._ere_range_end_hyphen, "-")),
+        choice(
+          field("end", $.end_range),
+          physical($, $._ere_range_end_hyphen, "-", "end"),
+        ),
       ),
     _ere_initial_start: ($) =>
       seq(
-        alias($._ere_initial_end, $.end_range),
-        physical($, $._ere_hyphen, "-"),
+        field("start", alias($._ere_initial_end, $.end_range)),
+        physical($, $._ere_hyphen, "-", "operator"),
       ),
     _ere_initial_end: ($) =>
       alias($._ere_initial_character, $.collating_element_single),
@@ -3008,9 +3017,16 @@ export default grammar({
     range_expression: ($) =>
       seq(
         $.start_range,
-        choice($.end_range, physical($, $._ere_range_end_hyphen, "-")),
+        choice(
+          field("end", $.end_range),
+          physical($, $._ere_range_end_hyphen, "-", "end"),
+        ),
       ),
-    start_range: ($) => seq($.end_range, physical($, $._ere_hyphen, "-")),
+    start_range: ($) =>
+      seq(
+        field("start", $.end_range),
+        physical($, $._ere_hyphen, "-", "operator"),
+      ),
     end_range: ($) => choice($.collating_element_single, $.collating_symbol),
     collating_element_single: ($) =>
       choice(

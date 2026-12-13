@@ -592,7 +592,7 @@ E
                         expression: (extended_reg_exp
                           (ere_branch
                             (ere_expression
-                              expression: (regex_source_expression
+                              body: (regex_source_expression
                                 (command_substitution
                                   body: (command_substitution_body
                                     (complete_commands

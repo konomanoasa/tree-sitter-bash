@@ -514,16 +514,16 @@ ERE ordinary characters retain individual UTF-8 source ranges
 0:8  - 0:21                           expression: extended_reg_exp
 0:8  - 0:21                             ere_branch
 0:8  - 0:11                               ere_expression
-0:8  - 0:11                                 one_char_or_coll_elem_ere
+0:8  - 0:11                                 operand: one_char_or_coll_elem_ere
 0:8  - 0:11                                   ordinary_character `日`
 0:11 - 0:14                               ere_expression
-0:11 - 0:14                                 one_char_or_coll_elem_ere
+0:11 - 0:14                                 operand: one_char_or_coll_elem_ere
 0:11 - 0:14                                   ordinary_character `本`
 0:14 - 0:18                               ere_expression
-0:14 - 0:18                                 one_char_or_coll_elem_ere
+0:14 - 0:18                                 operand: one_char_or_coll_elem_ere
 0:14 - 0:18                                   ordinary_character `🙂`
 0:18 - 0:21                               ere_expression
-0:18 - 0:21                                 one_char_or_coll_elem_ere
+0:18 - 0:21                                 operand: one_char_or_coll_elem_ere
 0:18 - 0:21                                   ordinary_character `日`
 0:22 - 0:24                       conditional_close `]]`
 0:24 - 1:0        separator: newline_list
@@ -888,18 +888,18 @@ ERE groups remain structured immediately after opaque source
 0:13 - 0:14                               "\""
 0:14 - 0:20                             ere_expression
 0:14 - 0:15                               "("
-0:15 - 0:18                               expression: extended_reg_exp
+0:15 - 0:18                               body: extended_reg_exp
 0:15 - 0:16                                 ere_branch
 0:15 - 0:16                                   ere_expression
-0:15 - 0:16                                     one_char_or_coll_elem_ere
+0:15 - 0:16                                     operand: one_char_or_coll_elem_ere
 0:15 - 0:16                                       ordinary_character `a`
 0:16 - 0:17                                 "|"
 0:17 - 0:18                                 ere_branch
 0:17 - 0:18                                   ere_expression
-0:17 - 0:18                                     one_char_or_coll_elem_ere
+0:17 - 0:18                                     operand: one_char_or_coll_elem_ere
 0:17 - 0:18                                       ordinary_character `b`
 0:18 - 0:19                               ")"
-0:19 - 0:20                               ere_dupl_symbol
+0:19 - 0:20                               quantifier: ere_dupl_symbol
 0:19 - 0:20                                 "+"
 0:20 - 0:24                             parameter_expansion
 0:20 - 0:21                               "$"
@@ -908,10 +908,10 @@ ERE groups remain structured immediately after opaque source
 0:23 - 0:24                               "}"
 0:24 - 0:27                             ere_expression
 0:24 - 0:25                               "("
-0:25 - 0:26                               expression: extended_reg_exp
+0:25 - 0:26                               body: extended_reg_exp
 0:25 - 0:26                                 ere_branch
 0:25 - 0:26                                   ere_expression
-0:25 - 0:26                                     one_char_or_coll_elem_ere
+0:25 - 0:26                                     operand: one_char_or_coll_elem_ere
 0:25 - 0:26                                       ordinary_character `c`
 0:26 - 0:27                               ")"
 0:28 - 0:30                       conditional_close `]]`
@@ -1258,10 +1258,10 @@ ERE groups, brackets and interval payloads retain embedded Bash source
 0:8  - 0:38                             ere_branch
 0:8  - 0:20                               ere_expression
 0:8  - 0:9                                  "("
-0:9  - 0:18                                 expression: extended_reg_exp
+0:9  - 0:18                                 body: extended_reg_exp
 0:9  - 0:10                                   ere_branch
 0:9  - 0:10                                     ere_expression
-0:9  - 0:10                                       one_char_or_coll_elem_ere
+0:9  - 0:10                                       operand: one_char_or_coll_elem_ere
 0:9  - 0:10                                         ordinary_character `a`
 0:10 - 0:11                                   "|"
 0:11 - 0:18                                   regex_source_expression
@@ -1271,10 +1271,10 @@ ERE groups, brackets and interval payloads retain embedded Bash source
 0:13 - 0:17                                       parameter: variable_name `part`
 0:17 - 0:18                                       "}"
 0:18 - 0:19                                 ")"
-0:19 - 0:20                                 ere_dupl_symbol
+0:19 - 0:20                                 quantifier: ere_dupl_symbol
 0:19 - 0:20                                   "+"
 0:20 - 0:38                               ere_expression
-0:20 - 0:32                                 one_char_or_coll_elem_ere
+0:20 - 0:32                                 operand: one_char_or_coll_elem_ere
 0:20 - 0:32                                   bracket_expression
 0:20 - 0:21                                     "["
 0:21 - 0:31                                     matching_list
@@ -1283,10 +1283,10 @@ ERE groups, brackets and interval payloads retain embedded Bash source
 0:21 - 0:24                                           expression_term
 0:21 - 0:24                                             range_expression
 0:21 - 0:23                                               start_range
-0:21 - 0:22                                                 end_range
+0:21 - 0:22                                                 start: end_range
 0:21 - 0:22                                                   collating_element_single `a`
 0:22 - 0:23                                                 "-"
-0:23 - 0:24                                               end_range
+0:23 - 0:24                                               end: end_range
 0:23 - 0:24                                                 collating_element_single `z`
 0:24 - 0:31                                           expression_term
 0:24 - 0:31                                             regex_source_expression
@@ -1296,9 +1296,9 @@ ERE groups, brackets and interval payloads retain embedded Bash source
 0:26 - 0:30                                                 parameter: variable_name `part`
 0:30 - 0:31                                                 "}"
 0:31 - 0:32                                     "]"
-0:32 - 0:38                                 ere_dupl_symbol
+0:32 - 0:38                                 quantifier: ere_dupl_symbol
 0:32 - 0:33                                   "{"
-0:33 - 0:37                                   minimum: regex_source_expression
+0:33 - 0:37                                   count: regex_source_expression
 0:33 - 0:37                                     parameter_expansion
 0:33 - 0:34                                       "$"
 0:34 - 0:35                                       "{"
@@ -1402,27 +1402,27 @@ ERE hierarchy owns static repetition, intervals and code point leaves
 0:8  - 0:9                                  "^"
 0:9  - 0:17                               ere_expression
 0:9  - 0:10                                 "("
-0:10 - 0:15                                 expression: extended_reg_exp
+0:10 - 0:15                                 body: extended_reg_exp
 0:10 - 0:12                                   ere_branch
 0:10 - 0:11                                     ere_expression
-0:10 - 0:11                                       one_char_or_coll_elem_ere
+0:10 - 0:11                                       operand: one_char_or_coll_elem_ere
 0:10 - 0:11                                         ordinary_character `a`
 0:11 - 0:12                                     ere_expression
-0:11 - 0:12                                       one_char_or_coll_elem_ere
+0:11 - 0:12                                       operand: one_char_or_coll_elem_ere
 0:11 - 0:12                                         ordinary_character `b`
 0:12 - 0:13                                   "|"
 0:13 - 0:15                                   ere_branch
 0:13 - 0:14                                     ere_expression
-0:13 - 0:14                                       one_char_or_coll_elem_ere
+0:13 - 0:14                                       operand: one_char_or_coll_elem_ere
 0:13 - 0:14                                         ordinary_character `c`
 0:14 - 0:15                                     ere_expression
-0:14 - 0:15                                       one_char_or_coll_elem_ere
+0:14 - 0:15                                       operand: one_char_or_coll_elem_ere
 0:14 - 0:15                                         ordinary_character `d`
 0:15 - 0:16                                 ")"
-0:16 - 0:17                                 ere_dupl_symbol
+0:16 - 0:17                                 quantifier: ere_dupl_symbol
 0:16 - 0:17                                   "+"
 0:17 - 0:37                               ere_expression
-0:17 - 0:31                                 one_char_or_coll_elem_ere
+0:17 - 0:31                                 operand: one_char_or_coll_elem_ere
 0:17 - 0:31                                   bracket_expression
 0:17 - 0:18                                     "["
 0:18 - 0:30                                     matching_list
@@ -1439,13 +1439,13 @@ ERE hierarchy owns static repetition, intervals and code point leaves
 0:27 - 0:30                                           expression_term
 0:27 - 0:30                                             range_expression
 0:27 - 0:29                                               start_range
-0:27 - 0:28                                                 end_range
+0:27 - 0:28                                                 start: end_range
 0:27 - 0:28                                                   collating_element_single `a`
 0:28 - 0:29                                                 "-"
-0:29 - 0:30                                               end_range
+0:29 - 0:30                                               end: end_range
 0:29 - 0:30                                                 collating_element_single `z`
 0:30 - 0:31                                     "]"
-0:31 - 0:37                                 ere_dupl_symbol
+0:31 - 0:37                                 quantifier: ere_dupl_symbol
 0:31 - 0:32                                   "{"
 0:32 - 0:33                                   minimum: duplication_count `2`
 0:33 - 0:34                                   ","
@@ -1453,10 +1453,10 @@ ERE hierarchy owns static repetition, intervals and code point leaves
 0:35 - 0:36                                   "}"
 0:36 - 0:37                                   modifier: repetition_modifier `?`
 0:37 - 0:40                               ere_expression
-0:37 - 0:40                                 one_char_or_coll_elem_ere
+0:37 - 0:40                                 operand: one_char_or_coll_elem_ere
 0:37 - 0:40                                   ordinary_character `日`
 0:40 - 0:41                               ere_expression
-0:40 - 0:41                                 one_char_or_coll_elem_ere
+0:40 - 0:41                                 operand: one_char_or_coll_elem_ere
 0:40 - 0:41                                   "."
 0:41 - 0:42                               ere_expression
 0:41 - 0:42                                 "$"
@@ -1536,7 +1536,7 @@ ERE delimiter probes preserve process substitution payloads
 0:8  - 0:57                           expression: extended_reg_exp
 0:8  - 0:57                             ere_branch
 0:8  - 0:24                               ere_expression
-0:8  - 0:24                                 one_char_or_coll_elem_ere
+0:8  - 0:24                                 operand: one_char_or_coll_elem_ere
 0:8  - 0:24                                   bracket_expression
 0:8  - 0:9                                      "["
 0:9  - 0:23                                     matching_list
@@ -1570,7 +1570,7 @@ ERE delimiter probes preserve process substitution payloads
 0:22 - 0:23                                                 ")"
 0:23 - 0:24                                     "]"
 0:24 - 0:57                               ere_expression
-0:24 - 0:44                                 one_char_or_coll_elem_ere
+0:24 - 0:44                                 operand: one_char_or_coll_elem_ere
 0:24 - 0:44                                   bracket_expression
 0:24 - 0:25                                     "["
 0:25 - 0:43                                     matching_list
@@ -1614,9 +1614,9 @@ ERE delimiter probes preserve process substitution payloads
 0:41 - 0:42                                                   "."
 0:42 - 0:43                                                   "]"
 0:43 - 0:44                                     "]"
-0:44 - 0:57                                 ere_dupl_symbol
+0:44 - 0:57                                 quantifier: ere_dupl_symbol
 0:44 - 0:45                                   "{"
-0:45 - 0:56                                   minimum: regex_source_expression
+0:45 - 0:56                                   count: regex_source_expression
 0:45 - 0:56                                     process_substitution
 0:45 - 0:46                                       "<"
 0:46 - 0:47                                       "("

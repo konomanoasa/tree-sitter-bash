@@ -607,15 +607,15 @@ Conditional precedence owns pattern and regex operands
 0:23 - 0:28                                 ere_branch
 0:23 - 0:28                                   ere_expression
 0:23 - 0:24                                     "("
-0:24 - 0:27                                     expression: extended_reg_exp
+0:24 - 0:27                                     body: extended_reg_exp
 0:24 - 0:25                                       ere_branch
 0:24 - 0:25                                         ere_expression
-0:24 - 0:25                                           one_char_or_coll_elem_ere
+0:24 - 0:25                                           operand: one_char_or_coll_elem_ere
 0:24 - 0:25                                             ordinary_character `c`
 0:25 - 0:26                                       "|"
 0:26 - 0:27                                       ere_branch
 0:26 - 0:27                                         ere_expression
-0:26 - 0:27                                           one_char_or_coll_elem_ere
+0:26 - 0:27                                           operand: one_char_or_coll_elem_ere
 0:26 - 0:27                                             ordinary_character `d`
 0:27 - 0:28                                     ")"
 0:29 - 0:31                           operator: and_if `&&`

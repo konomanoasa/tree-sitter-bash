@@ -450,16 +450,16 @@ $([[ a =~ (b  <(c;d)) ]])
                                                     expression: (extended_reg_exp
                                                       (ere_branch
                                                         (ere_expression
-                                                          expression: (extended_reg_exp
+                                                          body: (extended_reg_exp
                                                             (ere_branch
                                                               (ere_expression
-                                                                (one_char_or_coll_elem_ere
+                                                                operand: (one_char_or_coll_elem_ere
                                                                   (ordinary_character)))
                                                               (ere_expression
-                                                                (one_char_or_coll_elem_ere
+                                                                operand: (one_char_or_coll_elem_ere
                                                                   (ordinary_character)))
                                                               (ere_expression
-                                                                (one_char_or_coll_elem_ere
+                                                                operand: (one_char_or_coll_elem_ere
                                                                   (ordinary_character)))
                                                               (regex_source_expression
                                                                 (process_substitution
@@ -1002,7 +1002,7 @@ $([[ a =~ b| ]])
                                                     expression: (extended_reg_exp
                                                       (ere_branch
                                                         (ere_expression
-                                                          (one_char_or_coll_elem_ere
+                                                          operand: (one_char_or_coll_elem_ere
                                                             (ordinary_character)))
                                                         (regex_source_expression)))))
                                                 (linebreak
@@ -2133,7 +2133,7 @@ $([[ a =~ (e	f) ]])
                                                       expression: (extended_reg_exp
                                                         (ere_branch
                                                           (ere_expression
-                                                            expression: (regex_source_expression
+                                                            body: (regex_source_expression
                                                               (dollar_single_quoted
                                                                 (dollar_single_quote_text)
                                                                 (dollar_single_quote_escape)
@@ -3691,7 +3691,7 @@ $([[ a =~ ("${x-<(c; d)}") ]])
                                                     expression: (extended_reg_exp
                                                       (ere_branch
                                                         (ere_expression
-                                                          expression: (regex_source_expression
+                                                          body: (regex_source_expression
                                                             (double_quoted
                                                               (parameter_expansion
                                                                 parameter: (variable_name)

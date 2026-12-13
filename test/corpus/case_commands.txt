@@ -91,9 +91,9 @@ case "$x" in a|b) echo one;; c) :;& *) echo other;; esac
                     items: (case_list
                       item: (case_item
                         patterns: (pattern_list
-                          word: (word
+                          alternative: (word
                             (literal))
-                          word: (word
+                          alternative: (word
                             (literal)))
                         body: (compound_list
                           body: (term
@@ -109,7 +109,7 @@ case "$x" in a|b) echo one;; c) :;& *) echo other;; esac
                         terminator: (dsemi))
                       item: (case_item
                         patterns: (pattern_list
-                          word: (word
+                          alternative: (word
                             (literal)))
                         body: (compound_list
                           body: (term
@@ -123,7 +123,7 @@ case "$x" in a|b) echo one;; c) :;& *) echo other;; esac
                         terminator: (semi_and))
                       item: (case_item
                         patterns: (pattern_list
-                          word: (word
+                          alternative: (word
                             (pattern_star_source)))
                         body: (compound_list
                           body: (term
@@ -346,10 +346,10 @@ case {a,b} in {a,b}|@(x|y)) echo {c,d};; esac
 1:14 - 1:41                                                 items: case_list
 1:14 - 1:41                                                   item: case_item
 1:14 - 1:26                                                     patterns: pattern_list
-1:14 - 1:19                                                       word: word
+1:14 - 1:19                                                       alternative: word
 1:14 - 1:19                                                         literal `{a,b}`
 1:19 - 1:20                                                       "|"
-1:20 - 1:26                                                       word: word
+1:20 - 1:26                                                       alternative: word
 1:20 - 1:26                                                         extglob_pattern
 1:20 - 1:21                                                           operator: extglob_operator `@`
 1:21 - 1:22                                                           "("
@@ -414,13 +414,13 @@ case x in esac
 0:10 - 0:18                       items: case_list
 0:10 - 0:15                         item: case_item
 0:10 - 0:11                           patterns: pattern_list
-0:10 - 0:11                             word: word
+0:10 - 0:11                             alternative: word
 0:10 - 0:11                               literal `a`
 0:11 - 0:12                           ")"
 0:12 - 0:14                           terminator: dsemi `;;`
 0:15 - 0:18                         item: case_item
 0:15 - 0:16                           patterns: pattern_list
-0:15 - 0:16                             word: word
+0:15 - 0:16                             alternative: word
 0:15 - 0:16                               literal `b`
 0:16 - 0:17                           ")"
 0:18 - 0:22                       esac_keyword `esac`
@@ -441,7 +441,7 @@ case x in esac
 1:10 - 1:13                       items: case_list
 1:10 - 1:13                         item: case_item
 1:10 - 1:11                           patterns: pattern_list
-1:10 - 1:11                             word: word
+1:10 - 1:11                             alternative: word
 1:10 - 1:11                               literal `a`
 1:11 - 1:12                           ")"
 1:13 - 1:17                       esac_keyword `esac`

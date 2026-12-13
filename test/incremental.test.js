@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
-import { bash } from "@konomanoasa/tree-sitter-bash";
+import bash from "@konomanoasa/tree-sitter-bash";
 import Parser from "tree-sitter";
 import { grammars } from "../scripts/tree-sitter.js";
 import {
@@ -105,7 +105,7 @@ for (const { context, type, source, fields } of [
     context: "a `case` pattern list",
     type: "pattern_list",
     source: `case x in ${repeated(23, (index) => `p${index}`).join("|")}) : ;; esac`,
-    fields: { "word: word": 23, "|": 22 },
+    fields: { "alternative: word": 23, "|": 22 },
   },
   {
     context: "arguments with a pending here-document before each argument",
@@ -168,10 +168,10 @@ for (const { context, type, source, fields } of [
     type: "brace_expansion",
     source: `echo {${repeated(13, (index) => `b${index}`).join(",")}}`,
     fields: {
-      "{": 1,
+      "opening: {": 1,
       "alternative: brace_alternative": 13,
       ",": 12,
-      "}": 1,
+      "closing: }": 1,
     },
   },
   {
@@ -180,10 +180,10 @@ for (const { context, type, source, fields } of [
     source: `[[ x == @(${repeated(40, (index) => `p${index}`).join("|")}) ]]`,
     fields: {
       "operator: extglob_operator": 1,
-      "(": 1,
+      "opening: (": 1,
       "alternative: extglob_alternative": 40,
       "|": 39,
-      ")": 1,
+      "closing: )": 1,
     },
   },
 ]) {

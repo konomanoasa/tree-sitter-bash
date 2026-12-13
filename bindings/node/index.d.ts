@@ -1,7 +1,7 @@
 import type { Language } from "tree-sitter";
 
-type BashLanguage = Language & {
+declare const binding: Language & {
   HIGHLIGHTS_QUERY: string;
 };
 
-export declare const bash: BashLanguage;
+export default binding;

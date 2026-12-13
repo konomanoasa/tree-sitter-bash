@@ -1943,10 +1943,27 @@
 ]
 
 [
-  (collating_element_single
-    !fragment) @character.special
-  (collating_element_single
-    fragment: (lexeme_fragment) @character.special)
+  (end_range
+    [
+      (collating_element_single
+        !fragment) @string.regexp
+      (collating_element_single
+        fragment: (lexeme_fragment) @string.regexp)
+    ])
+  (collating_symbol
+    [
+      (collating_element_single
+        !fragment) @character.special
+      (collating_element_single
+        fragment: (lexeme_fragment) @character.special)
+    ])
+  (equivalence_class
+    [
+      (collating_element_single
+        !fragment) @character.special
+      (collating_element_single
+        fragment: (lexeme_fragment) @character.special)
+    ])
   (collating_element_multi
     !fragment) @character.special
   (collating_element_multi

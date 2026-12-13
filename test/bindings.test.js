@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bash as language } from "@konomanoasa/tree-sitter-bash";
+import language from "@konomanoasa/tree-sitter-bash";
 import Parser from "tree-sitter";
 
 test("Node.js parses Bash here-documents with the scanner and exposes node metadata and highlights", () => {

@@ -669,17 +669,17 @@ Conditional words and regex groups preserve enclosing braced substitutions
                                               expression: (extended_reg_exp
                                                 (ere_branch
                                                   (ere_expression
-                                                    expression: (extended_reg_exp
+                                                    body: (extended_reg_exp
                                                       (ere_branch
                                                         (ere_expression
-                                                          (one_char_or_coll_elem_ere
+                                                          operand: (one_char_or_coll_elem_ere
                                                             (ordinary_character)))
                                                         (ere_expression
-                                                          (one_char_or_coll_elem_ere
+                                                          operand: (one_char_or_coll_elem_ere
                                                             (ordinary_character))))
                                                       (ere_branch
                                                         (ere_expression
-                                                          (one_char_or_coll_elem_ere
+                                                          operand: (one_char_or_coll_elem_ere
                                                             (ordinary_character))))))))))
                                           (conditional_close)))))))
                               separator: (separator
@@ -1172,7 +1172,7 @@ Ambiguous command substitutions close where Bash's count of expansion parenthese
                                                           items: (case_list
                                                             item: (case_item
                                                               patterns: (pattern_list
-                                                                word: (word
+                                                                alternative: (word
                                                                   (literal)))
                                                               body: (compound_list
                                                                 body: (term
@@ -1233,7 +1233,7 @@ Ambiguous command substitutions close where Bash's count of expansion parenthese
                                                             items: (case_list
                                                               item: (case_item
                                                                 patterns: (pattern_list
-                                                                  word: (word
+                                                                  alternative: (word
                                                                     (literal)))
                                                                 body: (compound_list
                                                                   body: (term
@@ -1261,7 +1261,7 @@ Ambiguous command substitutions close where Bash's count of expansion parenthese
                                                                 terminator: (dsemi))
                                                               item: (case_item
                                                                 patterns: (pattern_list
-                                                                  word: (word
+                                                                  alternative: (word
                                                                     (literal)))
                                                                 body: (compound_list
                                                                   body: (term
@@ -1311,7 +1311,7 @@ Ambiguous command substitutions close where Bash's count of expansion parenthese
                                                           items: (case_list
                                                             item: (case_item
                                                               patterns: (pattern_list
-                                                                word: (word
+                                                                alternative: (word
                                                                   (literal)))
                                                               body: (compound_list
                                                                 body: (term

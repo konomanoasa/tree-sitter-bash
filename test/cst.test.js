@@ -5,12 +5,29 @@ import { after, before, describe, test } from "node:test";
 import { grammars, root } from "../scripts/tree-sitter.js";
 import {
   cstFingerprint,
-  namedStructure,
   nodeIdentity,
   parseCst,
   sourceNodes,
 } from "./support/cst.js";
 import { createParser, parseNodes } from "./support/parser.js";
+
+function namedStructure(output, includeFields) {
+  const depths = [];
+  let result = "";
+  for (const entry of parseCst(output)) {
+    const { field, type } = nodeIdentity(entry);
+    if (type.startsWith('"') || type === "line_continuation") continue;
+    while (depths.at(-1) >= entry.depth) {
+      result += ")";
+      depths.pop();
+    }
+    if (result) result += " ";
+    if (includeFields && field !== undefined) result += `${field}: `;
+    result += `(${type}`;
+    depths.push(entry.depth);
+  }
+  return result + ")".repeat(depths.length);
+}
 
 test("CST parsing ignores multiline source display fragments", () => {
   const output = [

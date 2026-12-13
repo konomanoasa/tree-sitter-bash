@@ -27,7 +27,10 @@ for (const grammar of grammars) {
         {
           type: "ere_expression",
           text: "(a|bc){2,3}?",
-          fields: [["expression", "a|bc"]],
+          fields: [
+            ["body", "a|bc"],
+            ["quantifier", "{2,3}?"],
+          ],
         },
         {
           type: "ere_expression",
@@ -43,7 +46,7 @@ for (const grammar of grammars) {
             ["modifier", "?"],
           ],
         },
-        { type: "ere_dupl_symbol", text: "{4}", fields: [["minimum", "4"]] },
+        { type: "ere_dupl_symbol", text: "{4}", fields: [["count", "4"]] },
         { type: "ere_dupl_symbol", text: "{5,}", fields: [["minimum", "5"]] },
         {
           type: "character_class",
@@ -92,7 +95,7 @@ for (const grammar of grammars) {
         );
         const grouped = parser.query(
           source,
-          '(ere_expression opening: "(" closing: ")" expression: (_) @unexpected)',
+          '(ere_expression opening: "(" closing: ")" body: (_) @unexpected)',
         );
         assert.doesNotMatch(grouped, /capture:/);
       }
