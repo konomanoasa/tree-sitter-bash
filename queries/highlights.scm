@@ -105,7 +105,10 @@
     !fragment) @string.escape
   (double_quote_escape
     fragment: (lexeme_fragment) @string.escape)
+  (escape_introducer) @string.escape
+  (escape_argument) @string.escape
   (dollar_single_quote_escape
+    !argument
     !fragment) @string.escape
   (dollar_single_quote_escape
     fragment: (lexeme_fragment) @string.escape)
@@ -116,6 +119,8 @@
 ]
 
 [
+  (comment
+    "#" @comment)
   (comment_text
     !fragment) @comment
   (comment_text
@@ -427,11 +432,6 @@
       "{"
       "}"
     ] @punctuation.bracket)
-  (parameter_expansion
-    [
-      "{"
-      "}"
-    ] @punctuation.bracket)
   (ere_dupl_symbol
     [
       "{"
@@ -518,7 +518,13 @@
 ]
 
 (parameter_expansion
-  "$" @variable
+  [
+    "{"
+    "}"
+  ] @punctuation.special)
+
+(parameter_expansion
+  "$" @punctuation.special
   parameter: (_))
 
 (command_substitution
@@ -2010,8 +2016,11 @@
     "\"" @punctuation.delimiter
   ])
 
+(brace_sign) @operator
+
 [
   (brace_endpoint
+    !sign
     !fragment) @string
   (brace_endpoint
     fragment: (lexeme_fragment) @string)
@@ -2019,7 +2028,20 @@
 
 [
   (brace_increment
+    !sign
     !fragment) @number
+  (brace_endpoint
+    (number_digits
+      !fragment) @number)
+  (brace_increment
+    (number_digits
+      !fragment) @number)
+  (brace_endpoint
+    (number_digits
+      fragment: (lexeme_fragment) @number))
+  (brace_increment
+    (number_digits
+      fragment: (lexeme_fragment) @number))
   (brace_increment
     fragment: (lexeme_fragment) @number)
 ]

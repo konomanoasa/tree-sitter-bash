@@ -3238,6 +3238,16 @@
             "named": true
           }
         ]
+      },
+      "sign": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "brace_sign",
+            "named": true
+          }
+        ]
       }
     },
     "children": {
@@ -3246,6 +3256,10 @@
       "types": [
         {
           "type": "here_document_sequence",
+          "named": true
+        },
+        {
+          "type": "number_digits",
           "named": true
         }
       ]
@@ -3350,6 +3364,16 @@
             "named": true
           }
         ]
+      },
+      "sign": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "brace_sign",
+            "named": true
+          }
+        ]
       }
     },
     "children": {
@@ -3358,6 +3382,10 @@
       "types": [
         {
           "type": "here_document_sequence",
+          "named": true
+        },
+        {
+          "type": "number_digits",
           "named": true
         }
       ]
@@ -3411,6 +3439,32 @@
   },
   {
     "type": "brace_sequence_separator",
+    "named": true,
+    "fields": {
+      "fragment": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "lexeme_fragment",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "brace_sign",
     "named": true,
     "fields": {
       "fragment": {
@@ -3956,7 +4010,7 @@
     "fields": {},
     "children": {
       "multiple": false,
-      "required": true,
+      "required": false,
       "types": [
         {
           "type": "comment_text",
@@ -5217,6 +5271,16 @@
     "type": "dollar_single_quote_escape",
     "named": true,
     "fields": {
+      "argument": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "escape_argument",
+            "named": true
+          }
+        ]
+      },
       "fragment": {
         "multiple": true,
         "required": false,
@@ -5232,6 +5296,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "escape_introducer",
+          "named": true
+        },
         {
           "type": "here_document_sequence",
           "named": true
@@ -5894,6 +5962,16 @@
         }
       ]
     }
+  },
+  {
+    "type": "escape_argument",
+    "named": true,
+    "fields": {}
+  },
+  {
+    "type": "escape_introducer",
+    "named": true,
+    "fields": {}
   },
   {
     "type": "escaped_character",
@@ -11502,6 +11580,10 @@
   },
   {
     "type": "\"",
+    "named": false
+  },
+  {
+    "type": "#",
     "named": false
   },
   {

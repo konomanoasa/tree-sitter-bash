@@ -217,7 +217,9 @@ E4OF
                       (here_end
                         (word
                           (dollar_single_quoted
-                            (dollar_single_quote_escape)
+                            (dollar_single_quote_escape
+                              (escape_introducer)
+                              (escape_argument))
                             (dollar_single_quote_text)))))))))))))
     (newline_list
       (here_document_sequence
@@ -1422,7 +1424,9 @@ echo AFTER
                       end: (here_end
                         word: (word
                           (dollar_single_quoted
-                            (dollar_single_quote_escape)))))))))))))
+                            (dollar_single_quote_escape
+                              (escape_introducer)
+                              argument: (escape_argument))))))))))))))
     separator: (newline_list
       (here_document_sequence
         line_end: (here_document_line_end)
@@ -1458,7 +1462,9 @@ EOF
                       (here_end
                         (word
                           (dollar_single_quoted
-                            (dollar_single_quote_escape)
+                            (dollar_single_quote_escape
+                              (escape_introducer)
+                              (escape_argument))
                             (dollar_single_quote_text)))))))))))))
     (newline_list
       (here_document_sequence
@@ -1495,9 +1501,15 @@ cat <<$'\u007e\u00e9\U0001f600'
                       (here_end
                         (word
                           (dollar_single_quoted
-                            (dollar_single_quote_escape)
-                            (dollar_single_quote_escape)
-                            (dollar_single_quote_escape)))))))))))))
+                            (dollar_single_quote_escape
+                              (escape_introducer)
+                              (escape_argument))
+                            (dollar_single_quote_escape
+                              (escape_introducer)
+                              (escape_argument))
+                            (dollar_single_quote_escape
+                              (escape_introducer)
+                              (escape_argument))))))))))))))
     (newline_list
       (here_document_sequence
         (here_document_line_end)
@@ -1821,7 +1833,9 @@ echo AFTER
                       end: (here_end
                         word: (word
                           (dollar_single_quoted
-                            (dollar_single_quote_escape)))))))))))))
+                            (dollar_single_quote_escape
+                              (escape_introducer)
+                              argument: (escape_argument))))))))))))))
     separator: (newline_list
       (here_document_sequence
         line_end: (here_document_line_end)
@@ -3009,7 +3023,9 @@ printf after
 0:7  - 0:8                                "$"
 0:8  - 0:9                                "'"
 0:9  - 0:10                               dollar_single_quote_text `E`
-0:10 - 0:14                               dollar_single_quote_escape `\\c\\'`
+0:10 - 0:14                               dollar_single_quote_escape
+0:10 - 0:12                                 escape_introducer `\\c`
+0:12 - 0:14                                 argument: escape_argument `\\'`
 0:14 - 0:15                               "'"
 0:15 - 3:0        separator: newline_list
 0:15 - 3:0          here_document_sequence
@@ -3061,7 +3077,9 @@ ab
                         (word
                           (literal)
                           (dollar_single_quoted
-                            (dollar_single_quote_escape)
+                            (dollar_single_quote_escape
+                              (escape_introducer)
+                              (escape_argument))
                             (dollar_single_quote_text))
                           (literal))))))))))))
     (newline_list
@@ -3216,7 +3234,9 @@ printf after
 1:9  - 1:10                                                             "$"
 1:10 - 1:11                                                             "'"
 1:11 - 1:12                                                             dollar_single_quote_text `a`
-1:12 - 1:14                                                             dollar_single_quote_escape `\\0`
+1:12 - 1:14                                                             dollar_single_quote_escape
+1:12 - 1:13                                                               escape_introducer `\\`
+1:13 - 1:14                                                               argument: escape_argument `0`
 1:14 - 1:15                                                             dollar_single_quote_text `b`
 1:15 - 1:16                                                             "'"
 1:16 - 1:17                                                         "|"
@@ -4532,7 +4552,9 @@ echo AFTER
                       end: (here_end
                         word: (word
                           (dollar_single_quoted
-                            (dollar_single_quote_escape)))))))))))))
+                            (dollar_single_quote_escape
+                              (escape_introducer)
+                              argument: (escape_argument))))))))))))))
     separator: (newline_list
       (here_document_sequence
         line_end: (here_document_line_end)
@@ -5105,7 +5127,9 @@ echo AFTER
                       end: (here_end
                         word: (word
                           (dollar_single_quoted
-                            (dollar_single_quote_escape)))))))))))))
+                            (dollar_single_quote_escape
+                              (escape_introducer)
+                              argument: (escape_argument))))))))))))))
     separator: (newline_list
       (here_document_sequence
         line_end: (here_document_line_end)

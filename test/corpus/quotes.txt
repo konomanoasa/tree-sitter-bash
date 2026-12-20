@@ -116,11 +116,19 @@ echo $"hello $name" $'\e\E\x414\u3042\U0001f600\cA\q'
                     (dollar_single_quoted
                       (dollar_single_quote_escape)
                       (dollar_single_quote_escape)
-                      (dollar_single_quote_escape)
+                      (dollar_single_quote_escape
+                        (escape_introducer)
+                        (escape_argument))
                       (dollar_single_quote_text)
-                      (dollar_single_quote_escape)
-                      (dollar_single_quote_escape)
-                      (dollar_single_quote_escape)
+                      (dollar_single_quote_escape
+                        (escape_introducer)
+                        (escape_argument))
+                      (dollar_single_quote_escape
+                        (escape_introducer)
+                        (escape_argument))
+                      (dollar_single_quote_escape
+                        (escape_introducer)
+                        (escape_argument))
                       (dollar_single_quote_escape))))))))))
     (newline_list)))
 
@@ -147,16 +155,24 @@ ANSI-C control escapes close at the first unescaped quote
                       (dollar_single_quote_escape)))
                   (word
                     (dollar_single_quoted
-                      (dollar_single_quote_escape)))
+                      (dollar_single_quote_escape
+                        (escape_introducer)
+                        (escape_argument))))
                   (word
                     (dollar_single_quoted
-                      (dollar_single_quote_escape)))
+                      (dollar_single_quote_escape
+                        (escape_introducer)
+                        (escape_argument))))
                   (word
                     (dollar_single_quoted
-                      (dollar_single_quote_escape)))
+                      (dollar_single_quote_escape
+                        (escape_introducer)
+                        (escape_argument))))
                   (word
                     (dollar_single_quoted
-                      (dollar_single_quote_escape))))))))))
+                      (dollar_single_quote_escape
+                        (escape_introducer)
+                        (escape_argument)))))))))))
     (newline_list)))
 
 ==================
@@ -212,3 +228,36 @@ Quoted parameter dollar quotes preserve source before expansion-time rescanning
 0:31 - 0:32                         "\""
 0:32 - 1:0        separator: newline_list
 0:32 - 1:0          "\n"
+
+==================
+Dollar single quotes split numeric escapes while single quotes keep literal text
+:cst
+==================
+: $'\x41\n' '\x41\n'
+---
+
+0:0  - 0:20   program
+0:0  - 0:20     commands: complete_commands
+0:0  - 0:20       command: complete_command
+0:0  - 0:20         body: list
+0:0  - 0:20           and_or: and_or
+0:0  - 0:20             pipeline: pipeline
+0:0  - 0:20               pipe_sequence
+0:0  - 0:20                 command: command
+0:0  - 0:20                   body: simple_command
+0:0  - 0:1                      name: word
+0:0  - 0:1                        literal `:`
+0:2  - 0:11                     argument: word
+0:2  - 0:11                       dollar_single_quoted
+0:2  - 0:3                          "$"
+0:3  - 0:4                          "'"
+0:4  - 0:8                          dollar_single_quote_escape
+0:4  - 0:6                            escape_introducer `\\x`
+0:6  - 0:8                            argument: escape_argument `41`
+0:8  - 0:10                         dollar_single_quote_escape `\\n`
+0:10 - 0:11                         "'"
+0:12 - 0:20                     argument: word
+0:12 - 0:20                       single_quoted
+0:12 - 0:13                         "'"
+0:13 - 0:19                         single_quote_content `\\x41\\n`
+0:19 - 0:20                         "'"

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, describe, test } from "node:test";
+import language from "@konomanoasa/tree-sitter-bash";
+import Parser from "tree-sitter";
 import { grammars, root } from "../scripts/tree-sitter.js";
 import {
   cstFingerprint,
@@ -529,14 +531,14 @@ for (const grammar of grammars) {
         {
           source: "#\0x\n",
           type: "comment_text",
-          spelling: "#\0x",
-          start: 0,
+          spelling: "x",
+          start: 2,
         },
         {
           source: ": a #\0b\n: `#\0c\n`\n",
           type: "comment_text",
-          spelling: "#\0b",
-          start: 4,
+          spelling: "b",
+          start: 6,
         },
         {
           source: "cat <<E\0ND\na\0b\nEN\0D\n",
@@ -579,3 +581,98 @@ for (const grammar of grammars) {
     });
   });
 }
+
+test("a UTF-16 buffer boundary inside a character preserves one quoted text run", () => {
+  const parser = new Parser();
+  parser.setLanguage(language);
+  const source = 'echo "a😀b"\n';
+  const index = source.indexOf("😀");
+  const root = parser.parse(source, null, { bufferSize: index + 2 }).rootNode;
+  assert.equal(root.hasError, false, source);
+  assert.equal(root.descendantForIndex(index).text, "a😀b", source);
+});
+
+test("extglob and brace alternatives keep unmatched brackets in the surrounding literal", () => {
+  const parser = new Parser();
+  parser.setLanguage(language);
+  for (const [prefix, suffix, type] of [
+    ["[[ x == @(", ") ]]\n", "extglob_alternative"],
+    ["printf '%s\\n' {", ",c}\n", "brace_alternative"],
+  ]) {
+    for (const member of ["b", "😀"]) {
+      const text = `a[${member}`;
+      for (const close of ["", "]"]) {
+        const source = prefix + text + close + suffix;
+        const start = prefix.length;
+        const end = text.length;
+        for (const bufferSize of [2, source.indexOf(member, start) + 2, 1024]) {
+          const root = parser.parse(source, null, { bufferSize }).rootNode;
+          assert.equal(root.hasError, false, source);
+          const [alternative] = root.descendantsOfType(type);
+          assert.deepEqual(
+            alternative.children.map((child) => [
+              child.type,
+              child.startIndex - start,
+              child.endIndex - start,
+              child.text,
+            ]),
+            close
+              ? [
+                  ["literal", 0, 1, "a"],
+                  ["pattern_bracket_source", 1, end + 1, `[${member}]`],
+                ]
+              : [["literal", 0, end, text]],
+            source,
+          );
+        }
+      }
+    }
+  }
+});
+
+test("brace sequences separate signs from decimal digits only in numeric operands", () => {
+  const parser = new Parser();
+  parser.setLanguage(language);
+  const root = parser.parse("echo {-01..+3..-2} {a..z..+2} {-1,+2}\n").rootNode;
+  assert.equal(root.hasError, false);
+  assert.deepEqual(
+    root
+      .descendantsOfType([
+        "brace_endpoint",
+        "brace_increment",
+        "brace_alternative",
+      ])
+      .map((n) =>
+        n.children.length ? n.children.map((child) => child.text) : [n.text],
+      ),
+    [
+      ["-", "01"],
+      ["+", "3"],
+      ["-", "2"],
+      ["a"],
+      ["z"],
+      ["+", "2"],
+      ["-1"],
+      ["+2"],
+    ],
+  );
+});
+
+test("collating names stay whole between expansions while bracket members remain separate", () => {
+  const parser = new Parser();
+  parser.setLanguage(language);
+  const root = parser.parse(
+    `case x in [ch][[.ch.]][[=ch=]][[.ab\${x}cd.]]) :;; esac\n`,
+  ).rootNode;
+  assert.equal(root.hasError, false);
+  assert.deepEqual(
+    root
+      .descendantsOfType([
+        "pattern_bracket_character_source",
+        "pattern_collating_symbol_character_source",
+        "pattern_equivalence_class_character_source",
+      ])
+      .map((node) => node.text),
+    ["c", "h", "ch", "ch", "ab", "cd"],
+  );
+});

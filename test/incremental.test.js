@@ -269,6 +269,18 @@ for (const grammar of grammars) {
       if (reuse)
         assert.match(incremental.debugOutput, /reuse_node symbol:/, name);
     }
+    test("deleting and restoring hexadecimal digits changes the escape boundary", () => {
+      checkWorkload("remove digits", ": $'\\x41\\n'\n", {
+        byte: 6,
+        deleteBytes: 2,
+        insert: "",
+      });
+      checkWorkload("restore digits", ": $'\\x\\n'\n", {
+        byte: 6,
+        deleteBytes: 0,
+        insert: "41",
+      });
+    });
     for (const {
       name,
       sizes,
@@ -322,6 +334,28 @@ for (const grammar of grammars) {
       }
     });
 
+    test("repairing a nested command substitution restores the entire conditional pattern", () => {
+      for (const operator of ["==", "=~"]) {
+        assertEditRoundTrip(parser, {
+          seed: `[[ x ${operator} $(a=([{a,b c}]) ) ]]`,
+          remove: "]) ) ]]",
+          insert: "",
+          valid: false,
+        });
+      }
+    });
+
+    test("removing and restoring a bracket changes the literal boundary in alternatives", () => {
+      for (const seed of ["[[ x == @(a[b]|c) ]]\n", "echo {a[b],c}\n"]) {
+        assertEditRoundTrip(parser, {
+          seed,
+          remove: "b]",
+          insert: "b",
+          valid: true,
+        });
+      }
+    });
+
     test("Unicode edits use byte offsets", () => {
       assertEditRoundTrip(parser, {
         seed: "echo 日本語\n",
@@ -330,6 +364,15 @@ for (const grammar of grammars) {
         valid: true,
       });
     });
+    test("removing the last comment character preserves its marker", () => {
+      assertEditRoundTrip(parser, {
+        seed: "#x\n",
+        remove: "x",
+        insert: "",
+        valid: true,
+      });
+    });
+
     test("comment becomes a command", () => {
       assertEditRoundTrip(parser, {
         seed: "# echo yes\n",

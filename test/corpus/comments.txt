@@ -123,7 +123,6 @@ echo a #\
                   (word
                     (backquote_substitution
                       (backquote_substitution_body
-                        (comment
-                          (comment_text)))
+                        (comment))
                       (line_continuation))))))))))
     (newline_list)))

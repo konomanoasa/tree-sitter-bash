@@ -512,8 +512,6 @@ Unclosed class and collating openings inside a bracket stay members
                     (pattern_bracket_source
                       members: (pattern_bracket_members_source
                         member: (pattern_collating_symbol_source
-                          element: (pattern_collating_symbol_character_source)
-                          element: (pattern_collating_symbol_character_source)
                           element: (pattern_collating_symbol_character_source))))))))))))
     separator: (newline_list)))
 

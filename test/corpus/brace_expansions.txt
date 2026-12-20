@@ -164,7 +164,9 @@ echo pre{a,b}post {1..9..2} {z..a..-2} {,x,} {a,{b,c}}
                         (brace_sequence_separator)
                         (brace_endpoint)
                         (brace_sequence_separator)
-                        (brace_increment))))
+                        (brace_increment
+                          (brace_sign)
+                          (number_digits)))))
                   (word
                     (brace_expansion
                       (brace_alternative
@@ -1531,8 +1533,7 @@ a=([@({a,b),c}] [[:@({a,b),c}:]] [[.@({a,b),c}.]] [[=@({a,b),c}=]])
 0:34 - 0:48                               member: pattern_collating_symbol_source
 0:34 - 0:35                                 "["
 0:35 - 0:36                                 "."
-0:36 - 0:37                                 element: pattern_collating_symbol_character_source `@`
-0:37 - 0:38                                 element: pattern_collating_symbol_character_source `(`
+0:36 - 0:38                                 element: pattern_collating_symbol_character_source `@(`
 0:38 - 0:46                                 element: brace_expansion
 0:38 - 0:39                                   "{"
 0:39 - 0:40                                   alternative: brace_alternative
@@ -1554,8 +1555,7 @@ a=([@({a,b),c}] [[:@({a,b),c}:]] [[.@({a,b),c}.]] [[=@({a,b),c}=]])
 0:51 - 0:65                               member: pattern_equivalence_class_source
 0:51 - 0:52                                 "["
 0:52 - 0:53                                 "="
-0:53 - 0:54                                 element: pattern_equivalence_class_character_source `@`
-0:54 - 0:55                                 element: pattern_equivalence_class_character_source `(`
+0:53 - 0:55                                 element: pattern_equivalence_class_character_source `@(`
 0:55 - 0:63                                 element: brace_expansion
 0:55 - 0:56                                   "{"
 0:56 - 0:57                                   alternative: brace_alternative

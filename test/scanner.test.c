@@ -361,8 +361,8 @@ test_here_document_input_stops_before_nested_source_can_cross_its_end(void) {
 static void test_recovery_preserves_reserved_tokens_and_separator_layout(void) {
   const struct {
     const char *source;
-    enum TokenType begin;
-    enum TokenType source_token;
+    enum Token begin;
+    enum Token source_token;
     size_t end;
   } cases[] = {
     {"fi\n", FI_KEYWORD, FI_KEYWORD_BEGIN_WHOLE, 2},
@@ -1023,8 +1023,7 @@ static void test_nested_context_round_trip_and_reset(void) {
 
 static void
 test_substitution_end_closes_its_owner_and_retains_outer_documents(void) {
-  const enum TokenType openers[] =
-    {COMMAND_OPEN, CURRENT_SHELL_OPEN, REPLY_OPEN};
+  const enum Token openers[] = {COMMAND_OPEN, CURRENT_SHELL_OPEN, REPLY_OPEN};
   bool valid[TOKEN_COUNT] = {0};
   valid[COMMAND_SUBSTITUTION_END] = true;
   for (size_t index = 0; index < ARRAY_LENGTH(openers); index++) {
@@ -1069,7 +1068,7 @@ test_substitution_end_closes_its_owner_and_retains_outer_documents(void) {
 }
 
 static void test_substitution_end_does_not_cross_input_boundaries(void) {
-  const enum TokenType barriers[] = {BACKQUOTE_START, HERE_DOCUMENT_BODY_START};
+  const enum Token barriers[] = {BACKQUOTE_START, HERE_DOCUMENT_BODY_START};
   bool valid[TOKEN_COUNT] = {0};
   valid[COMMAND_SUBSTITUTION_END] = true;
   for (size_t index = 0; index < ARRAY_LENGTH(barriers); index++) {
@@ -1411,7 +1410,7 @@ static void test_brace_word_extent_survives_nested_substitutions(void) {
 }
 
 static void test_assignment_head_extent_survives_nested_words(void) {
-  const enum TokenType openers[] =
+  const enum Token openers[] =
     {BRACE_WORD_START, DECLARATION_ASSIGNMENT_START, ASSIGNMENT_ARGUMENT_START};
   for (size_t index = 0; index < ARRAY_COUNT(openers); index++) {
     struct Scanner *scanner = tree_sitter_bash_external_scanner_create();
@@ -1459,7 +1458,7 @@ static void test_assignment_head_extent_survives_nested_words(void) {
 static void test_arithmetic_field_extent_survives_nested_expansions(void) {
   const size_t outer_characters = 257;
   const size_t inner_characters = 43;
-  const enum TokenType openers[] = {
+  const enum Token openers[] = {
     PARAMETER_SUBSTRING_BEGIN,
     BRACKET_ARITHMETIC_OPEN
   };
@@ -1523,7 +1522,7 @@ test_arithmetic_field_remaining_targets_the_owner_below_parentheses(void) {
 }
 
 static void test_nested_arithmetic_boundaries_survive_serialization(void) {
-  const enum TokenType openers[] =
+  const enum Token openers[] =
     {ARITHMETIC_EXPANSION_OPEN, ARITHMETIC_COMMAND_OPEN, FOR_ARITHMETIC_OPEN};
   for (size_t index = 0; index < ARRAY_COUNT(openers); index++) {
     struct Scanner *scanner = tree_sitter_bash_external_scanner_create();
@@ -2150,7 +2149,7 @@ static void source_native_advance(TSLexer *lexer, bool skip) {
     mock->position < mock->length ? mock->input[mock->position] : 0;
 }
 
-static void source_native_mark(TSLexer *lexer) {
+static void source_native_mark_end(TSLexer *lexer) {
   struct SourceNativeMock *mock = (struct SourceNativeMock *)lexer;
   mock->marks += 1;
 }
@@ -2170,7 +2169,7 @@ static void source_native_init(
       {
         .lookahead = length > 0 ? input[0] : 0,
         .advance = source_native_advance,
-        .mark_end = source_native_mark,
+        .mark_end = source_native_mark_end,
         .eof = source_native_eof,
       },
     .input = input,
@@ -2463,7 +2462,7 @@ static void test_recovery_reads_nested_documents_and_resumes_the_host(void) {
   const char *source = "fi\nA\n$HOME\nB\n";
   assert(activate_startable_pending_documents(&scanner));
   const struct {
-    enum TokenType symbol;
+    enum Token symbol;
     size_t consumed;
   } expected[] = {
     {HERE_DOCUMENT_BODY_START, 0},
@@ -2562,7 +2561,7 @@ test_recovery_finishes_unterminated_documents_without_end_text(void) {
     assert(append_document(&scanner.pending, doc));
   }
   assert(activate_startable_pending_documents(&scanner));
-  const enum TokenType expected[] = {
+  const enum Token expected[] = {
     HERE_DOCUMENT_BODY_START,
     HERE_DOCUMENT_END_COMMIT,
     QUOTED_HERE_DOCUMENT_BODY_START,
@@ -2594,7 +2593,7 @@ test_recovery_finishes_unterminated_documents_without_end_text(void) {
 static void test_local_lookahead_failures_leave_no_state_or_allocations(void) {
   const struct {
     const char *source;
-    enum TokenType token;
+    enum Token token;
     bool accepted;
   } fixtures[] = {
     {"foo\\\nbar", VARIABLE_NAME_BEGIN, true},
@@ -2656,7 +2655,71 @@ static void test_local_lookahead_failures_leave_no_state_or_allocations(void) {
 }
 #endif
 
+struct SourceStep {
+  enum Token symbol;
+  size_t length;
+};
+
+static void check_source_steps(
+  enum Token opener,
+  const int32_t *source,
+  size_t size,
+  const struct SourceStep *expected,
+  size_t count
+) {
+  struct Scanner state = {0};
+  assert(scanner_source_ready(&state));
+  if (opener != TOKEN_COUNT) assert(source_context_push(&state, opener));
+  size_t offset = 0;
+  for (size_t i = 0; i < count; i++) {
+    char saved[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
+    unsigned length = snapshot(&state, saved);
+    tree_sitter_bash_external_scanner_deserialize(&state, saved, length);
+    bool valid[TOKEN_COUNT] = {false};
+    valid[expected[i].symbol] = true;
+    struct MockLexer input;
+    init_mock_lexer(&input, source + offset, size - offset);
+    assert(tree_sitter_bash_external_scanner_scan(&state, &input.lexer, valid));
+    assert(input.lexer.result_symbol == expected[i].symbol);
+    assert(input.mark == expected[i].length);
+    offset += expected[i].length;
+  }
+  assert(offset == size - 1);
+  clear_scanner(&state);
+}
+
+static void source_parts_survive_restoration(void) {
+  const int32_t source[] = {'\\', 'x', '4', '1', '2'};
+  const struct SourceStep expected[] = {
+    {DOLLAR_SINGLE_QUOTE_ESCAPE, 0},
+    {ESCAPE_INTRODUCER_PIECE, 1},
+    {ESCAPE_INTRODUCER_PIECE, 1},
+    {DOLLAR_SINGLE_QUOTE_ESCAPE_BEGIN_PIECE, 2},
+  };
+  check_source_steps(
+    DOLLAR_SQ_OPEN,
+    source,
+    ARRAY_LENGTH(source),
+    expected,
+    ARRAY_LENGTH(expected)
+  );
+  const int32_t comment[] = {'#', '#', 'x', '\n'};
+  const struct SourceStep parts[] = {
+    {COMMENT_START, 0},
+    {COMMENT_MARKER, 1},
+    {COMMENT_TEXT_BEGIN_PIECE, 2},
+  };
+  check_source_steps(
+    TOKEN_COUNT,
+    comment,
+    ARRAY_LENGTH(comment),
+    parts,
+    ARRAY_LENGTH(parts)
+  );
+}
+
 int main(void) {
+  source_parts_survive_restoration();
   test_recovery_finishes_unterminated_documents_without_end_text();
   test_recovery_reads_nested_documents_and_resumes_the_host();
   test_source_reading_removes_nul_and_preserves_scalar_positions();

@@ -2486,8 +2486,13 @@ export default grammar({
           ),
         ),
       ),
-    brace_endpoint: lexeme("_brace_endpoint_begin"),
-    brace_increment: lexeme("_brace_increment_begin"),
+    brace_endpoint: ($) =>
+      choice(lexical($, $._brace_endpoint_begin), $._signed_brace_number),
+    brace_increment: ($) =>
+      choice(lexical($, $._brace_increment_begin), $._signed_brace_number),
+    _signed_brace_number: ($) =>
+      seq(field("sign", $.brace_sign), $.number_digits),
+    brace_sign: lexeme("_brace_sign_begin"),
     _brace_separator: lexeme("_brace_separator_begin"),
 
     double_quote_text: lexeme("_double_quote_text_begin"),
@@ -2495,7 +2500,17 @@ export default grammar({
     double_quote_escape: lexeme("_double_quote_escape_begin"),
     dollar_single_quoted: ($) => dollarSingleQuoted($, $._dollar_sq_dollar),
     dollar_single_quote_text: lexeme("_dollar_single_quote_text_begin"),
-    dollar_single_quote_escape: lexeme("_dollar_single_quote_escape_begin"),
+    dollar_single_quote_escape: ($) =>
+      seq(
+        $._dollar_single_quote_escape_begin,
+        choice(
+          repeat1($._dollar_single_quote_escape_begin_piece),
+          seq($.escape_introducer, field("argument", $.escape_argument)),
+          $._fragmented_lexeme,
+        ),
+      ),
+    escape_introducer: ($) => repeat1($._escape_introducer_piece),
+    escape_argument: ($) => repeat1($._dollar_single_quote_escape_begin_piece),
 
     _braced_parameter_start: ($) =>
       dollarExpansionStart($, $._parameter_open, "{"),
@@ -3277,8 +3292,14 @@ export default grammar({
         ),
       ),
 
-    comment: ($) => $.comment_text,
-    comment_text: lexeme("_comment_text_begin"),
+    comment: ($) =>
+      seq(
+        $._comment_text_begin,
+        alias($._comment_marker, "#"),
+        optional($.comment_text),
+      ),
+    comment_text: ($) =>
+      choice(repeat1($._comment_text_begin_piece), $._fragmented_lexeme),
 
     _comment_line_end: ($) => physical($, $._comment_line_end_begin, "\n"),
 

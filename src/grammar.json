@@ -16331,36 +16331,96 @@
       ]
     },
     "brace_endpoint": {
-      "type": "SEQ",
+      "type": "CHOICE",
       "members": [
         {
-          "type": "SYMBOL",
-          "name": "_brace_endpoint_begin"
-        },
-        {
-          "type": "CHOICE",
+          "type": "SEQ",
           "members": [
             {
-              "type": "REPEAT1",
-              "content": {
-                "type": "SYMBOL",
-                "name": "_brace_endpoint_begin_piece"
-              }
+              "type": "SYMBOL",
+              "name": "_brace_endpoint_begin"
             },
             {
-              "type": "SYMBOL",
-              "name": "_fragmented_lexeme"
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "REPEAT1",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_brace_endpoint_begin_piece"
+                  }
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_fragmented_lexeme"
+                }
+              ]
             }
           ]
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_signed_brace_number"
         }
       ]
     },
     "brace_increment": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_brace_increment_begin"
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "REPEAT1",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_brace_increment_begin_piece"
+                  }
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_fragmented_lexeme"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_signed_brace_number"
+        }
+      ]
+    },
+    "_signed_brace_number": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "sign",
+          "content": {
+            "type": "SYMBOL",
+            "name": "brace_sign"
+          }
+        },
+        {
+          "type": "SYMBOL",
+          "name": "number_digits"
+        }
+      ]
+    },
+    "brace_sign": {
       "type": "SEQ",
       "members": [
         {
           "type": "SYMBOL",
-          "name": "_brace_increment_begin"
+          "name": "_brace_sign_begin"
         },
         {
           "type": "CHOICE",
@@ -16369,7 +16429,7 @@
               "type": "REPEAT1",
               "content": {
                 "type": "SYMBOL",
-                "name": "_brace_increment_begin_piece"
+                "name": "_brace_sign_begin_piece"
               }
             },
             {
@@ -16540,12 +16600,43 @@
               }
             },
             {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "escape_introducer"
+                },
+                {
+                  "type": "FIELD",
+                  "name": "argument",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "escape_argument"
+                  }
+                }
+              ]
+            },
+            {
               "type": "SYMBOL",
               "name": "_fragmented_lexeme"
             }
           ]
         }
       ]
+    },
+    "escape_introducer": {
+      "type": "REPEAT1",
+      "content": {
+        "type": "SYMBOL",
+        "name": "_escape_introducer_piece"
+      }
+    },
+    "escape_argument": {
+      "type": "REPEAT1",
+      "content": {
+        "type": "SYMBOL",
+        "name": "_dollar_single_quote_escape_begin_piece"
+      }
     },
     "_braced_parameter_start": {
       "type": "SEQ",
@@ -27657,10 +27748,6 @@
       }
     },
     "comment": {
-      "type": "SYMBOL",
-      "name": "comment_text"
-    },
-    "comment_text": {
       "type": "SEQ",
       "members": [
         {
@@ -27668,20 +27755,41 @@
           "name": "_comment_text_begin"
         },
         {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_comment_marker"
+          },
+          "named": false,
+          "value": "#"
+        },
+        {
           "type": "CHOICE",
           "members": [
             {
-              "type": "REPEAT1",
-              "content": {
-                "type": "SYMBOL",
-                "name": "_comment_text_begin_piece"
-              }
+              "type": "SYMBOL",
+              "name": "comment_text"
             },
             {
-              "type": "SYMBOL",
-              "name": "_fragmented_lexeme"
+              "type": "BLANK"
             }
           ]
+        }
+      ]
+    },
+    "comment_text": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "REPEAT1",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_comment_text_begin_piece"
+          }
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_fragmented_lexeme"
         }
       ]
     },
@@ -28942,6 +29050,10 @@
     },
     {
       "type": "SYMBOL",
+      "name": "_brace_sign_begin"
+    },
+    {
+      "type": "SYMBOL",
       "name": "_brace_endpoint_begin"
     },
     {
@@ -29454,6 +29566,10 @@
     },
     {
       "type": "SYMBOL",
+      "name": "_comment_marker"
+    },
+    {
+      "type": "SYMBOL",
       "name": "_comment_text_begin_piece"
     },
     {
@@ -29491,6 +29607,10 @@
     {
       "type": "SYMBOL",
       "name": "_pre_newline_blank_begin_piece"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_escape_introducer_piece"
     },
     {
       "type": "SYMBOL",
@@ -29843,6 +29963,10 @@
     {
       "type": "SYMBOL",
       "name": "_arithmetic_update_operator_begin_piece"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_brace_sign_begin_piece"
     },
     {
       "type": "SYMBOL",

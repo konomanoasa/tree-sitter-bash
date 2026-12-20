@@ -1,7 +1,8 @@
 # Parsing Policy
 
-`bash` uses [Bash 5.3](https://www.gnu.org/software/bash/manual/bash.html)
-default settings throughout the document.
+`bash` uses the default settings of
+[Bash 5.3.20](https://www.gnu.org/software/bash/manual/bash.html) throughout
+the document.
 
 These commands are parsed without changing how subsequent source is parsed.
 

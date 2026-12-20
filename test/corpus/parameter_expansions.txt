@@ -447,7 +447,6 @@ echo ${x/@(a[)]b)/X} ${x/@(a[)/X}
                                                     (extglob_pattern
                                                       (extglob_operator)
                                                       (extglob_alternative
-                                                        (literal)
                                                         (literal))))
                                                   (parameter_replacement_separator)
                                                   (parameter_word
@@ -858,7 +857,9 @@ echo "${x:-$'\u3042'}" "${x:-$"hello"}"
                         (parameter_value_operator)
                         (parameter_word
                           (dollar_single_quoted
-                            (dollar_single_quote_escape))))))
+                            (dollar_single_quote_escape
+                              (escape_introducer)
+                              (escape_argument)))))))
                   (word
                     (double_quoted
                       (parameter_expansion
