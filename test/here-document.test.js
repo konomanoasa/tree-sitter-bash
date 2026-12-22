@@ -1986,27 +1986,24 @@ for (const grammar of grammars) {
       }
     });
 
-    test("undecodable delimiter bytes are rejected and repaired without losing body bytes", () => {
+    test("undecodable delimiter bytes trigger recovery until repaired", () => {
       for (const byte of [0xff, 0x80, 0xe3]) {
-        const invalid = Buffer.from([byte]);
-        for (const [open, close, endOpen, endClose] of [
-          ["", "", "", ""],
-          ["'", "'", "", ""],
-          ['"', '"', "", ""],
-          ["\\", "", "", ""],
-          ["$'", "'", "", ""],
-          ["$(echo ", ")", "$(echo ", ")"],
-          ["`echo ", "`", "`echo ", "`"],
-          [`"\${x:-`, '}"', `\${x:-`, "}"],
-          [`"\${x:-$'`, "'}\"", `\${x:-`, "}"],
+        for (const [open, close, end] of [
+          ["", "", "E"],
+          ["'", "'", "E"],
+          ['"', '"', "E"],
+          ["\\", "", "E"],
+          ["$'", "'", "E"],
+          ["$'\\c", "'", "\x05"],
+          ["$'\\0", "'", ""],
+          ["$(echo ", ")", "$(echo E)"],
+          ["`echo ", "`", "`echo E`"],
+          ['"${x:-', '}"', `\${x:-E}`],
+          ["\"${x:-$'", "'}\"", `\${x:-E}`],
         ]) {
           const prefix = Buffer.from(`cat <<${open}`);
-          const suffix = Buffer.concat([
-            Buffer.from(`${close}\nbody\n${endOpen}`),
-            invalid,
-            Buffer.from(`${endClose}\n${endOpen}E${endClose}\n`),
-          ]);
-          const source = Buffer.concat([prefix, invalid, suffix]);
+          const suffix = Buffer.from(`${close}\nbody\n${end}\n`);
+          const source = Buffer.concat([prefix, Buffer.from([byte]), suffix]);
           const rejected = parser.parse(source, {});
           assert.equal(rejected.status, 1, rejected.output);
           const repaired = parser.parse(source, {
@@ -2024,26 +2021,19 @@ for (const grammar of grammars) {
       }
     });
 
-    test("undecodable body bytes retain their ranges and differ from a valid replacement character", () => {
-      for (const byte of [0xff, 0x80, 0xe3]) {
-        for (const delimiter of ["E", "'E'"]) {
-          const prefix = Buffer.from(`cat <<${delimiter}\n`);
-          const body = Buffer.from([byte, 10]);
-          const source = Buffer.concat([prefix, body, Buffer.from("E\n")]);
-          const nodes = parseNodes(parser, source);
-          const bodyNode = nodes.find(
-            ({ type }) =>
-              type === "here_document_body" ||
-              type === "quoted_here_document_body",
-          );
-          assert.ok(bodyNode);
-          assert.equal(bodyNode.start, prefix.length);
-          assert.equal(bodyNode.end, prefix.length + body.length);
-          assert.deepEqual(source.subarray(bodyNode.start, bodyNode.end), body);
+    test("undecodable body bytes trigger recovery in quoted and unquoted here-documents", () => {
+      for (const delimiter of ["E", "'E'"]) {
+        const prefix = Buffer.from(`cat <<${delimiter}\n`);
+        const suffix = Buffer.from("\nE\n");
+        for (const byte of [0xff, 0x80, 0xe3]) {
+          const source = Buffer.concat([prefix, Buffer.from([byte]), suffix]);
+          const result = parser.parse(source, {});
+          assert.equal(result.status, 1, result.output);
         }
+        const valid = Buffer.concat([prefix, Buffer.from("\ufffd"), suffix]);
+        assert.equal(parser.parse(valid, {}).status, 0);
       }
-      const source = "cat <<�\nbody\n�\n";
-      assert.equal(parser.parse(source, {}).status, 0);
+      assert.equal(parser.parse("cat <<�\nbody\n�\n", {}).status, 0);
     });
 
     test("EOF acceptance depends on shell structure rather than here-document terminators", () => {

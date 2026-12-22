@@ -745,42 +745,20 @@ for (const grammar of grammars) {
       }
     });
 
-    test("undecodable bytes after dollar quote escapes retain lexical structure", () => {
-      const invalid = Buffer.from([0xff]);
-      for (const { prefix, suffix, type, status } of [
-        {
-          prefix: ": $'a\\",
-          suffix: "b'\n",
-          type: "dollar_single_quote_escape",
-          status: 0,
-        },
-        {
-          prefix: "f$'\\",
-          suffix: "'() { :; }\n",
-          type: "dollar_single_quote_escape",
-          status: 1,
-        },
-        {
-          prefix: "[[ $'\\",
-          suffix: "' == x ]]\n",
-          type: "conditional_binary_expression",
-          status: 0,
-        },
-        {
-          prefix: ": ${x:-$'\\",
-          suffix: "'}\n",
-          type: "parameter_expansion",
-          status: 0,
-        },
+    test("undecodable bytes after dollar quote escapes trigger recovery", () => {
+      for (const [prefix, suffix] of [
+        [": $'a\\", "b'\n"],
+        ["f$'\\", "'() { :; }\n"],
+        ["[[ $'\\", "' == x ]]\n"],
+        [": ${x:-$'\\", "'}\n"],
       ]) {
         const source = Buffer.concat([
           Buffer.from(prefix),
-          invalid,
+          Buffer.from([0xff]),
           Buffer.from(suffix),
         ]);
-        const parsed = parser.parse(source, { arguments: ["-c"] });
-        assert.equal(parsed.status, status, parsed.output);
-        assert.ok(parsed.output.includes(type), parsed.output);
+        const parsed = parser.parse(source, {});
+        assert.equal(parsed.status, 1, parsed.output);
       }
     });
 

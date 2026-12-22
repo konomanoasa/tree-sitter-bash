@@ -136,6 +136,9 @@ static enum SourceResult logical_read(void *payload, int32_t *value) {
     native->characters = characters;
     native->characters[native->count++] = take_source_character(native->lexer);
   }
+  if (!source_is_scalar(native->characters[input->read_position])) {
+    return SOURCE_END;
+  }
   *value = omitted ? 0 : native->characters[input->read_position];
   input->read_position++;
   return SOURCE_CHARACTER;

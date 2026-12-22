@@ -172,6 +172,26 @@ for (const grammar of grammars) {
       parser?.close();
     });
     const nodes = (source) => parseNodes(parser, source);
+    test("invalid UTF-8 triggers recovery at token boundaries and inside tokens", () => {
+      for (const [prefix, suffix] of [
+        ["", ""],
+        [": a", "b\n"],
+        [": 'a", "b'\n"],
+        [': "a', 'b"\n'],
+        [": \\", "\n"],
+        ["# a", "b\n"],
+        ["cat <<E\na", "b\nE\n"],
+      ]) {
+        const bytes = Buffer.concat([
+          Buffer.from(prefix),
+          Buffer.from([0xff]),
+          Buffer.from(suffix),
+        ]);
+        const result = parser.parse(bytes, {});
+        assert.equal(result.status, 1, result.output);
+      }
+    });
+
     test("syntax lists expose one owner field and required repeated elements", () => {
       const definitions = JSON.parse(
         readFileSync(join(root, grammar.path, "src/node-types.json"), "utf8"),
@@ -581,6 +601,23 @@ for (const grammar of grammars) {
     });
   });
 }
+
+test("isolated UTF-16 surrogates trigger recovery while U+FFFD is ordinary text", () => {
+  const parser = new Parser();
+  parser.setLanguage(language);
+  for (const [value, hasError] of [
+    ["\ud800", true],
+    ["\udfff", true],
+    ["\ufffd", false],
+  ]) {
+    const source = `echo "a${value}b"\n`;
+    assert.equal(
+      parser.parse(source).rootNode.hasError,
+      hasError,
+      JSON.stringify(source),
+    );
+  }
+});
 
 test("a UTF-16 buffer boundary inside a character preserves one quoted text run", () => {
   const parser = new Parser();
