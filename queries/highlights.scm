@@ -106,10 +106,18 @@
   (double_quote_escape
     fragment: (lexeme_fragment) @string.escape)
   (escape_introducer) @string.escape
-  (escape_argument) @string.escape
+  (escape_argument
+    !fragment) @string.escape
+  (escape_argument
+    fragment: (lexeme_fragment) @string.escape)
   (dollar_single_quote_escape
+    !opening
     !argument
     !fragment) @string.escape
+  (dollar_single_quote_escape
+    opening: "{" @string.escape)
+  (dollar_single_quote_escape
+    closing: "}" @string.escape)
   (dollar_single_quote_escape
     fragment: (lexeme_fragment) @string.escape)
   (here_document_escape

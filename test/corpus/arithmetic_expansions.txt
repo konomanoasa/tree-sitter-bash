@@ -645,6 +645,73 @@ echo $(()) $(('1')) $(("2"))
     separator: (newline_list)))
 
 ==================
+Arithmetic single quotes retain expansions and distinguish escaped dollars from ordinary quoted text
+:cst
+==================
+: $(( 'a$x$(:)\$(if)' )) '$(if)'
+
+---
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:32       command: complete_command
+0:0  - 0:32         body: list
+0:0  - 0:32           and_or: and_or
+0:0  - 0:32             pipeline: pipeline
+0:0  - 0:32               pipe_sequence
+0:0  - 0:32                 command: command
+0:0  - 0:32                   body: simple_command
+0:0  - 0:1                      name: word
+0:0  - 0:1                        literal `:`
+0:2  - 0:24                     argument: word
+0:2  - 0:24                       arithmetic_expansion
+0:2  - 0:3                          "$"
+0:3  - 0:4                          "("
+0:4  - 0:5                          "("
+0:6  - 0:21                         expression: arithmetic_source_expression
+0:6  - 0:21                           single_quoted
+0:6  - 0:7                              "'"
+0:7  - 0:8                              single_quote_content `a`
+0:8  - 0:10                             parameter_expansion
+0:8  - 0:9                                "$"
+0:9  - 0:10                               parameter: variable_name `x`
+0:10 - 0:14                             command_substitution
+0:10 - 0:11                               "$"
+0:11 - 0:12                               "("
+0:12 - 0:13                               body: command_substitution_body
+0:12 - 0:13                                 complete_commands
+0:12 - 0:13                                   command: complete_command
+0:12 - 0:13                                     body: list
+0:12 - 0:13                                       and_or: and_or
+0:12 - 0:13                                         pipeline: pipeline
+0:12 - 0:13                                           pipe_sequence
+0:12 - 0:13                                             command: command
+0:12 - 0:13                                               body: simple_command
+0:12 - 0:13                                                 name: word
+0:12 - 0:13                                                   literal `:`
+0:13 - 0:14                               ")"
+0:14 - 0:16                             escaped_character `\\$`
+0:16 - 0:20                             single_quote_content `(if)`
+0:20 - 0:21                             "'"
+0:22 - 0:23                         ")"
+0:23 - 0:24                         ")"
+0:25 - 0:32                     argument: word
+0:25 - 0:32                       single_quoted
+0:25 - 0:26                         "'"
+0:26 - 0:31                         single_quote_content `$(if)`
+0:31 - 0:32                         "'"
+0:32 - 1:0        separator: newline_list
+0:32 - 1:0          "\n"
+
+==================
+Arithmetic single quotes require a valid command substitution
+:error
+==================
+echo $(( '$(if)' ))
+
+---
+
+==================
 Nested braces in arithmetic substitution
 ==================
 echo $((1+${ { printf 2; }; }))

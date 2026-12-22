@@ -184,6 +184,242 @@ echo pre{a,b}post {1..9..2} {z..a..-2} {,x,} {a,{b,c}}
     (newline_list)))
 
 ==================
+Brace lists keep early closing braces in the first alternative
+:cst
+==================
+echo {a}d,b} {a}d,b {a..1}d,b} {a{b}c,d}
+
+---
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:40       command: complete_command
+0:0  - 0:40         body: list
+0:0  - 0:40           and_or: and_or
+0:0  - 0:40             pipeline: pipeline
+0:0  - 0:40               pipe_sequence
+0:0  - 0:40                 command: command
+0:0  - 0:40                   body: simple_command
+0:0  - 0:4                      name: word
+0:0  - 0:4                        literal `echo`
+0:5  - 0:12                     argument: word
+0:5  - 0:12                       brace_expansion
+0:5  - 0:6                          "{"
+0:6  - 0:9                          alternative: brace_alternative
+0:6  - 0:9                            literal `a}d`
+0:9  - 0:10                         ","
+0:10 - 0:11                         alternative: brace_alternative
+0:10 - 0:11                           literal `b`
+0:11 - 0:12                         "}"
+0:13 - 0:19                     argument: word
+0:13 - 0:19                       literal `{a}d,b`
+0:20 - 0:30                     argument: word
+0:20 - 0:30                       literal `{a..1}d,b}`
+0:31 - 0:40                     argument: word
+0:31 - 0:40                       brace_expansion
+0:31 - 0:32                         "{"
+0:32 - 0:37                         alternative: brace_alternative
+0:32 - 0:33                           literal `a`
+0:33 - 0:34                           literal
+0:33 - 0:34                             "{"
+0:34 - 0:35                           literal `b`
+0:35 - 0:36                           literal
+0:35 - 0:36                             "}"
+0:36 - 0:37                           literal `c`
+0:37 - 0:38                         ","
+0:38 - 0:39                         alternative: brace_alternative
+0:38 - 0:39                           literal `d`
+0:39 - 0:40                         "}"
+0:40 - 1:0        separator: newline_list
+0:40 - 1:0          "\n"
+
+==================
+Nested literal braces close before the brace list across bracket and extglob candidates
+:cst
+==================
+[[ x == $(
+: {a,[{}} {a,[{}]} {a,[{]}} {a,@({})} {a,@({)}}
+) ]]
+
+---
+
+0:0  - 3:0    program
+0:0  - 3:0      commands: complete_commands
+0:0  - 2:4        command: complete_command
+0:0  - 2:4          body: list
+0:0  - 2:4            and_or: and_or
+0:0  - 2:4              pipeline: pipeline
+0:0  - 2:4                pipe_sequence
+0:0  - 2:4                  command: command
+0:0  - 2:4                    body: compound_command
+0:0  - 2:4                      conditional_command
+0:0  - 0:2                        conditional_open `[[`
+0:3  - 2:1                        condition: conditional_binary_expression
+0:3  - 0:4                          left: word
+0:3  - 0:4                            literal `x`
+0:5  - 0:7                          operator: conditional_match_operator `==`
+0:8  - 2:1                          right: conditional_pattern
+0:8  - 2:1                            command_substitution
+0:8  - 0:9                              "$"
+0:9  - 0:10                             "("
+0:10 - 2:0                              body: command_substitution_body
+0:10 - 1:0                                linebreak
+0:10 - 1:0                                  newline_list
+0:10 - 1:0                                    "\n"
+1:0  - 2:0                                complete_commands
+1:0  - 1:47                                 command: complete_command
+1:0  - 1:47                                   body: list
+1:0  - 1:47                                     and_or: and_or
+1:0  - 1:47                                       pipeline: pipeline
+1:0  - 1:47                                         pipe_sequence
+1:0  - 1:47                                           command: command
+1:0  - 1:47                                             body: simple_command
+1:0  - 1:1                                                name: word
+1:0  - 1:1                                                  literal `:`
+1:2  - 1:9                                                argument: word
+1:2  - 1:9                                                  brace_expansion
+1:2  - 1:3                                                    "{"
+1:3  - 1:4                                                    alternative: brace_alternative
+1:3  - 1:4                                                      literal `a`
+1:4  - 1:5                                                    ","
+1:5  - 1:8                                                    alternative: brace_alternative
+1:5  - 1:6                                                      literal `[`
+1:6  - 1:7                                                      literal
+1:6  - 1:7                                                        "{"
+1:7  - 1:8                                                      literal
+1:7  - 1:8                                                        "}"
+1:8  - 1:9                                                    "}"
+1:10 - 1:18                                               argument: word
+1:10 - 1:18                                                 brace_expansion
+1:10 - 1:11                                                   "{"
+1:11 - 1:12                                                   alternative: brace_alternative
+1:11 - 1:12                                                     literal `a`
+1:12 - 1:13                                                   ","
+1:13 - 1:17                                                   alternative: brace_alternative
+1:13 - 1:14                                                     literal `[`
+1:14 - 1:15                                                     literal
+1:14 - 1:15                                                       "{"
+1:15 - 1:16                                                     literal
+1:15 - 1:16                                                       "}"
+1:16 - 1:17                                                     literal `]`
+1:17 - 1:18                                                   "}"
+1:19 - 1:27                                               argument: word
+1:19 - 1:27                                                 brace_expansion
+1:19 - 1:20                                                   "{"
+1:20 - 1:21                                                   alternative: brace_alternative
+1:20 - 1:21                                                     literal `a`
+1:21 - 1:22                                                   ","
+1:22 - 1:26                                                   alternative: brace_alternative
+1:22 - 1:23                                                     literal `[`
+1:23 - 1:24                                                     literal
+1:23 - 1:24                                                       "{"
+1:24 - 1:25                                                     literal `]`
+1:25 - 1:26                                                     literal
+1:25 - 1:26                                                       "}"
+1:26 - 1:27                                                   "}"
+1:28 - 1:37                                               argument: word
+1:28 - 1:37                                                 brace_expansion
+1:28 - 1:29                                                   "{"
+1:29 - 1:30                                                   alternative: brace_alternative
+1:29 - 1:30                                                     literal `a`
+1:30 - 1:31                                                   ","
+1:31 - 1:36                                                   alternative: brace_alternative
+1:31 - 1:33                                                     literal `@(`
+1:33 - 1:34                                                     literal
+1:33 - 1:34                                                       "{"
+1:34 - 1:35                                                     literal
+1:34 - 1:35                                                       "}"
+1:35 - 1:36                                                     literal `)`
+1:36 - 1:37                                                   "}"
+1:38 - 1:47                                               argument: word
+1:38 - 1:47                                                 brace_expansion
+1:38 - 1:39                                                   "{"
+1:39 - 1:40                                                   alternative: brace_alternative
+1:39 - 1:40                                                     literal `a`
+1:40 - 1:41                                                   ","
+1:41 - 1:46                                                   alternative: brace_alternative
+1:41 - 1:43                                                     literal `@(`
+1:43 - 1:44                                                     literal
+1:43 - 1:44                                                       "{"
+1:44 - 1:45                                                     literal `)`
+1:45 - 1:46                                                     literal
+1:45 - 1:46                                                       "}"
+1:46 - 1:47                                                   "}"
+1:47 - 2:0                                  separator: newline_list
+1:47 - 2:0                                    "\n"
+2:0  - 2:1                              ")"
+2:2  - 2:4                        conditional_close `]]`
+2:4  - 3:0        separator: newline_list
+2:4  - 3:0          "\n"
+
+==================
+Extglob operators end bracket candidates before a crossing brace expansion
+:cst
+==================
+[[ x == $(
+: @(a[*(])x{),}y
+) ]]
+
+---
+
+0:0  - 3:0    program
+0:0  - 3:0      commands: complete_commands
+0:0  - 2:4        command: complete_command
+0:0  - 2:4          body: list
+0:0  - 2:4            and_or: and_or
+0:0  - 2:4              pipeline: pipeline
+0:0  - 2:4                pipe_sequence
+0:0  - 2:4                  command: command
+0:0  - 2:4                    body: compound_command
+0:0  - 2:4                      conditional_command
+0:0  - 0:2                        conditional_open `[[`
+0:3  - 2:1                        condition: conditional_binary_expression
+0:3  - 0:4                          left: word
+0:3  - 0:4                            literal `x`
+0:5  - 0:7                          operator: conditional_match_operator `==`
+0:8  - 2:1                          right: conditional_pattern
+0:8  - 2:1                            command_substitution
+0:8  - 0:9                              "$"
+0:9  - 0:10                             "("
+0:10 - 2:0                              body: command_substitution_body
+0:10 - 1:0                                linebreak
+0:10 - 1:0                                  newline_list
+0:10 - 1:0                                    "\n"
+1:0  - 2:0                                complete_commands
+1:0  - 1:16                                 command: complete_command
+1:0  - 1:16                                   body: list
+1:0  - 1:16                                     and_or: and_or
+1:0  - 1:16                                       pipeline: pipeline
+1:0  - 1:16                                         pipe_sequence
+1:0  - 1:16                                           command: command
+1:0  - 1:16                                             body: simple_command
+1:0  - 1:1                                                name: word
+1:0  - 1:1                                                  literal `:`
+1:2  - 1:16                                               argument: word
+1:2  - 1:4                                                  literal `@(`
+1:4  - 1:6                                                  literal `a[`
+1:6  - 1:10                                                 extglob_pattern
+1:6  - 1:7                                                    operator: extglob_operator `*`
+1:7  - 1:8                                                    "("
+1:8  - 1:9                                                    alternative: extglob_alternative
+1:8  - 1:9                                                      literal `]`
+1:9  - 1:10                                                   ")"
+1:10 - 1:11                                                 literal `x`
+1:11 - 1:15                                                 brace_expansion
+1:11 - 1:12                                                   "{"
+1:12 - 1:13                                                   alternative: brace_alternative
+1:12 - 1:13                                                     literal `)`
+1:13 - 1:14                                                   ","
+1:14 - 1:15                                                   "}"
+1:15 - 1:16                                                 literal `y`
+1:16 - 2:0                                  separator: newline_list
+1:16 - 2:0                                    "\n"
+2:0  - 2:1                              ")"
+2:2  - 2:4                        conditional_close `]]`
+2:4  - 3:0        separator: newline_list
+2:4  - 3:0          "\n"
+
+==================
 Invalid brace candidates
 ==================
 echo {x} {1..x} {1..9..x} {{a,b}} {a,{x}}

@@ -718,6 +718,50 @@ Text after a crossing extglob in a parameter word leaves the close of its enclos
     separator: (newline_list)))
 
 ==================
+A bracket after nested parameter extglobs keeps its closing parenthesis as a member
+==================
+[[ x = ${u-?(!(${x-(}))[)]} ]]
+
+---
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (conditional_command
+                    (conditional_open)
+                    condition: (conditional_binary_expression
+                      left: (word
+                        (literal))
+                      operator: (conditional_match_operator)
+                      right: (conditional_pattern
+                        (parameter_expansion
+                          parameter: (variable_name)
+                          operator: (parameter_value_operator)
+                          word: (parameter_word
+                            (extglob_pattern
+                              operator: (extglob_operator)
+                              alternative: (extglob_alternative
+                                (extglob_pattern
+                                  operator: (extglob_operator)
+                                  alternative: (extglob_alternative
+                                    (parameter_expansion
+                                      parameter: (variable_name)
+                                      operator: (parameter_value_operator)
+                                      word: (parameter_word
+                                        (literal)))))))
+                            (pattern_bracket_source
+                              members: (pattern_bracket_members_source
+                                member: (pattern_bracket_character_source)))))))
+                    (conditional_close)))))))))
+    separator: (newline_list)))
+
+==================
 A bracket in a conditional parameter pattern keeps an unclosed extglob opener as members
 ==================
 [[ x == "${u%%[!(]*}" ]]
@@ -934,9 +978,9 @@ echo ${x:-@("$y"|$(printf Z))} ${x/a/@(b|c)} ${x:-$@(a|b)}
     (newline_list)))
 
 ==================
-Quoted parameter process source
+Quoted parameter values keep process spellings as text even with invalid commands
 ==================
-echo "${x:-<(echo hi)}"
+echo "${x:-<(echo hi)}" "${x:-<(if)tail}" "${x:->(echo |)tail}"
 
 ---
 
@@ -957,8 +1001,30 @@ echo "${x:-<(echo hi)}"
                         (variable_name)
                         (parameter_value_operator)
                         (parameter_word
+                          (double_quote_text)))))
+                  (word
+                    (double_quoted
+                      (parameter_expansion
+                        (variable_name)
+                        (parameter_value_operator)
+                        (parameter_word
+                          (double_quote_text)))))
+                  (word
+                    (double_quoted
+                      (parameter_expansion
+                        (variable_name)
+                        (parameter_value_operator)
+                        (parameter_word
                           (double_quote_text))))))))))))
     (newline_list)))
+
+==================
+Quoted parameter process text still requires a valid nested command substitution
+:error
+==================
+echo "${x:-<(echo $(if))tail}"
+
+---
 
 ==================
 Quoted parameter extglob value
@@ -2886,6 +2952,151 @@ echo "${x/a/pre&&\&'&'"&"$'&'}" ${x/&/${y:-&}${z/b/&}}
     separator: (newline_list)))
 
 ==================
+Name enumeration keeps backquote contents unexpanded
+:cst
+==================
+: ${!x`(`*} "${!x`if`@}"
+
+---
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:24       command: complete_command
+0:0  - 0:24         body: list
+0:0  - 0:24           and_or: and_or
+0:0  - 0:24             pipeline: pipeline
+0:0  - 0:24               pipe_sequence
+0:0  - 0:24                 command: command
+0:0  - 0:24                   body: simple_command
+0:0  - 0:1                      name: word
+0:0  - 0:1                        literal `:`
+0:2  - 0:11                     argument: word
+0:2  - 0:11                       parameter_expansion
+0:2  - 0:3                          "$"
+0:3  - 0:4                          "{"
+0:4  - 0:5                          operator: parameter_indirection_operator `!`
+0:5  - 0:9                          prefix: parameter_name_prefix
+0:5  - 0:6                            literal `x`
+0:6  - 0:9                            backquote_substitution
+0:6  - 0:7                              "\`"
+0:7  - 0:8                              unexpanded_backquote_text `(`
+0:8  - 0:9                              "\`"
+0:9  - 0:10                         operator: parameter_names_operator `*`
+0:10 - 0:11                         "}"
+0:12 - 0:24                     argument: word
+0:12 - 0:24                       double_quoted
+0:12 - 0:13                         "\""
+0:13 - 0:23                         parameter_expansion
+0:13 - 0:14                           "$"
+0:14 - 0:15                           "{"
+0:15 - 0:16                           operator: parameter_indirection_operator `!`
+0:16 - 0:21                           prefix: parameter_name_prefix
+0:16 - 0:17                             literal `x`
+0:17 - 0:21                             backquote_substitution
+0:17 - 0:18                               "\`"
+0:18 - 0:20                               unexpanded_backquote_text `if`
+0:20 - 0:21                               "\`"
+0:21 - 0:22                           operator: parameter_names_operator `@`
+0:22 - 0:23                           "}"
+0:23 - 0:24                         "\""
+0:24 - 1:0        separator: newline_list
+0:24 - 1:0          "\n"
+
+==================
+Name prefixes retain unexpanded backquotes in command and arithmetic alternatives
+:cst
+==================
+: ${!x$((`(`))*} ${!x$((`cat <<`))@}
+
+---
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:36       command: complete_command
+0:0  - 0:36         body: list
+0:0  - 0:36           and_or: and_or
+0:0  - 0:36             pipeline: pipeline
+0:0  - 0:36               pipe_sequence
+0:0  - 0:36                 command: command
+0:0  - 0:36                   body: simple_command
+0:0  - 0:1                      name: word
+0:0  - 0:1                        literal `:`
+0:2  - 0:16                     argument: word
+0:2  - 0:16                       parameter_expansion
+0:2  - 0:3                          "$"
+0:3  - 0:4                          "{"
+0:4  - 0:5                          operator: parameter_indirection_operator `!`
+0:5  - 0:14                         prefix: parameter_name_prefix
+0:5  - 0:6                            literal `x`
+0:6  - 0:14                           command_substitution
+0:6  - 0:7                              "$"
+0:7  - 0:8                              "("
+0:8  - 0:13                             body: command_substitution_body
+0:8  - 0:13                               complete_commands
+0:8  - 0:13                                 command: complete_command
+0:8  - 0:13                                   body: list
+0:8  - 0:13                                     and_or: and_or
+0:8  - 0:13                                       pipeline: pipeline
+0:8  - 0:13                                         pipe_sequence
+0:8  - 0:13                                           command: command
+0:8  - 0:13                                             body: compound_command
+0:8  - 0:13                                               subshell
+0:8  - 0:9                                                  "("
+0:9  - 0:12                                                 body: compound_list
+0:9  - 0:12                                                   body: term
+0:9  - 0:12                                                     and_or: and_or
+0:9  - 0:12                                                       pipeline: pipeline
+0:9  - 0:12                                                         pipe_sequence
+0:9  - 0:12                                                           command: command
+0:9  - 0:12                                                             body: simple_command
+0:9  - 0:12                                                               name: word
+0:9  - 0:12                                                                 backquote_substitution
+0:9  - 0:10                                                                   "\`"
+0:10 - 0:11                                                                   unexpanded_backquote_text `(`
+0:11 - 0:12                                                                   "\`"
+0:12 - 0:13                                                 ")"
+0:13 - 0:14                             ")"
+0:14 - 0:15                         operator: parameter_names_operator `*`
+0:15 - 0:16                         "}"
+0:17 - 0:36                     argument: word
+0:17 - 0:36                       parameter_expansion
+0:17 - 0:18                         "$"
+0:18 - 0:19                         "{"
+0:19 - 0:20                         operator: parameter_indirection_operator `!`
+0:20 - 0:34                         prefix: parameter_name_prefix
+0:20 - 0:21                           literal `x`
+0:21 - 0:34                           arithmetic_expansion
+0:21 - 0:22                             "$"
+0:22 - 0:23                             "("
+0:23 - 0:24                             "("
+0:24 - 0:32                             expression: backquote_substitution
+0:24 - 0:25                               "\`"
+0:25 - 0:31                               unexpanded_backquote_text `cat <<`
+0:31 - 0:32                               "\`"
+0:32 - 0:33                             ")"
+0:33 - 0:34                             ")"
+0:34 - 0:35                         operator: parameter_names_operator `@`
+0:35 - 0:36                         "}"
+0:36 - 1:0        separator: newline_list
+0:36 - 1:0          "\n"
+
+==================
+Name enumeration requires a closing backquote
+:error
+==================
+: ${!x`(*}
+
+---
+
+==================
+Name enumeration still requires a valid command substitution
+:error
+==================
+: ${!x$(if)*}
+
+---
+
+==================
 Name enumeration prefixes keep stars and end at operators
 :cst
 ==================
@@ -3010,6 +3221,61 @@ Name enumeration leaves the backslash before its final operator in the prefix
 0:18 - 0:19                         "\""
 0:19 - 1:0        separator: newline_list
 0:19 - 1:0          "\n"
+
+==================
+Name enumeration leaves the dollar sign before its final operator in the prefix
+:cst
+==================
+: ${!x$*} "${!x$@}" ${!x$**}
+
+---
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:28       command: complete_command
+0:0  - 0:28         body: list
+0:0  - 0:28           and_or: and_or
+0:0  - 0:28             pipeline: pipeline
+0:0  - 0:28               pipe_sequence
+0:0  - 0:28                 command: command
+0:0  - 0:28                   body: simple_command
+0:0  - 0:1                      name: word
+0:0  - 0:1                        literal `:`
+0:2  - 0:9                      argument: word
+0:2  - 0:9                        parameter_expansion
+0:2  - 0:3                          "$"
+0:3  - 0:4                          "{"
+0:4  - 0:5                          operator: parameter_indirection_operator `!`
+0:5  - 0:7                          prefix: parameter_name_prefix
+0:5  - 0:7                            literal `x$`
+0:7  - 0:8                          operator: parameter_names_operator `*`
+0:8  - 0:9                          "}"
+0:10 - 0:19                     argument: word
+0:10 - 0:19                       double_quoted
+0:10 - 0:11                         "\""
+0:11 - 0:18                         parameter_expansion
+0:11 - 0:12                           "$"
+0:12 - 0:13                           "{"
+0:13 - 0:14                           operator: parameter_indirection_operator `!`
+0:14 - 0:16                           prefix: parameter_name_prefix
+0:14 - 0:16                             literal `x$`
+0:16 - 0:17                           operator: parameter_names_operator `@`
+0:17 - 0:18                           "}"
+0:18 - 0:19                         "\""
+0:20 - 0:28                     argument: word
+0:20 - 0:28                       parameter_expansion
+0:20 - 0:21                         "$"
+0:21 - 0:22                         "{"
+0:22 - 0:23                         operator: parameter_indirection_operator `!`
+0:23 - 0:26                         prefix: parameter_name_prefix
+0:23 - 0:24                           literal `x`
+0:24 - 0:26                           parameter_expansion
+0:24 - 0:25                             "$"
+0:25 - 0:26                             parameter: special_parameter `*`
+0:26 - 0:27                         operator: parameter_names_operator `*`
+0:27 - 0:28                         "}"
+0:28 - 1:0        separator: newline_list
+0:28 - 1:0          "\n"
 
 ==================
 Special parameters followed by brackets are operators not length operands

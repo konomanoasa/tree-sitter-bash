@@ -61,7 +61,6 @@ function renderedCaptures(html, source) {
 function createHighlighter({ directory, root, run, captureNames }) {
   const parserDirectory = join(directory, "parsers");
   mkdirSync(parserDirectory);
-  // CLI discovery requires a tree-sitter-* directory.
   symlinkSync(root, join(parserDirectory, "tree-sitter-test"), "junction");
   const configPath = join(directory, "highlight.json");
   const capturePath = join(directory, "captures.txt");
@@ -128,7 +127,6 @@ function assertCaptures(source, actual, ranges) {
     expected.fill(capture, start, end);
     previousEnd = end;
   }
-  // HTML emits line breaks outside spans.
   for (const [index, byte] of bytes.entries()) {
     if (byte !== 10)
       assert.equal(
@@ -902,6 +900,19 @@ const cases = [
     ],
   },
   {
+    name: "an early closing brace remains text in the first alternative",
+    parts: [
+      ["echo", "function.call"],
+      [" ", ""],
+      ["{", "punctuation.bracket"],
+      ["a}d", "string"],
+      [",", "punctuation.delimiter"],
+      ["b", "string"],
+      ["}", "punctuation.bracket"],
+      ["\n", ""],
+    ],
+  },
+  {
     name: "brace sequence endpoints remain text while the step is numeric",
     parts: [
       ["echo", "function.call"],
@@ -970,7 +981,7 @@ const cases = [
     ],
   },
   {
-    name: "name enumeration separates a final operator from a literal backslash",
+    name: "name enumeration separates operators from backslashes and unexpanded backquotes",
     parts: [
       ["echo", "function.call"],
       [" ", ""],
@@ -986,6 +997,9 @@ const cases = [
       ["{", "punctuation.special"],
       ["!", "operator"],
       ["x", "string"],
+      ["`", "punctuation.delimiter"],
+      ["if", "string"],
+      ["`", "punctuation.delimiter"],
       ["\\@", "string.escape"],
       ["@", "operator"],
       ["}", "punctuation.special"],
@@ -1193,12 +1207,26 @@ const cases = [
     ],
   },
   {
-    name: "arithmetic ANSI-C and locale quotes retain their lexical captures",
+    name: "arithmetic quotes retain escapes and nested expansions",
     parts: [
       ["echo", "function.call"],
       [" ", ""],
       ["$", "punctuation.special"],
       ["((", "punctuation.bracket"],
+      [" ", ""],
+      ["'", "punctuation.delimiter"],
+      ["a", "string"],
+      ["$", "punctuation.special"],
+      ["x", "variable"],
+      ["$", "punctuation.special"],
+      ["(", "punctuation.bracket"],
+      [":", "function.call"],
+      [")", "punctuation.bracket"],
+      ["\\$", "string.escape"],
+      ["y", "string"],
+      ["'", "punctuation.delimiter"],
+      [" ", ""],
+      ["+", "operator"],
       [" ", ""],
       ["$'", "punctuation.delimiter"],
       ["a", "string"],
@@ -1228,6 +1256,14 @@ const cases = [
       ["a", "string"],
       ["\\x", "string.escape"],
       ["41", "string.escape"],
+      ["\\x", "string.escape"],
+      ["{", "string.escape"],
+      ["41", "string.escape"],
+      ["}", "string.escape"],
+      ["\\x", "string.escape"],
+      ["{", "string.escape"],
+      ["}", "string.escape"],
+      ["z", "string"],
       ["\\n", "string.escape"],
       ["'", "punctuation.delimiter"],
       [" ", ""],

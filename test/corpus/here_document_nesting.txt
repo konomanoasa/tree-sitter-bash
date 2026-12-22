@@ -2283,6 +2283,98 @@ E
     separator: (newline_list)))
 
 ==================
+Arithmetic command fallback starts a deferred body inside quoted text
+==================
+(( $(a <<F
+) ; echo '
+F
+) ) ; : )
+body
+F
+rest' ) ; : )
+
+---
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (compound_command
+                  (subshell
+                    body: (compound_list
+                      body: (term
+                        and_or: (and_or
+                          pipeline: (pipeline
+                            (pipe_sequence
+                              command: (command
+                                body: (compound_command
+                                  (subshell
+                                    body: (compound_list
+                                      body: (term
+                                        and_or: (and_or
+                                          pipeline: (pipeline
+                                            (pipe_sequence
+                                              command: (command
+                                                body: (simple_command
+                                                  name: (word
+                                                    (command_substitution
+                                                      body: (command_substitution_body
+                                                        (complete_commands
+                                                          command: (complete_command
+                                                            body: (list
+                                                              and_or: (and_or
+                                                                pipeline: (pipeline
+                                                                  (pipe_sequence
+                                                                    command: (command
+                                                                      body: (simple_command
+                                                                        name: (word
+                                                                          (literal))
+                                                                        redirect: (io_redirect
+                                                                          body: (io_here
+                                                                            operator: (dless)
+                                                                            end: (here_end
+                                                                              word: (word
+                                                                                (literal))))))))))))
+                                                          separator: (newline_list))))))))))
+                                        separator: (separator
+                                          operator: (separator_op))
+                                        and_or: (and_or
+                                          pipeline: (pipeline
+                                            (pipe_sequence
+                                              command: (command
+                                                body: (simple_command
+                                                  name: (word
+                                                    (literal))
+                                                  argument: (word
+                                                    (single_quoted
+                                                      (single_quote_content
+                                                        fragment: (lexeme_fragment)
+                                                        fragment: (lexeme_fragment)
+                                                        fragment: (lexeme_fragment)
+                                                        fragment: (lexeme_fragment)
+                                                        (here_document_sequence
+                                                          document: (here_document
+                                                            body: (here_document_body
+                                                              (here_document_text))
+                                                            end: (here_document_end
+                                                              (here_document_end_text))))
+                                                        fragment: (lexeme_fragment)))))))))))))))))
+                        separator: (separator
+                          operator: (separator_op))
+                        and_or: (and_or
+                          pipeline: (pipeline
+                            (pipe_sequence
+                              command: (command
+                                body: (simple_command
+                                  name: (word
+                                    (literal)))))))))))))))))
+    separator: (newline_list)))
+
+==================
 EOF acceptance does not complete unfinished shell constructs "cat <<E\n${x:-\n"
 :error
 ==================

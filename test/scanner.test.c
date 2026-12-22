@@ -637,8 +637,17 @@ test_delimiter_read_preserves_bytes_and_distinguishes_failures(void) {
     {"$'\\U00010000'\n", 0, DELIMITER_READ_WORD, "\\U00010000"},
     {"$'\\U0010ffff'\n", 0, DELIMITER_READ_WORD, "\\U0010FFFF"},
     {"$'\\U00110000'\n", 0, DELIMITER_READ_WORD, "\\U00110000"},
-    {"$'\\Uffffffff'\n", 0, DELIMITER_READ_WORD, "\\UFFFFFFFF"},
+    {"$'\\U7fffffff'\n", 0, DELIMITER_READ_WORD, "\\U7FFFFFFF"},
+    {"$'A\\U80000000B'\n", 0, DELIMITER_READ_WORD, "AB"},
+    {"$'\\U80000001'\n", 0, DELIMITER_READ_WORD, ""},
+    {"$'\\Uffffffff'\n", 0, DELIMITER_READ_WORD, ""},
+    {"$'\\u{41}\\U{41}'\n", 0, DELIMITER_READ_WORD, "\\u{41}\\U{41}"},
     {"$'\\x80'\n", 0, DELIMITER_READ_WORD, "\x80"},
+    {"$'\\x{4142}'\n", 0, DELIMITER_READ_WORD, "B"},
+    {"$'\\x{ff}'\n", 0, DELIMITER_READ_WORD, "\xff"},
+    {"$'\\x{41'\n", 0, DELIMITER_READ_WORD, "A"},
+    {"$'\\x{41z}'\n", 0, DELIMITER_READ_WORD, "Az}"},
+    {"$'L\\x{}R'Z\n", 0, DELIMITER_READ_WORD, "LZ"},
     {"$'\\777'\n", 0, DELIMITER_READ_WORD, "\xff"},
     {"$'\\xc3'\n", 0, DELIMITER_READ_WORD, "\xc3"},
     {"$'\\xe3\\x81'\n", 0, DELIMITER_READ_WORD, "\xe3\x81"},
@@ -669,6 +678,7 @@ test_delimiter_read_preserves_bytes_and_distinguishes_failures(void) {
     {"$'\\c@'tail\n", 0x0800, DELIMITER_READ_WORD, "tail"},
     {"\"${x:-$'\\c@'}\"\n", 0x00e9, DELIMITER_READ_WORD, "${x:-\x03\xa9}"},
     {"$'\\c\\@'\n", 0x00e9, DELIMITER_READ_WORD, "\x1c\xc3\xa9"},
+    {"$'\\c\\x41'\n", 0, DELIMITER_READ_WORD, "\x1cx41"},
     {"$'\\c\\\\'\n", 0, DELIMITER_READ_WORD, "\x1c"},
     {"$'E\\c'\n", 0, DELIMITER_READ_WORD, "E\\c"},
     {"@\n", 0xfffd, DELIMITER_READ_WORD, "\xef\xbf\xbd"},
@@ -1366,6 +1376,8 @@ static void test_brace_word_extent_survives_nested_substitutions(void) {
   assert(source_context_push(scanner, BRACE_WORD_START));
   scanner->contexts[4].word_remaining = inner_characters;
   scanner->contexts[4].brace_suppressed_remaining = 9;
+  scanner->contexts[4].paired_braces_remaining = 17;
+  scanner->contexts[4].brace_prefix = true;
   scanner->contexts[4].brace_free = true;
   char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
   unsigned length = snapshot(scanner, state);
@@ -1375,11 +1387,13 @@ static void test_brace_word_extent_survives_nested_substitutions(void) {
     word_source_context(scanner, true)->word_remaining == inner_characters
   );
   assert(word_source_context(scanner, true)->brace_free);
+  assert(word_source_context(scanner, true)->brace_prefix);
   assert(word_source_context(scanner, true)->brace_suppressed_remaining == 9);
   TSLexer brace_probe = {.lookahead = ','};
   assert(brace_suppressed(scanner, &brace_probe));
   consume_context_remaining(scanner, 9);
   assert(!brace_suppressed(scanner, &brace_probe));
+  assert(word_source_context(scanner, true)->paired_braces_remaining == 8);
   assert(source_context_pop(scanner));
   assert(word_source_context(scanner, true) == NULL);
   assert(!brace_suppressed(scanner, &brace_probe));
@@ -1388,11 +1402,17 @@ static void test_brace_word_extent_survives_nested_substitutions(void) {
     word_source_context(scanner, true)->word_remaining == outer_characters - 9
   );
   assert(!word_source_context(scanner, true)->brace_free);
+  assert(!word_source_context(scanner, true)->brace_prefix);
+  assert(word_source_context(scanner, true)->paired_braces_remaining == 0);
   assert(word_source_context(scanner, true)->brace_suppressed_remaining == 22);
   assert(!brace_boundary(scanner, &brace_probe));
   consume_context_remaining(scanner, 22);
   assert(brace_boundary(scanner, &brace_probe));
   assert(source_context_pop(scanner));
+  brace_probe.lookahead = '}';
+  assert(!brace_boundary(scanner, &brace_probe));
+  assert(source_context_commit(scanner, BRACE_COMMA));
+  assert(brace_boundary(scanner, &brace_probe));
   assert(source_context_pop(scanner));
   assert(!brace_boundary(scanner, &brace_probe));
   assert(source_context_pop(scanner));

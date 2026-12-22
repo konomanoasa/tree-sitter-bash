@@ -162,7 +162,6 @@ const keywordRules = () =>
     ]),
   );
 
-// One entry per delimiter lets recovery reach the command.
 const PHYSICAL_RULES = {
   _io_variable_open: "{",
   _io_variable_close: "}",
@@ -275,8 +274,8 @@ const physicalRules = () =>
       ($) => physicalSource($, $[name], (source) => alias(source, spelling)),
     ]),
   );
-const quotedLiterals = ($) => [
-  $.single_quoted,
+const quotedLiterals = ($, single = $.single_quoted) => [
+  single,
   $.double_quoted,
   $.dollar_single_quoted,
   $.locale_quoted,
@@ -528,7 +527,12 @@ const arithmeticRules = (prefix = "arithmetic") => {
         alias($._arithmetic_source_operator_lexeme, $[`${prefix}_operator`]),
         $[`${group}_source`],
         ...(candidate ? [$.array_subscript, $.brace_expansion] : []),
-        ...quotedLiterals($),
+        ...quotedLiterals(
+          $,
+          candidate
+            ? $.single_quoted
+            : alias($._arithmetic_single_quoted, $.single_quoted),
+        ),
         $.escaped_character,
         ...quotedExpansionParts($),
       ),
@@ -668,10 +672,10 @@ const doubleQuotedPart = ($) =>
       alias($._double_quoted_backquote_substitution, $.backquote_substitution),
     ),
   );
-const singleQuoted = ($, opener) =>
+const singleQuoted = ($, ...parts) =>
   seq(
-    physical($, opener, "'"),
-    repeat(choice($.single_quote_content, inheritedDocument($))),
+    physical($, $._sq_open, "'"),
+    repeat(choice($.single_quote_content, inheritedDocument($), ...parts)),
     physical($, $._sq_close, "'"),
   );
 const doubleQuoted = ($) =>
@@ -991,25 +995,25 @@ const assignmentWord = ($, ...start) =>
     ),
   );
 
-const declarationSuffix = ($, assignmentField, continuation) =>
+const separatedSuffix = ($, ...continuations) =>
   choice(
-    seq(
-      $._word_separator,
-      choice(
-        $._declaration_end_suffix,
-        seq(
-          choice(
-            field(
-              assignmentField,
-              alias($._declaration_assignment_word, $.assignment_word),
-            ),
-            field("argument", $.word),
-          ),
-          optional(continuation),
-        ),
-      ),
-    ),
+    seq($._word_separator, choice($._declaration_end_suffix, ...continuations)),
     $._redirected_suffix,
+  );
+
+const declarationSuffix = ($, assignmentField, continuation) =>
+  separatedSuffix(
+    $,
+    seq(
+      choice(
+        field(
+          assignmentField,
+          alias($._declaration_assignment_word, $.assignment_word),
+        ),
+        field("argument", $.word),
+      ),
+      optional(continuation),
+    ),
   );
 
 const redirectList = ($) =>
@@ -1403,25 +1407,19 @@ export default grammar({
         optional($._coproc_declaration_lead),
       ),
     _coproc_declaration_lead: ($) =>
-      choice(
+      separatedSuffix(
+        $,
         seq(
-          $._word_separator,
-          choice(
-            $._declaration_end_suffix,
-            seq(
-              field(
-                "assignment",
-                alias($._coproc_declaration_assignment_word, $.assignment_word),
-              ),
-              optional($._coproc_declaration_lead),
-            ),
-            seq(
-              field("argument", alias($._command_word, $.word)),
-              optional($._declaration_suffix),
-            ),
+          field(
+            "assignment",
+            alias($._coproc_declaration_assignment_word, $.assignment_word),
           ),
+          optional($._coproc_declaration_lead),
         ),
-        $._redirected_suffix,
+        seq(
+          field("argument", alias($._command_word, $.word)),
+          optional($._declaration_suffix),
+        ),
       ),
     _coproc_raw_command: ($) =>
       seq(
@@ -1429,23 +1427,17 @@ export default grammar({
         optional($._coproc_raw_lead),
       ),
     _coproc_raw_lead: ($) =>
-      choice(
+      separatedSuffix(
+        $,
         seq(
-          $._word_separator,
-          choice(
-            $._declaration_end_suffix,
-            seq(
-              $._coproc_raw_argument_start,
-              field("argument", $.word),
-              optional($._coproc_raw_lead),
-            ),
-            seq(
-              field("argument", alias($._command_word, $.word)),
-              optional($._raw_command_suffix),
-            ),
-          ),
+          $._coproc_raw_argument_start,
+          field("argument", $.word),
+          optional($._coproc_raw_lead),
         ),
-        $._redirected_suffix,
+        seq(
+          field("argument", alias($._command_word, $.word)),
+          optional($._raw_command_suffix),
+        ),
       ),
 
     _redirectable_compound_command: ($) => redirectableCompoundCommand($),
@@ -1776,19 +1768,13 @@ export default grammar({
     _raw_command_word: ($) => alias($._raw_command_name, $.literal),
     _raw_command_name: lexeme("_raw_command_name_begin"),
     _raw_command_suffix: ($) =>
-      choice(
+      separatedSuffix(
+        $,
         seq(
-          $._word_separator,
-          choice(
-            $._declaration_end_suffix,
-            seq(
-              $._raw_argument_start,
-              field("argument", $.word),
-              optional($._raw_command_suffix),
-            ),
-          ),
+          $._raw_argument_start,
+          field("argument", $.word),
+          optional($._raw_command_suffix),
         ),
-        $._redirected_suffix,
       ),
     _command_name: ($) => field("name", alias($._command_word, $.word)),
     _declaration_command: ($) =>
@@ -2355,7 +2341,13 @@ export default grammar({
     ),
 
     escaped_character: lexeme("_escaped_character_begin"),
-    single_quoted: ($) => singleQuoted($, $._sq_open),
+    single_quoted: ($) => singleQuoted($),
+    _arithmetic_single_quoted: ($) =>
+      singleQuoted(
+        $,
+        alias($.double_quote_escape, $.escaped_character),
+        ...quotedExpansionParts($),
+      ),
     single_quote_content: lexeme("_single_quote_content_begin"),
     _double_quoted_prefix: ($) =>
       choice(
@@ -2505,12 +2497,24 @@ export default grammar({
         $._dollar_single_quote_escape_begin,
         choice(
           repeat1($._dollar_single_quote_escape_begin_piece),
-          seq($.escape_introducer, field("argument", $.escape_argument)),
+          seq(
+            $.escape_introducer,
+            choice(
+              field("argument", $.escape_argument),
+              $._braced_hex_escape_argument,
+            ),
+          ),
           $._fragmented_lexeme,
         ),
       ),
     escape_introducer: ($) => repeat1($._escape_introducer_piece),
     escape_argument: ($) => repeat1($._dollar_single_quote_escape_begin_piece),
+    _braced_hex_escape_argument: ($) =>
+      seq(
+        physical($, $._hex_escape_open, "{", "opening"),
+        optional(field("argument", alias($.number_digits, $.escape_argument))),
+        optional(physical($, $._hex_escape_close, "}", "closing")),
+      ),
 
     _braced_parameter_start: ($) =>
       dollarExpansionStart($, $._parameter_open, "{"),

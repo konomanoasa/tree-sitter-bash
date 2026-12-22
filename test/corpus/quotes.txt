@@ -133,47 +133,119 @@ echo $"hello $name" $'\e\E\x414\u3042\U0001f600\cA\q'
     (newline_list)))
 
 ==================
-ANSI-C control escapes close at the first unescaped quote
+ANSI-C braced hex escapes keep written braces and only consume hex digits
+:cst
 ==================
-: $'\c' $'\c\'' $'\c\\' $'\cA' $'\c\x'
+: $'\x{41}\x{4142}\x{}\x{41z}\x{4'
 
 ---
 
-(program
-  (complete_commands
-    (complete_command
-      (list
-        (and_or
-          (pipeline
-            (pipe_sequence
-              (command
-                (simple_command
-                  (word
-                    (literal))
-                  (word
-                    (dollar_single_quoted
-                      (dollar_single_quote_escape)))
-                  (word
-                    (dollar_single_quoted
-                      (dollar_single_quote_escape
-                        (escape_introducer)
-                        (escape_argument))))
-                  (word
-                    (dollar_single_quoted
-                      (dollar_single_quote_escape
-                        (escape_introducer)
-                        (escape_argument))))
-                  (word
-                    (dollar_single_quoted
-                      (dollar_single_quote_escape
-                        (escape_introducer)
-                        (escape_argument))))
-                  (word
-                    (dollar_single_quoted
-                      (dollar_single_quote_escape
-                        (escape_introducer)
-                        (escape_argument)))))))))))
-    (newline_list)))
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:34       command: complete_command
+0:0  - 0:34         body: list
+0:0  - 0:34           and_or: and_or
+0:0  - 0:34             pipeline: pipeline
+0:0  - 0:34               pipe_sequence
+0:0  - 0:34                 command: command
+0:0  - 0:34                   body: simple_command
+0:0  - 0:1                      name: word
+0:0  - 0:1                        literal `:`
+0:2  - 0:34                     argument: word
+0:2  - 0:34                       dollar_single_quoted
+0:2  - 0:3                          "$"
+0:3  - 0:4                          "'"
+0:4  - 0:10                         dollar_single_quote_escape
+0:4  - 0:6                            escape_introducer `\\x`
+0:6  - 0:7                            "{"
+0:7  - 0:9                            argument: escape_argument `41`
+0:9  - 0:10                           "}"
+0:10 - 0:18                         dollar_single_quote_escape
+0:10 - 0:12                           escape_introducer `\\x`
+0:12 - 0:13                           "{"
+0:13 - 0:17                           argument: escape_argument `4142`
+0:17 - 0:18                           "}"
+0:18 - 0:22                         dollar_single_quote_escape
+0:18 - 0:20                           escape_introducer `\\x`
+0:20 - 0:21                           "{"
+0:21 - 0:22                           "}"
+0:22 - 0:27                         dollar_single_quote_escape
+0:22 - 0:24                           escape_introducer `\\x`
+0:24 - 0:25                           "{"
+0:25 - 0:27                           argument: escape_argument `41`
+0:27 - 0:29                         dollar_single_quote_text `z}`
+0:29 - 0:33                         dollar_single_quote_escape
+0:29 - 0:31                           escape_introducer `\\x`
+0:31 - 0:32                           "{"
+0:32 - 0:33                           argument: escape_argument `4`
+0:33 - 0:34                         "'"
+0:34 - 1:0        separator: newline_list
+0:34 - 1:0          "\n"
+
+==================
+ANSI-C control escapes protect quotes and leave ordinary suffixes as text
+:cst
+==================
+: $'\c' $'\c\'' $'\c\\' $'\cA' $'\c\x41\c\n'
+
+---
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:44       command: complete_command
+0:0  - 0:44         body: list
+0:0  - 0:44           and_or: and_or
+0:0  - 0:44             pipeline: pipeline
+0:0  - 0:44               pipe_sequence
+0:0  - 0:44                 command: command
+0:0  - 0:44                   body: simple_command
+0:0  - 0:1                      name: word
+0:0  - 0:1                        literal `:`
+0:2  - 0:7                      argument: word
+0:2  - 0:7                        dollar_single_quoted
+0:2  - 0:3                          "$"
+0:3  - 0:4                          "'"
+0:4  - 0:6                          dollar_single_quote_escape `\\c`
+0:6  - 0:7                          "'"
+0:8  - 0:15                     argument: word
+0:8  - 0:15                       dollar_single_quoted
+0:8  - 0:9                          "$"
+0:9  - 0:10                         "'"
+0:10 - 0:14                         dollar_single_quote_escape
+0:10 - 0:12                           escape_introducer `\\c`
+0:12 - 0:14                           argument: escape_argument `\\'`
+0:14 - 0:15                         "'"
+0:16 - 0:23                     argument: word
+0:16 - 0:23                       dollar_single_quoted
+0:16 - 0:17                         "$"
+0:17 - 0:18                         "'"
+0:18 - 0:22                         dollar_single_quote_escape
+0:18 - 0:20                           escape_introducer `\\c`
+0:20 - 0:22                           argument: escape_argument `\\\\`
+0:22 - 0:23                         "'"
+0:24 - 0:30                     argument: word
+0:24 - 0:30                       dollar_single_quoted
+0:24 - 0:25                         "$"
+0:25 - 0:26                         "'"
+0:26 - 0:29                         dollar_single_quote_escape
+0:26 - 0:28                           escape_introducer `\\c`
+0:28 - 0:29                           argument: escape_argument `A`
+0:29 - 0:30                         "'"
+0:31 - 0:44                     argument: word
+0:31 - 0:44                       dollar_single_quoted
+0:31 - 0:32                         "$"
+0:32 - 0:33                         "'"
+0:33 - 0:36                         dollar_single_quote_escape
+0:33 - 0:35                           escape_introducer `\\c`
+0:35 - 0:36                           argument: escape_argument `\\`
+0:36 - 0:39                         dollar_single_quote_text `x41`
+0:39 - 0:42                         dollar_single_quote_escape
+0:39 - 0:41                           escape_introducer `\\c`
+0:41 - 0:42                           argument: escape_argument `\\`
+0:42 - 0:43                         dollar_single_quote_text `n`
+0:43 - 0:44                         "'"
+0:44 - 1:0        separator: newline_list
+0:44 - 1:0          "\n"
 
 ==================
 Quoted parameter dollar quotes preserve source before expansion-time rescanning

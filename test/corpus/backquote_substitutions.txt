@@ -1290,21 +1290,7 @@ echo "`echo \"a\"`" "${x:-`echo \"a\"`}" $((`echo \"1\"`)) ${!x`echo \"a\"`*}
                       prefix: (parameter_name_prefix
                         (literal)
                         (backquote_substitution
-                          body: (backquote_substitution_body
-                            (complete_commands
-                              command: (complete_command
-                                body: (list
-                                  and_or: (and_or
-                                    pipeline: (pipeline
-                                      (pipe_sequence
-                                        command: (command
-                                          body: (simple_command
-                                            name: (word
-                                              (literal))
-                                            argument: (word
-                                              (escaped_character)
-                                              (literal)
-                                              (escaped_character)))))))))))))
+                          (unexpanded_backquote_text)))
                       operator: (parameter_names_operator))))))))))
     separator: (newline_list)
     command: (complete_command

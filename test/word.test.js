@@ -874,27 +874,70 @@ for (const grammar of grammars) {
       });
     }
 
-    test("command syntax owns parentheses in case patterns and command names inside substitution candidates", () => {
-      for (const [subshell, suffix] of [
-        ["(case x in x) :;; esac)", "; :"],
-        ["(a[(]+1)", ""],
-        ["(a[)]+1)", ""],
-      ]) {
-        const command = `$(${subshell}${suffix})`;
+    for (const [opener, kind] of [
+      ["$(", "command_substitution"],
+      ["<(", "process_substitution"],
+      [">(", "process_substitution"],
+    ]) {
+      test(`${opener} retains the subshell and closes after the complete command body`, () => {
+        for (const [subshell, suffix] of [
+          ["(case x in x) :;; esac)", "; :"],
+          ["(a[(]+1)", ""],
+          ["(a[)]+1)", ""],
+          ["(:)", " # )\n"],
+          ["(:)", `; : \${x-(}`],
+          ["(:)", `; : \${x:0:)}`],
+          ["(:)", "; : $[1)]"],
+        ]) {
+          const body = subshell + suffix;
+          const substitution = `${opener}${body})`;
+          assert.deepEqual(
+            nodes(`: ${substitution} tail\n`)
+              .filter(({ type }) =>
+                [kind, "command_substitution_body", "subshell"].includes(type),
+              )
+              .map(({ type, text }) => [type, text]),
+            [
+              [kind, substitution],
+              ["command_substitution_body", body],
+              ["subshell", subshell],
+            ],
+            substitution,
+          );
+        }
+      });
+
+      test(`${opener} preserves a nested process substitution containing a parameter parenthesis`, () => {
+        const parameter = `\${x-(}`;
+        const inner = `<(: ${parameter})`;
+        const outer = `${opener}(:); : ${inner})`;
         assert.deepEqual(
-          nodes(`: ${command}\n`)
+          nodes(`: ${outer}\n`)
             .filter(({ type }) =>
-              ["command_substitution", "subshell"].includes(type),
+              [kind, "process_substitution", "parameter_expansion"].includes(
+                type,
+              ),
             )
             .map(({ type, text }) => [type, text]),
           [
-            ["command_substitution", command],
-            ["subshell", subshell],
+            [kind, outer],
+            ["process_substitution", inner],
+            ["parameter_expansion", parameter],
           ],
-          command,
+          outer,
         );
-      }
-    });
+      });
+
+      test(`${opener} still requires a closing parenthesis and a command after &&`, () => {
+        const seed = `: ${opener}(:); : \${x-)} && :)\n`;
+        for (const [remove, insert] of [
+          [")\n", "\n"],
+          ["&& :", "&&"],
+        ]) {
+          assertEditRoundTrip(parser, { seed, remove, insert, valid: false });
+        }
+      });
+    }
 
     test("repeated arithmetic signs keep their boundaries across contexts and logical layout", () => {
       for (const [expression, operators] of [
@@ -1471,6 +1514,62 @@ for (const grammar of grammars) {
       );
     });
 
+    test("parameter parentheses retain their fields at EOF and before a newline", () => {
+      for (const [parameter, field, part, text, atEof] of [
+        [
+          `\${x[(]}`,
+          "subscript",
+          "array_subscript",
+          "[(]",
+          "arithmetic_expansion",
+        ],
+        [
+          `\${x:0:(}`,
+          "length",
+          "substring_source",
+          "(",
+          "arithmetic_expansion",
+        ],
+        [
+          `\${x[)]}`,
+          "subscript",
+          "array_subscript",
+          "[)]",
+          "command_substitution",
+        ],
+      ]) {
+        const expansion = `$(( ${parameter} ))`;
+        for (const [end, kind] of [
+          ["", atEof],
+          ["\n", "command_substitution"],
+        ]) {
+          const source = `: ${expansion}${end}`;
+          assert.deepEqual(
+            nodes(source)
+              .filter(
+                (node) =>
+                  node.type === kind ||
+                  node.type === "parameter_expansion" ||
+                  node.field === field,
+              )
+              .map((node) => [node.type, node.text]),
+            [
+              [kind, expansion],
+              ["parameter_expansion", parameter],
+              [part, text],
+            ],
+            source,
+          );
+        }
+      }
+      assertEditRoundTrip(parser, {
+        seed: `: $(( \${x[(]} ))\n`,
+        remove: "\n",
+        insert: "",
+        valid: true,
+      });
+    });
+
     for (const [field, child, opening, closing] of [
       ["word", "parameter_word", `\${x:-(}`, `\${x:-)}`],
       ["pattern", "parameter_pattern", `\${x#(}`, `\${x#)}`],
@@ -1502,6 +1601,34 @@ for (const grammar of grammars) {
         }
       });
     }
+
+    test("single quotes expose substitutions in arithmetic fields and retain text in subscripts", () => {
+      for (const [prefix, suffix, expected] of [
+        [": $((", "))", "command_substitution"],
+        [": $[", "]", "command_substitution"],
+        ["((", "))", "command_substitution"],
+        ["for ((", "; 0; )); do :; done", "command_substitution"],
+        [": ${x:", "}", "command_substitution"],
+        [": ${x:1:", "}", "command_substitution"],
+        [": $((a[", "]))", "single_quote_content"],
+        [": ${a[", "]}", "single_quote_content"],
+      ]) {
+        const seed = `${prefix}'$(echo 2)'${suffix}\n`;
+        assert.deepEqual(
+          nodes(seed)
+            .filter(({ text }) => text === "$(echo 2)")
+            .map(({ type }) => type),
+          [expected],
+          seed,
+        );
+        assertEditRoundTrip(parser, {
+          seed,
+          remove: "echo 2",
+          insert: "if",
+          valid: expected === "single_quote_content",
+        });
+      }
+    });
 
     test("arithmetic boundary edits and repairs agree with fresh parsing", () => {
       const seed = `: "$(( \${x:-(1$((0))} + 2 )))"\necho after\n`;
@@ -2213,6 +2340,36 @@ for (const grammar of grammars) {
         );
       });
     }
+
+    test("brace list boundaries follow edits before the first comma", () => {
+      const seed = "echo {a}d,b}\n";
+      for (const { remove, insert, expected } of [
+        { remove: "a", insert: "a}c", expected: ["{a}c}d,b}"] },
+        { remove: "a", insert: "", expected: [] },
+        { remove: "{a", insert: "x{", expected: ["{}d,b}"] },
+        { remove: "{a", insert: "{x,y}{", expected: ["{x,y}"] },
+        { remove: "a", insert: "a..", expected: ["{a..}d,b}"] },
+        { remove: "a", insert: "a..b", expected: ["{a..b}"] },
+        { remove: "a", insert: "a,z", expected: ["{a,z}"] },
+        { remove: "d", insert: "{x,y}", expected: ["{a}{x,y},b}", "{x,y}"] },
+        { remove: ",b}", insert: "{x,y}", expected: ["{x,y}"] },
+        { remove: "d", insert: `\${x:-q,r}`, expected: [`{a}\${x:-q,r},b}`] },
+        { remove: ",", insert: "\\,", expected: [] },
+        { remove: ",", insert: '","', expected: [] },
+        { remove: ",", insert: "$(printf ,)", expected: [] },
+        { remove: "b}", insert: "b", expected: [] },
+      ]) {
+        const changed = seed.replace(remove, insert);
+        assert.deepEqual(
+          nodes(changed)
+            .filter(({ type }) => type === "brace_expansion")
+            .map(({ text }) => text),
+          expected,
+          changed,
+        );
+        assertEditRoundTrip(parser, { seed, remove, insert, valid: true });
+      }
+    });
 
     test("brace alternatives retain process substitutions across continuations", () => {
       const source = ": pre{日,<\\\n(printf 'x,}'),>(:)}post\n";
@@ -3224,6 +3381,13 @@ for (const grammar of grammars) {
         valid: false,
       },
       {
+        name: "changing name enumeration to indirection restores backquote syntax checks",
+        seed: `: \${!x\`if\`*}\n`,
+        remove: "!x",
+        insert: "!x:-",
+        valid: false,
+      },
+      {
         name: "a quoted backquote value becomes an error word",
         seed: `: "\${x:-"\`echo \\"1\\"\`"}"\n`,
         remove: ":-",
@@ -3494,6 +3658,10 @@ for (const grammar of grammars) {
         "x' } '",
         'x" } "',
         "x`printf x`",
+        "x`a\\`b`",
+        'x"`(`"',
+        "x`$(if)`",
+        "x$(echo `if`)",
         "x\\}",
         "x\\",
         "x\\\\",
@@ -3581,6 +3749,10 @@ for (const grammar of grammars) {
         [`\${u#[@(]x)}`, ["[@(]"], []],
         [`\${u:-@([+(]x|b)}`, ["[+(]"], ["@([+(]x|b)"]],
         [`\${u/[@(x|y)]/+(z)}`, ["[@(x|y)]"], ["+(z)"]],
+        [`\${u-!(\${x-(})[)]}`, ["[)]"], [`!(\${x-(})`]],
+        [`\${u#@(\${x}[)]|b)}`, ["[)]"], [`@(\${x}[)]|b)`]],
+        [`\${u#?(!(\${x-(}[(])))}`, ["[(]"], [`?(!(\${x-(}[(])))`]],
+        [`\${u/!(\${x-(})[)/x]}`, [], []],
         [`\${u#[[:a@(x:]b)]}`, ["[[:a@(x:]b)]"], []],
         [`\${u#@(a[+(x))}`, [], ["@(a[+(x))", "+(x)"]],
         [`\${u/[@(/]x)}`, [], []],
@@ -3604,12 +3776,17 @@ for (const grammar of grammars) {
       assert.equal(parser.parse("[[ x == @([)]) ]]\n", {}).status, 1);
     });
     test("editing a parameter bracket switches between members and nested extglobs", () => {
-      assertEditRoundTrip(parser, {
-        seed: `[[ x == \${u#[@(]x)} ]]\n`,
-        remove: "]",
-        insert: "",
-        valid: true,
-      });
+      for (const seed of [
+        `[[ x = \${u-?(!(\${x-(}))[)]} ]]\n`,
+        `[[ x == \${u#[@(]x)} ]]\n`,
+      ]) {
+        assertEditRoundTrip(parser, {
+          seed,
+          remove: "]",
+          insert: "",
+          valid: true,
+        });
+      }
       assertEditRoundTrip(parser, {
         seed: `[[ x == \${u#@(a[+(x))} ]]\n`,
         remove: "[+(x)",

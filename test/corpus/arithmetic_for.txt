@@ -646,6 +646,92 @@ for ((;;)) do break; done
 0:25 - 1:0          "\n"
 
 ==================
+Arithmetic for keeps a here document closing brace and the following command inside the initializer
+:cst
+==================
+for ((${ a <<F
+}
+F
+a; };0;)); do break; done
+
+---
+
+0:0  - 4:0    program
+0:0  - 4:0      commands: complete_commands
+0:0  - 3:25       command: complete_command
+0:0  - 3:25         body: list
+0:0  - 3:25           and_or: and_or
+0:0  - 3:25             pipeline: pipeline
+0:0  - 3:25               pipe_sequence
+0:0  - 3:25                 command: command
+0:0  - 3:25                   body: compound_command
+0:0  - 3:25                     arithmetic_for_clause
+0:0  - 0:3                        for_keyword `for`
+0:4  - 0:6                        arithmetic_for_open `((`
+0:6  - 3:4                        initializer: current_shell_substitution
+0:6  - 0:7                          "$"
+0:7  - 0:8                          "{"
+0:8  - 3:3                          body: compound_list
+0:9  - 3:3                            body: term
+0:9  - 0:14                             and_or: and_or
+0:9  - 0:14                               pipeline: pipeline
+0:9  - 0:14                                 pipe_sequence
+0:9  - 0:14                                   command: command
+0:9  - 0:14                                     body: simple_command
+0:9  - 0:10                                       name: word
+0:9  - 0:10                                         literal `a`
+0:11 - 0:14                                       redirect: io_redirect
+0:11 - 0:14                                         body: io_here
+0:11 - 0:13                                           operator: dless `<<`
+0:13 - 0:14                                           end: here_end
+0:13 - 0:14                                             word: word
+0:13 - 0:14                                               literal `F`
+0:14 - 3:0                              separator: separator
+0:14 - 3:0                                newlines: newline_list
+0:14 - 3:0                                  here_document_sequence
+0:14 - 1:0                                    line_end: here_document_line_end
+0:14 - 0:15                                     `\n`
+1:0  - 3:0                                    document: here_document
+1:0  - 2:0                                      body: here_document_body
+1:0  - 1:1                                        here_document_text `}`
+2:0  - 3:0                                      end: here_document_end
+2:0  - 2:1                                        here_document_end_text `F`
+3:0  - 3:1                              and_or: and_or
+3:0  - 3:1                                pipeline: pipeline
+3:0  - 3:1                                  pipe_sequence
+3:0  - 3:1                                    command: command
+3:0  - 3:1                                      body: simple_command
+3:0  - 3:1                                        name: word
+3:0  - 3:1                                          literal `a`
+3:1  - 3:2                              separator: separator
+3:1  - 3:2                                operator: separator_op
+3:1  - 3:2                                  ";"
+3:3  - 3:4                          "}"
+3:4  - 3:5                        ";"
+3:5  - 3:6                        condition: arithmetic_number `0`
+3:6  - 3:7                        ";"
+3:7  - 3:8                        ")"
+3:8  - 3:9                        ")"
+3:9  - 3:10                       ";"
+3:11 - 3:25                       body: do_group
+3:11 - 3:13                         do_keyword `do`
+3:13 - 3:21                         body: compound_list
+3:14 - 3:21                           body: term
+3:14 - 3:19                             and_or: and_or
+3:14 - 3:19                               pipeline: pipeline
+3:14 - 3:19                                 pipe_sequence
+3:14 - 3:19                                   command: command
+3:14 - 3:19                                     body: simple_command
+3:14 - 3:19                                       name: word
+3:14 - 3:19                                         literal `break`
+3:19 - 3:20                             separator: separator
+3:19 - 3:20                               operator: separator_op
+3:19 - 3:20                                 ";"
+3:21 - 3:25                         done_keyword `done`
+3:25 - 4:0        separator: newline_list
+3:25 - 4:0          "\n"
+
+==================
 Arithmetic for semicolons cross subscript boundaries
 ==================
 
@@ -760,6 +846,17 @@ Arithmetic for requires two separators and balanced outer parentheses in "echo `
 :error
 ==================
 echo `for ((a[x;y];;)); do :; done`
+
+---
+
+==================
+Arithmetic for cannot use a command separator inside the initializer as a missing field separator
+:error
+==================
+for ((${ a <<F
+}
+F
+a; };0)); do break; done
 
 ---
 

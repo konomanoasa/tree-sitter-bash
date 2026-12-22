@@ -289,6 +289,25 @@ for (const grammar of grammars) {
       );
     });
 
+    test("an incomplete substitution inside an arithmetic backquote preserves the preceding command and repairs", () => {
+      for (const seed of [
+        "echo BEFORE\n: $((`$(echo)`))\necho AFTER\n",
+        'echo BEFORE\n: "$((`$(echo)`))"\necho AFTER\n',
+      ]) {
+        const source = seed.replace(")", "");
+        const parsed = parser.parse(source, { arguments: ["-c"] });
+        const nodes = sourceNodes(parsed.tree, source);
+        assert.equal(parsed.status, 1, parsed.output);
+        assertCommandsOutsideErrors(nodes, ["BEFORE"], parsed.output);
+        assertEditRoundTrip(parser, {
+          seed,
+          remove: ")",
+          insert: "",
+          valid: false,
+        });
+      }
+    });
+
     test("an expansion cut by a substitution fallback close recovers at its dollar sign", () => {
       for (const contents of [
         `\${x-)}`,

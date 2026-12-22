@@ -601,6 +601,24 @@ for (const grammar of grammars) {
       ])
         assertEditRoundTrip(parser, { seed, remove, insert, valid: true });
     });
+    test("a process substitution starting with a subshell closes after the here document", () => {
+      for (const direction of ["<", ">"]) {
+        const substitution = `${direction}((:); : <<E\n)\nE\n)`;
+        const nodes = parseNodes(parser, `: ${substitution}\n`);
+        assert.deepEqual(
+          matchingTexts(
+            nodes,
+            "process_substitution",
+            "subshell",
+            "here_document_text",
+            "here_document_end",
+          ),
+          [substitution, "(:)", ")", "E\n"],
+          substitution,
+        );
+      }
+    });
+
     test("an ambiguous substitution restores its bounded input after delimiter and closer edits", () => {
       const seed = 'echo BEFORE\n: "$((cat) <<E\nx\nE\n)"\necho AFTER\n';
       for (const [remove, insert, valid] of [
@@ -699,6 +717,7 @@ for (const grammar of grammars) {
       ["inside a subshell", ": $((cat <<E\n); :)\nbody\nE\n"],
       ["inside a brace group", ": $(({ cat <<E\n}; :) )\nbody\nE\n"],
       ["inside a conditional", ": $((cat) <<E; [[ x\n]])\nbody\nE\n"],
+      ["with a closer before the terminator", ": $((:); : <<E\n)\nE\n)\n"],
     ])
       test(`a substitution candidate whose body starts ${name} is rejected`, () => {
         const source = `${body}echo AFTER\n`;
@@ -1435,6 +1454,13 @@ for (const grammar of grammars) {
         valid: true,
       },
       {
+        name: "changing an arithmetic delimiter exposes the substitution in its old terminator",
+        seed: "cat <<$(( '$(if)' ))\nbody\n$(( '$(if)' ))\n",
+        remove: "<<$(( '$(if)' ))",
+        insert: "<<E",
+        valid: false,
+      },
+      {
         name: "a bracket arithmetic delimiter changes spelling without evaluating its value",
         seed: "cat <<$[1+2]\nbody\n$[1+2]\n",
         remove: "<<$[1+2]",
@@ -1906,6 +1932,7 @@ for (const grammar of grammars) {
 
     test("decoded delimiter edits change terminators and restore matching", () => {
       for (const [word, end, remove] of [
+        ["$'\\x{41}'", "A", "{"],
         ["$'\\xc3\\xa9'", "é", "\\xa9"],
         ["$'\\303\\251'", "é", "\\251"],
         ["$'\\xc3'$'\\xa9'", "é", "\\xa9"],
@@ -1916,6 +1943,7 @@ for (const grammar of grammars) {
         [`"\${x:-$'\\xc3\\xa9'}"`, `\${x:-é}`, "\\xa9"],
         ["$'\\u00e9'", "\\u00E9", "e9"],
         ["$'\\U0001f600'", "\\U0001F600", "1f600"],
+        ["$'A\\U80000000Z'", "AZ", "8"],
         [`"\${x:-$'\\u00e9'}"`, `\${x:-\\u00E9}`, "e9"],
       ]) {
         const seed = `cat <<${word}\nbody\n${end}\necho AFTER\n`;

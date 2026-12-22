@@ -1353,3 +1353,162 @@ Ambiguous command substitutions close where Bash's count of expansion parenthese
                                         name: (word
                                           (literal))))))))))))))))))))
     separator: (newline_list)))
+
+==================
+Ambiguous command substitutions read current-shell and reply substitutions as commands in Bash's count
+==================
+echo "$((cat; ${ case x in x) :;; esac; }) <<E
+x
+)"
+echo $(( ${y:-${| a <<F
+(
+F
+}} ))
+
+---
+
+(program
+  commands: (complete_commands
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (double_quoted
+                      (command_substitution
+                        body: (command_substitution_body
+                          (complete_commands
+                            command: (complete_command
+                              body: (list
+                                and_or: (and_or
+                                  pipeline: (pipeline
+                                    (pipe_sequence
+                                      command: (command
+                                        body: (compound_command
+                                          (subshell
+                                            body: (compound_list
+                                              body: (term
+                                                and_or: (and_or
+                                                  pipeline: (pipeline
+                                                    (pipe_sequence
+                                                      command: (command
+                                                        body: (simple_command
+                                                          name: (word
+                                                            (literal)))))))
+                                                separator: (separator
+                                                  operator: (separator_op))
+                                                and_or: (and_or
+                                                  pipeline: (pipeline
+                                                    (pipe_sequence
+                                                      command: (command
+                                                        body: (simple_command
+                                                          name: (word
+                                                            (current_shell_substitution
+                                                              body: (compound_list
+                                                                body: (term
+                                                                  and_or: (and_or
+                                                                    pipeline: (pipeline
+                                                                      (pipe_sequence
+                                                                        command: (command
+                                                                          body: (compound_command
+                                                                            (case_clause
+                                                                              (case_keyword)
+                                                                              word: (word
+                                                                                (literal))
+                                                                              in: (in_keyword)
+                                                                              items: (case_list
+                                                                                item: (case_item
+                                                                                  patterns: (pattern_list
+                                                                                    alternative: (word
+                                                                                      (literal)))
+                                                                                  body: (compound_list
+                                                                                    body: (term
+                                                                                      and_or: (and_or
+                                                                                        pipeline: (pipeline
+                                                                                          (pipe_sequence
+                                                                                            command: (command
+                                                                                              body: (simple_command
+                                                                                                name: (word
+                                                                                                  (literal)))))))))
+                                                                                  terminator: (dsemi)))
+                                                                              (esac_keyword)))))))
+                                                                  separator: (separator
+                                                                    operator: (separator_op)))))))))))))))
+                                        redirects: (redirect_list
+                                          redirect: (io_redirect
+                                            body: (io_here
+                                              operator: (dless)
+                                              end: (here_end
+                                                word: (word
+                                                  (literal))))))))))))
+                            separator: (newline_list
+                              (here_document_sequence
+                                line_end: (here_document_line_end)
+                                document: (here_document
+                                  body: (here_document_body
+                                    (here_document_text)))))))))))))))))
+    separator: (newline_list)
+    command: (complete_command
+      body: (list
+        and_or: (and_or
+          pipeline: (pipeline
+            (pipe_sequence
+              command: (command
+                body: (simple_command
+                  name: (word
+                    (literal))
+                  argument: (word
+                    (command_substitution
+                      body: (command_substitution_body
+                        (complete_commands
+                          command: (complete_command
+                            body: (list
+                              and_or: (and_or
+                                pipeline: (pipeline
+                                  (pipe_sequence
+                                    command: (command
+                                      body: (compound_command
+                                        (subshell
+                                          body: (compound_list
+                                            body: (term
+                                              and_or: (and_or
+                                                pipeline: (pipeline
+                                                  (pipe_sequence
+                                                    command: (command
+                                                      body: (simple_command
+                                                        name: (word
+                                                          (parameter_expansion
+                                                            parameter: (variable_name)
+                                                            operator: (parameter_value_operator)
+                                                            word: (parameter_word
+                                                              (reply_substitution
+                                                                body: (compound_list
+                                                                  body: (term
+                                                                    and_or: (and_or
+                                                                      pipeline: (pipeline
+                                                                        (pipe_sequence
+                                                                          command: (command
+                                                                            body: (simple_command
+                                                                              name: (word
+                                                                                (literal))
+                                                                              redirect: (io_redirect
+                                                                                body: (io_here
+                                                                                  operator: (dless)
+                                                                                  end: (here_end
+                                                                                    word: (word
+                                                                                      (literal))))))))))
+                                                                    separator: (separator
+                                                                      newlines: (newline_list
+                                                                        (here_document_sequence
+                                                                          line_end: (here_document_line_end)
+                                                                          document: (here_document
+                                                                            body: (here_document_body
+                                                                              (here_document_text))
+                                                                            end: (here_document_end
+                                                                              (here_document_end_text))))))))))))))))))))))))))))))))))))))
+    separator: (newline_list)))
