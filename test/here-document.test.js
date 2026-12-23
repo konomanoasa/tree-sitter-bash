@@ -286,6 +286,16 @@ const delimiterCases = [
     word: "$(a <&x-)",
     end: "$(a 0<&x-)",
   },
+  {
+    name: "delimiter-descriptor-close-followed-by-an-argument",
+    word: "$(echo 3<&-x)",
+    end: "$(echo x 3>&-)",
+  },
+  {
+    name: "delimiter-scalar-assignment-after-parentheses",
+    word: "$(x=(a b)c)",
+    end: "$(x=(a b)c)",
+  },
 ];
 
 for (const grammar of grammars) {
@@ -1855,31 +1865,103 @@ for (const grammar of grammars) {
         });
     });
 
+    test("a substitution closer on the delimiter line leaves the suffix outside the document", () => {
+      for (const [open, close] of [
+        ["$(", ")"],
+        ["${ ", "}"],
+        ["${| ", "}"],
+        ["<(", ")"],
+      ]) {
+        const seed = `echo ${open}cat <<E\nbody\nE${close} after\n`;
+        assert.deepEqual(
+          nodes(seed)
+            .filter(
+              ({ type, text }) =>
+                type === "here_document_end_text" ||
+                type === "here_document_body" ||
+                (text === "after" && type === "word"),
+            )
+            .map(({ type, text }) => [type, text]),
+          [
+            ["here_document_body", "body\n"],
+            ["here_document_end_text", "E"],
+            ["word", "after"],
+          ],
+        );
+        assertEditRoundTrip(parser, {
+          seed,
+          remove: `E${close}`,
+          insert: `E\n${close}`,
+          valid: true,
+        });
+      }
+      const outside = nodes("cat <<E\nbody\nE) after\nE\n");
+      assert.equal(
+        outside.find(({ type }) => type === "here_document_body")?.text,
+        "body\nE) after\n",
+      );
+    });
+
+    test("inline terminators use the active substitution including empty and inherited delimiters", () => {
+      for (const [seed, end, suffix] of [
+        ["echo $(cat <<''\nbody\n) after\n", "", ") after"],
+        ["echo $(echo $(cat <<E)\nbody\nE) after\n", "E", ") after"],
+        ["echo $(cat <<E\nbody\nE echo ok) after\n", "E", " echo ok"],
+        ["echo $(cat <<-'E'\nbody\n\tE) after\n", "\tE", ") after"],
+      ]) {
+        const parts = nodes(seed);
+        assert.deepEqual(
+          parts
+            .filter(({ type }) =>
+              [
+                "here_document_body",
+                "quoted_here_document_body",
+                "here_document_end",
+              ].includes(type),
+            )
+            .map(({ text }) => text),
+          ["body\n", end],
+        );
+        assert.equal(
+          parts.filter(({ type }) => type === "word").at(-1)?.text,
+          "after",
+        );
+        assertEditRoundTrip(parser, {
+          seed,
+          remove: suffix,
+          insert: `\n${suffix}`,
+          valid: true,
+        });
+      }
+    });
+
     test("delimiter spelling preserves control bytes and layout through edits", () => {
       for (const [word, end, nonEnd] of [
         ['"$(a=(x\\\\\ny))"', "$(a=(x\\ y))", "$(a=(x\\y))"],
         ["$(a=([0]=x\\\\\ny))", "$(a=([0]=x\\y))", "$(a=([0]=x\\\\ y))"],
         ["\x01", "\x01", "\x01\x01"],
         ["\x7f", "\x7f", "\x01\x7f"],
-        ["'\x01'", "\x01", "\x01\x01"],
-        ['"\x7f"', "\x7f", "\x01\x7f"],
-        ['""\x01', "\x01", "\x01\x01"],
-        ["\x7f''", "\x7f", "\x01\x7f"],
+        ["'\x01'", "\x01\x01", "\x01"],
+        ['"\x7f"', "\x01\x7f", "\x7f"],
+        ['""\x01', "\x01\x01", "\x01"],
+        ["\x7f''", "\x01\x7f", "\x7f"],
         ["\\\x01''", "\x01", "\x01\x01"],
         ['"\\\x7f"', "\\\x7f", "\\\x01\x7f"],
-        ["\\\x01\x7f''", "\x01\x7f", "\x01\x01\x7f"],
-        ["'\\\x01'", "\\\x01", "\\\x01\x01"],
-        ["$'\x01'", "\x01", "\x01\x01"],
-        ["$'\\x01'", "\x01", "\x01\x01"],
-        ["$'\\177'", "\x7f", "\x01\x7f"],
-        ["$'\\u0001'", "\x01", "\x01\x01"],
-        ["$'\\c?'", "\x7f", "\x01\x7f"],
-        ["A$'\\x01'B", "A\x01B", "A\x01\x01B"],
-        ["$'\\x01\\x7f\\x01'", "\x01\x7f\x01", "\x01\x01\x01\x7f\x01\x01"],
-        ["$'A\\0\\x01'$'\\x7f'", "A\x7f", "A\x01\x7f"],
-        [`"\${x:-$'\\x01'}"`, `\${x:-\x01}`, `\${x:-\x01\x01}`],
-        [`\${x:-$'\\x01'}`, `\${x:-'\x01'}`, `\${x:-'\x01\x01'}`],
-        [`"$(printf $'\\x7f')"`, `$(printf '\x7f')`, `$(printf '\x01\x7f')`],
+        ["\\\x01\x7f''", "\x01\x01\x7f", "\x01\x7f"],
+        ["'\\\x01'", "\\\x01\x01", "\\\x01"],
+        ["$'\x01'", "\x01\x01", "\x01"],
+        ["$'\\x01'", "\x01\x01", "\x01"],
+        ["$'\\177'", "\x01\x7f", "\x7f"],
+        ["$'\\u0001'", "\x01\x01", "\x01"],
+        ["$'\\c?'", "\x01\x7f", "\x7f"],
+        ["A$'\\x01'B", "A\x01\x01B", "A\x01B"],
+        ["$'\\x01\\x7f\\x01'", "\x01\x01\x01\x7f\x01\x01", "\x01\x7f\x01"],
+        ["$'A\\0\\x01'$'\\x7f'", "A\x01\x7f", "A\x7f"],
+        [`"\${x:-$'\\x01'}"`, `\${x:-\x01\x01}`, `\${x:-\x01}`],
+        [`\${x:-$'\\x01'}`, `\${x:-'\x01\x01'}`, `\${x:-'\x01'}`],
+        [`"$(printf $'\\x7f')"`, `$(printf '\x01\x7f')`, `$(printf '\x7f')`],
+        ["$(printf $'\\x7f')", "$(printf '\x01\x7f')", "$(printf '\x7f')"],
+        [`\${x:-'\x7f'}`, `\${x:-'\x01\x7f'}`, `\${x:-'\x7f'}`],
         [`\${\t :; }`, `\${ :; }`, `\${\t :; }`],
         [`\${| \t:; }`, `\${|:; }`, `\${| \t:; }`],
         [`\${|\\\n \t:; }`, `\${|:; }`, `\${| \t:; }`],

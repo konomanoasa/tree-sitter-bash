@@ -3475,19 +3475,96 @@ for (const grammar of grammars) {
       test(entry.name, () => assertEditRoundTrip(parser, entry));
     }
 
-    test("special parameter indirection survives target edits and repair", () => {
+    test("indirection rejects PID targets and accepts other special parameters after repair", () => {
       for (const [seed, remove, insert, valid] of [
-        [`: \${!!}\n`, "!!", "!$", true],
-        [`: "\${!ref}"\n`, "ref", "$", true],
-        [`: \${!$:-x}\n`, ":-", "-", true],
-        [`: \${!$@Q}\n`, "@Q", "~~", true],
-        [`: \${!$}\n`, "!$", "!\\\n$", true],
-        [`: \${!\0$}\n`, "}", ":-x}", true],
-        [`: \${!$}\necho AFTER\n`, "}", "", false],
-        [`: \${!$}\necho AFTER\n`, "!$", "!$$", false],
-        [`: \${!$}\necho AFTER\n`, "}", "()}", false],
+        [`: \${!?}\n`, "?", "!", false],
+        [`: "\${!ref}"\n`, "ref", "$", false],
+        [`: \${!?:-x}\n`, "?", "$", false],
+        [`: \${!?@Q}\n`, "?", "$", false],
+        [`: \${!@}\n`, "@", "\\\n$", false],
+        [`: \${!\0?}\n`, "?", "$", false],
+        [`: \${!*}\n`, "*", "@", true],
+        [`: \${!?}\necho AFTER\n`, "}", "", false],
+        [`: \${!?}\necho AFTER\n`, "}", "()}", false],
       ]) {
         assertEditRoundTrip(parser, { seed, remove, insert, valid });
+      }
+    });
+
+    test("a substring requires offset source or a length separator", () => {
+      for (const part of [" ", ":", ":1", "1:"]) {
+        assertEditRoundTrip(parser, {
+          seed: `: \${x:${part}}\n`,
+          remove: `x:${part}`,
+          insert: "x:",
+          valid: false,
+        });
+      }
+    });
+
+    test("ordinary tilde prefixes stop at colons while assignments restart expansion", () => {
+      const seed = "echo ~:~ ~+:x a=~:~";
+      assert.deepEqual(
+        nodes(seed)
+          .filter(({ type }) => type === "tilde_expansion")
+          .map(({ text }) => text),
+        ["~", "~+", "~", "~"],
+      );
+      assertEditRoundTrip(parser, {
+        seed,
+        remove: "a=",
+        insert: "",
+        valid: true,
+      });
+    });
+
+    test("SOH and DEL preserve inner quotes without introducing expansions", () => {
+      for (const byte of ["\x01", "\x7f"]) {
+        for (const [open, close] of [
+          ["{", "}"],
+          ["(", ")"],
+          ["[", "]"],
+        ]) {
+          const seed = `echo "$${byte}${open}x "ab cd"${close}"`;
+          assert.deepEqual(
+            nodes(seed)
+              .filter(({ type }) =>
+                [
+                  "word",
+                  "double_quoted",
+                  "parameter_expansion",
+                  "command_substitution",
+                  "arithmetic_expansion",
+                ].includes(type),
+              )
+              .map(({ type, text }) => [type, text]),
+            [
+              ["word", "echo"],
+              ["word", seed.slice(5)],
+              ["double_quoted", seed.slice(5)],
+              ["double_quoted", '"ab cd"'],
+            ],
+          );
+          assertEditRoundTrip(parser, {
+            seed,
+            remove: close,
+            insert: "",
+            valid: false,
+          });
+          assertEditRoundTrip(parser, {
+            seed,
+            remove: byte,
+            insert: "\x02",
+            valid: true,
+          });
+        }
+        const nested = `echo $"$${byte}{x:-$${byte}{y:-"x y"}"a b"}"`;
+        assert.deepEqual(
+          nodes(nested)
+            .filter(({ type }) => type === "double_quoted")
+            .map(({ text }) => text),
+          ['"x y"', '"a b"'],
+        );
       }
     });
 
@@ -3523,7 +3600,41 @@ for (const grammar of grammars) {
       }
     });
 
-    test("a brace after $$ leaves the first closing brace for the outer parameter expansion", () => {
+    test("a brace after $$ protects the inner closing brace in parameter words", () => {
+      const replacement = `: \${x//$\${p/abc}x/$\${ x}tail}`;
+      assert.deepEqual(
+        nodes(replacement)
+          .filter(
+            ({ type }) =>
+              type === "parameter_pattern" || type === "parameter_word",
+          )
+          .map(({ type, text }) => [type, text]),
+        [
+          ["parameter_pattern", "$${p/abc}x"],
+          ["parameter_word", "$${ x}tail"],
+        ],
+      );
+      assertEditRoundTrip(parser, {
+        seed: replacement,
+        remove: "p/abc",
+        insert: "p",
+        valid: true,
+      });
+      for (const seed of [
+        `echo \${x:-$\${a:-$\${b}}tail}`,
+        `echo "\${x:-$\${a:-$\${b}}tail}"`,
+      ]) {
+        assert.equal(
+          nodes(seed).find(({ type }) => type === "parameter_word")?.text,
+          "$${a:-$${b}}tail",
+        );
+        assertEditRoundTrip(parser, {
+          seed,
+          remove: "$${b}",
+          insert: "b",
+          valid: true,
+        });
+      }
       const value = `\${x:-$\${y}`;
       const pattern = `\${x#$\${y}`;
       for (const [source, expansion, wordType, textType] of [
@@ -3543,42 +3654,40 @@ for (const grammar of grammars) {
             )
             .map(({ type, text }) => [type, text]),
           [
-            ["parameter_expansion", expansion],
-            [wordType, `$\${y`],
+            ["parameter_expansion", `${expansion}tail}`],
+            [wordType, "$${y}tail"],
             ["parameter_expansion", "$$"],
             ["special_parameter", "$"],
-            [textType, "{y"],
-            [textType, "tail}"],
+            [textType, "{y}tail"],
           ],
           source,
         );
       }
       assertEditRoundTrip(parser, {
-        seed: `: "${value}"\n`,
-        remove: "$$",
-        insert: "$$$",
+        seed: `: "${value}tail}"\n`,
+        remove: "tail}",
+        insert: "",
         valid: false,
       });
     });
 
-    test("parameter closing braces are not protected by an unquoted subscript", () => {
+    test("parameter subscripts protect closing braces through edits", () => {
       for (const source of [
         `: \${x[}]}\n`,
         `: "\${x[}]}"\n`,
         `: {a,"\${x[}]#'"'}"}\n`,
       ]) {
-        assert.equal(parser.parse(source, {}).status, 1, source);
-        const repair = {
-          byte: source.indexOf("[}") + 1,
-          deleteBytes: 0,
-          insert: "\\",
-        };
-        const fresh = parser.parse(applyEdit(source, repair), {});
-        assert.equal(fresh.status, 0, fresh.output);
-        assert.equal(
-          parser.parse(source, { edits: [repair] }).tree,
-          fresh.tree,
+        assert.ok(
+          nodes(source).some(
+            ({ type, text }) => type === "array_subscript" && text === "[}]",
+          ),
         );
+        assertEditRoundTrip(parser, {
+          seed: source,
+          remove: "[}",
+          insert: "[\\}",
+          valid: true,
+        });
       }
       for (const subscript of [
         "' } '",

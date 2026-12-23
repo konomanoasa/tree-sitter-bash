@@ -5487,6 +5487,10 @@
           "named": true
         },
         {
+          "type": "double_quoted",
+          "named": true
+        },
+        {
           "type": "here_document_sequence",
           "named": true
         },
@@ -7414,6 +7418,10 @@
         },
         {
           "type": "double_quote_text",
+          "named": true
+        },
+        {
+          "type": "double_quoted",
           "named": true
         },
         {

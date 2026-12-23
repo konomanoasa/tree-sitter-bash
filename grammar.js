@@ -664,6 +664,7 @@ const inheritedDocument = ($) =>
 
 const doubleQuotedPart = ($) =>
   choice(
+    $.double_quoted,
     $.double_quote_text,
     $.double_quote_escape,
     inheritedDocument($),
@@ -1843,27 +1844,36 @@ export default grammar({
         physical($, $._io_variable_close, "}"),
       ),
     io_number: lexeme("_io_number_begin"),
-    io_file: ($) =>
-      seq(
-        choice(
-          physical($, $._punct_less, "<", "operator"),
-          physical($, $._punct_greater, ">", "operator"),
-          field(
-            "operator",
-            choice(
-              $.lessand,
-              $.greatand,
-              $._dgreat,
-              $.lessgreat,
-              $.clobber,
-              $.andgreat,
-              $.anddgreat,
-              $.here_string_operator,
-            ),
+    _descriptor_close: ($) => alias($._descriptor_close_literal, $.literal),
+    _descriptor_close_literal: lexeme("_descriptor_close_begin"),
+    _file_operator: ($) =>
+      choice(
+        physical($, $._punct_less, "<", "operator"),
+        physical($, $._punct_greater, ">", "operator"),
+        field(
+          "operator",
+          choice(
+            $._dgreat,
+            $.lessgreat,
+            $.clobber,
+            $.andgreat,
+            $.anddgreat,
+            $.here_string_operator,
           ),
         ),
-        optional($._horizontal_layout),
-        field("filename", $.word),
+      ),
+    io_file: ($) =>
+      choice(
+        seq(
+          field("operator", choice($.lessand, $.greatand)),
+          optional($._horizontal_layout),
+          field("filename", choice($.word, alias($._descriptor_close, $.word))),
+        ),
+        seq(
+          $._file_operator,
+          optional($._horizontal_layout),
+          field("filename", $.word),
+        ),
       ),
 
     andgreat: lexeme("_andgreat_begin"),
@@ -2639,9 +2649,10 @@ export default grammar({
     parameter_substring: ($) =>
       seq(
         field("operator", $.parameter_substring_operator),
-        optional(field("offset", $.substring_source)),
-        optional(
+        choice(
+          field("offset", $.substring_source),
           seq(
+            optional(field("offset", $.substring_source)),
             alias(
               $._substring_separator_lexeme,
               $.parameter_substring_separator,

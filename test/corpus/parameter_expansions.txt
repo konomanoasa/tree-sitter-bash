@@ -1183,7 +1183,7 @@ echo ${!ref} ${!prefix*} ${!prefix@} ${!arr[@]} ${!arr[*]} ${!ref@Q}
 Special parameter indirection preserves operators and targets
 :cst
 ==================
-: ${!!} "${!$}" ${!$:-x} ${!-}
+: ${!@} "${!*}" ${!?:-x} ${!-}
 
 ---
 
@@ -1203,7 +1203,7 @@ Special parameter indirection preserves operators and targets
 0:2  - 0:3                          "$"
 0:3  - 0:4                          "{"
 0:4  - 0:5                          operator: parameter_indirection_operator `!`
-0:5  - 0:6                          parameter: special_parameter `!`
+0:5  - 0:6                          parameter: special_parameter `@`
 0:6  - 0:7                          "}"
 0:8  - 0:15                     argument: word
 0:8  - 0:15                       double_quoted
@@ -1212,7 +1212,7 @@ Special parameter indirection preserves operators and targets
 0:9  - 0:10                           "$"
 0:10 - 0:11                           "{"
 0:11 - 0:12                           operator: parameter_indirection_operator `!`
-0:12 - 0:13                           parameter: special_parameter `$`
+0:12 - 0:13                           parameter: special_parameter `*`
 0:13 - 0:14                           "}"
 0:14 - 0:15                         "\""
 0:16 - 0:24                     argument: word
@@ -1220,7 +1220,7 @@ Special parameter indirection preserves operators and targets
 0:16 - 0:17                         "$"
 0:17 - 0:18                         "{"
 0:18 - 0:19                         operator: parameter_indirection_operator `!`
-0:19 - 0:20                         parameter: special_parameter `$`
+0:19 - 0:20                         parameter: special_parameter `?`
 0:20 - 0:22                         operator: parameter_value_operator `:-`
 0:22 - 0:23                         word: parameter_word
 0:22 - 0:23                           literal `x`
@@ -2223,7 +2223,7 @@ Substring separators across quotes nested expansions and source parentheses
 Substring fields distinguish absent operands from whitespace source
 :cst
 ==================
-: ${x:} ${x::} ${x: 	: 
+: ${x: } ${x::} ${x: 	: 
 }
 
 ---
@@ -2239,34 +2239,35 @@ Substring fields distinguish absent operands from whitespace source
 0:0  - 1:1                    body: simple_command
 0:0  - 0:1                      name: word
 0:0  - 0:1                        literal `:`
-0:2  - 0:7                      argument: word
-0:2  - 0:7                        parameter_expansion
+0:2  - 0:8                      argument: word
+0:2  - 0:8                        parameter_expansion
 0:2  - 0:3                          "$"
 0:3  - 0:4                          "{"
 0:4  - 0:5                          parameter: variable_name `x`
-0:5  - 0:6                          parameter_substring
+0:5  - 0:7                          parameter_substring
 0:5  - 0:6                            operator: parameter_substring_operator `:`
-0:6  - 0:7                          "}"
-0:8  - 0:14                     argument: word
-0:8  - 0:14                       parameter_expansion
-0:8  - 0:9                          "$"
-0:9  - 0:10                         "{"
-0:10 - 0:11                         parameter: variable_name `x`
-0:11 - 0:13                         parameter_substring
-0:11 - 0:12                           operator: parameter_substring_operator `:`
-0:12 - 0:13                           parameter_substring_separator `:`
-0:13 - 0:14                         "}"
-0:15 - 1:1                      argument: word
-0:15 - 1:1                        parameter_expansion
-0:15 - 0:16                         "$"
-0:16 - 0:17                         "{"
-0:17 - 0:18                         parameter: variable_name `x`
-0:18 - 1:0                          parameter_substring
-0:18 - 0:19                           operator: parameter_substring_operator `:`
-0:19 - 0:21                           offset: substring_source ` \t`
-0:21 - 0:22                           parameter_substring_separator `:`
-0:22 - 1:0                            length: substring_source
-0:22 - 0:24                             ` \n`
+0:6  - 0:7                            offset: substring_source ` `
+0:7  - 0:8                          "}"
+0:9  - 0:15                     argument: word
+0:9  - 0:15                       parameter_expansion
+0:9  - 0:10                         "$"
+0:10 - 0:11                         "{"
+0:11 - 0:12                         parameter: variable_name `x`
+0:12 - 0:14                         parameter_substring
+0:12 - 0:13                           operator: parameter_substring_operator `:`
+0:13 - 0:14                           parameter_substring_separator `:`
+0:14 - 0:15                         "}"
+0:16 - 1:1                      argument: word
+0:16 - 1:1                        parameter_expansion
+0:16 - 0:17                         "$"
+0:17 - 0:18                         "{"
+0:18 - 0:19                         parameter: variable_name `x`
+0:19 - 1:0                          parameter_substring
+0:19 - 0:20                           operator: parameter_substring_operator `:`
+0:20 - 0:22                           offset: substring_source ` \t`
+0:22 - 0:23                           parameter_substring_separator `:`
+0:23 - 1:0                            length: substring_source
+0:23 - 0:25                             ` \n`
 1:0  - 1:1                          "}"
 1:1  - 2:0        separator: newline_list
 1:1  - 2:0          "\n"
@@ -3330,3 +3331,27 @@ Special parameters followed by brackets are operators not length operands
                           source: (subscript_source
                             candidate: (arithmetic_candidate_number)))))))))))))
     separator: (newline_list)))
+
+==================
+An empty substring requires a length separator
+:error
+==================
+: ${x:}
+
+---
+
+==================
+Indirection excludes the last background PID
+:error
+==================
+: ${!!}
+
+---
+
+==================
+Indirection excludes the shell PID
+:error
+==================
+: ${!$}
+
+---

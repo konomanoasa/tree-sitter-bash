@@ -1791,46 +1791,174 @@ for (const grammar of grammars) {
       }
     });
 
-    test("compound assignment closing parentheses require a word boundary", () => {
-      for (const source of [
-        "x=()0",
-        "x=(a)b",
-        "x=(a b)c",
-        "declare x=()0",
-        "p=(a)\\",
-      ]) {
+    test("a suffix makes a compound-shaped assignment scalar", () => {
+      assert.deepEqual(
+        nodes(`x=(a "b c")\${suffix}`)
+          .filter(({ type }) =>
+            [
+              "assignment_value",
+              "double_quoted",
+              "parameter_expansion",
+            ].includes(type),
+          )
+          .map(({ type, text }) => [type, text]),
+        [
+          ["assignment_value", `(a "b c")\${suffix}`],
+          ["double_quoted", '"b c"'],
+          ["parameter_expansion", `\${suffix}`],
+        ],
+      );
+      for (const source of ["x=(a;b)c", "x=(a | b)c", "x=(a (b))c"]) {
         assert.equal(parser.parse(source, {}).status, 1, source);
       }
-      for (const source of [
-        "x=() 0\n",
-        "x=(a) b\n",
-        "x=(a b) c\n",
-        "declare x=() 0\n",
-        "p=(a)\\\n",
+      for (const [head, value, suffix] of [
+        ["x=", "()", "0"],
+        ["x+=", "(a)", "b"],
+        ["x=", "(a b)", "c"],
+        ["declare x=", "()", "0"],
+        ["p=", "(a)", "\\"],
+        ["x=", "(a)", '"b"'],
       ]) {
-        assert.equal(parser.parse(source, {}).status, 0, source);
+        const seed = head + value + suffix;
+        assert.deepEqual(
+          nodes(seed)
+            .filter(({ field }) => field === "value")
+            .map(({ type, text }) => [type, text]),
+          [["assignment_value", value + suffix]],
+        );
+        assertEditRoundTrip(parser, {
+          seed,
+          remove: value + suffix,
+          insert: value,
+          valid: true,
+        });
+        assert.equal(
+          nodes(`${head}${value} arg\n`).find(({ field }) => field === "value")
+            ?.type,
+          "array_assignment",
+        );
       }
     });
 
-    test("arithmetic command closers use logical source across a line continuation", () => {
-      for (const source of [
-        "(( 1 )\\\n)\n",
-        "(( )\\\n)\n",
-        ": $( ((1 << 2)\\\n) )\n",
+    test("a continued pair of closing parentheses distinguishes commands from expansions", () => {
+      const split = ")\\\n)";
+      const seed = `(( 1 ${split}\n`;
+      assert.equal(
+        nodes(seed).filter(({ type }) => type === "subshell").length,
+        2,
+      );
+      assert.equal(
+        nodes(`echo $(( 1 ${split}\n`).filter(
+          ({ type }) => type === "arithmetic_expansion",
+        ).length,
+        1,
+      );
+      assert.deepEqual(
+        nodes(`: $( ((1 << 2${split} )\n`)
+          .filter(({ type }) => type === "subshell" || type === "io_here")
+          .map(({ type }) => type),
+        ["subshell", "subshell", "io_here"],
+      );
+      for (const [source, valid] of [
+        ["(( 1 ))\n", true],
+        [": $( ((1 << 2)) )\n", true],
+        ["(( ))\n", false],
+        ["for ((;;)); do break; done\n", false],
       ]) {
-        const nodes = parseNodes(parser, source);
-        assert.equal(
-          nodes.filter(({ type }) => type === "arithmetic_command").length,
-          1,
+        assertEditRoundTrip(parser, {
+          seed: source,
+          remove: "))",
+          insert: split,
+          valid,
+        });
+      }
+    });
+
+    test("a brace after the PID protects arithmetic for separators up to the header end", () => {
+      const nested = "for ((0;0;$${$${a};})); do :; done";
+      assert.equal(
+        nodes(nested).find(({ field }) => field === "update")?.text,
+        "$${$${a};}",
+      );
+      const seed = "for ((0;0;$${;;})); do break; done";
+      assert.equal(
+        nodes(seed).find(({ field }) => field === "update")?.text,
+        "$${;;}",
+      );
+      assertEditRoundTrip(parser, {
+        seed,
+        remove: "0;0;$${;;}",
+        insert: "$${;;",
+        valid: false,
+      });
+      assertEditRoundTrip(parser, {
+        seed,
+        remove: ";;}",
+        insert: "",
+        valid: true,
+      });
+    });
+
+    test("a descriptor close leaves adjacent text for the next argument", () => {
+      assert.deepEqual(
+        nodes("echo 3>& -2<&-x >-y")
+          .filter(({ type }) => type === "word" || type === "io_number")
+          .map(({ text }) => text),
+        ["echo", "3", "-", "2", "-", "x", "-y"],
+      );
+      for (const op of ["<&", ">&"]) {
+        const seed = `echo 3${op}-x`;
+        assert.deepEqual(
+          nodes(seed)
+            .filter(({ type }) => type === "word")
+            .map(({ field, text }) => [field, text]),
+          [
+            ["name", "echo"],
+            ["filename", "-"],
+            ["argument", "x"],
+          ],
         );
-        assert.equal(nodes.filter(({ type }) => type === "subshell").length, 0);
-        const edit = {
-          byte: source.indexOf("\\\n"),
-          deleteBytes: 2,
-          insert: "",
-        };
-        const fresh = parser.parse(applyEdit(source, edit), {});
-        assert.equal(parser.parse(source, { edits: [edit] }).tree, fresh.tree);
+        assertEditRoundTrip(parser, {
+          seed,
+          remove: "-",
+          insert: '"-"',
+          valid: true,
+        });
+        assert.equal(
+          nodes(`echo 3${op}"-"x`).find(({ field }) => field === "filename")
+            ?.text,
+          '"-"x',
+        );
+      }
+    });
+
+    test("brace loop headers leave the word in available as a subsequent argument", () => {
+      for (const keyword of ["for", "select"]) {
+        assert.ok(
+          nodes(`${keyword} x; { :; }; echo in`).some(
+            ({ text, field }) => text === "in" && field === "argument",
+          ),
+        );
+      }
+    });
+
+    test("array elements preserve escapes inside substitutions and reserved spellings in coproc", () => {
+      for (const [seed, elements] of [
+        [': "$(a=(\\( \\)); declare -p a)"', ["\\(", "\\)"]],
+        ["coproc worker a=(for); wait", ["for"]],
+      ]) {
+        const parts = nodes(seed);
+        const array = parts.find(({ type }) => type === "array_assignment");
+        assert.ok(array);
+        assert.deepEqual(
+          parts
+            .filter(
+              ({ type, start, end }) =>
+                type === "word" && start >= array.start && end <= array.end,
+            )
+            .map(({ text }) => text),
+          elements,
+        );
       }
     });
 

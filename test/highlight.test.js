@@ -1322,6 +1322,24 @@ const cases = [
     ],
   },
   {
+    name: "an ordinary tilde ends at the colon and protected quotes retain their delimiters",
+    parts: [
+      [":", "function.call"],
+      [" ", ""],
+      ["~", "string.special.path"],
+      [":~", "string"],
+      [" ", ""],
+      ['"', "punctuation.delimiter"],
+      ["$\x01{x:-", "string"],
+      ['"', "punctuation.delimiter"],
+      ["ab cd", "string"],
+      ['"', "punctuation.delimiter"],
+      ["}", "string"],
+      ['"', "punctuation.delimiter"],
+      ["\n", ""],
+    ],
+  },
+  {
     name: "variable descriptors append redirections and here strings retain operator roles",
     parts: [
       [":", "function.call"],
