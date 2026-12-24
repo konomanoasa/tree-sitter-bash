@@ -3518,8 +3518,8 @@ for (const grammar of grammars) {
       });
     });
 
-    test("SOH and DEL preserve inner quotes without introducing expansions", () => {
-      for (const byte of ["\x01", "\x7f"]) {
+    test("SOH and DEL runs preserve inner quotes without introducing expansions", () => {
+      for (const byte of ["\x01", "\x7f", "\x7f\x01", "\x01\\\n\x7f"]) {
         for (const [open, close] of [
           ["{", "}"],
           ["(", ")"],

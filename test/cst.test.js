@@ -464,6 +464,7 @@ for (const grammar of grammars) {
         "cat <<-'END'\n\tbody\n\tEND\n",
         ": ab\\\ncd\n",
         "[[ x == @(a|b) ]]\n",
+        ": $((echo a)#b) $((echo a);#)\n",
       ]) {
         const decorated = `\0${Array.from(source).join("\0")}\0`;
         const projection = (nodes) =>
@@ -601,6 +602,60 @@ for (const grammar of grammars) {
     });
   });
 }
+
+test("field lookups return the first direct child with the field and nothing below an aliased or repeated child", () => {
+  const parser = new Parser();
+  parser.setLanguage(language);
+  const fields = new Set(
+    JSON.parse(
+      readFileSync(join(root, grammars[0].path, "src/node-types.json"), "utf8"),
+    ).flatMap((type) => Object.keys(type.fields ?? {})),
+  );
+  for (const [source, lookups] of Object.entries({
+    "cat <<-E\n\tE\n": { "io_here.word": null, "here_end.word": "E" },
+    "echo $((a[1]))\n": { "arithmetic_array_reference.source": null },
+    "coproc p x=1 cmd arg\n": {
+      "coproc.name": null,
+      "coproc.argument": null,
+      "coproc.body": "p x=1 cmd arg",
+      "simple_command.name": "p",
+    },
+    "case x in a) :;; b) :\nesac\n": {
+      "case_list.body": null,
+      "case_list.patterns": null,
+    },
+    "[[ x == []-a] ]]\n": { "pattern_bracket_members_source.end": null },
+    "[[ x =~ []-a] ]]\n": { "expression_term.end": null },
+    '[[ x =~ "$p"(a|b) ]]\n': { "regex_source_expression.opening": null },
+    "[[ x =~ .{,2}{1,} ]]\n": { "regex_source_expression.opening": null },
+    "[[ x =~ $((1+2)) ]]\n": { "regex_source_expression.expression": null },
+  })) {
+    const tree = parser.parse(source).rootNode;
+    assert.equal(tree.hasError, false, source);
+    for (const [lookup, expected] of Object.entries(lookups)) {
+      const [type, field] = lookup.split(".");
+      assert.equal(
+        tree.descendantsOfType(type)[0].childForFieldName(field)?.text ?? null,
+        expected,
+        `${lookup} in ${JSON.stringify(source)}`,
+      );
+    }
+    const visit = (parent) => {
+      for (const name of fields) {
+        const index = parent.children.findIndex(
+          (_, at) => parent.fieldNameForChild(at) === name,
+        );
+        assert.equal(
+          parent.childForFieldName(name)?.id,
+          parent.children[index]?.id,
+          `${parent.type}.${name} in ${JSON.stringify(source)}`,
+        );
+      }
+      parent.children.forEach(visit);
+    };
+    visit(tree);
+  }
+});
 
 test("isolated UTF-16 surrogates trigger recovery while U+FFFD is ordinary text", () => {
   const parser = new Parser();

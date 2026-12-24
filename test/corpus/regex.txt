@@ -1638,3 +1638,208 @@ ERE delimiter probes preserve process substitution payloads
 0:58 - 0:60                       conditional_close `]]`
 0:60 - 1:0        separator: newline_list
 0:60 - 1:0          "\n"
+
+==================
+The process ID parameter before a single quote in an ERE group leaves the quote plain
+:cst
+==================
+[[ a =~ ($$'a)'|b) && b =~ ^(x$$$$'a\')$ ]]
+
+---
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:43       command: complete_command
+0:0  - 0:43         body: list
+0:0  - 0:43           and_or: and_or
+0:0  - 0:43             pipeline: pipeline
+0:0  - 0:43               pipe_sequence
+0:0  - 0:43                 command: command
+0:0  - 0:43                   body: compound_command
+0:0  - 0:43                     conditional_command
+0:0  - 0:2                        conditional_open `[[`
+0:3  - 0:40                       condition: conditional_and_expression
+0:3  - 0:18                         left: conditional_binary_expression
+0:3  - 0:4                            left: word
+0:3  - 0:4                              literal `a`
+0:5  - 0:7                            operator: conditional_regex_operator `=~`
+0:8  - 0:18                           right: regex_operand
+0:8  - 0:18                             expression: extended_reg_exp
+0:8  - 0:18                               ere_branch
+0:8  - 0:18                                 ere_expression
+0:8  - 0:9                                    "("
+0:9  - 0:17                                   body: extended_reg_exp
+0:9  - 0:15                                     regex_source_expression
+0:9  - 0:11                                       parameter_expansion
+0:9  - 0:10                                         "$"
+0:10 - 0:11                                         parameter: special_parameter `$`
+0:11 - 0:15                                       single_quoted
+0:11 - 0:12                                         "'"
+0:12 - 0:14                                         single_quote_content `a)`
+0:14 - 0:15                                         "'"
+0:15 - 0:16                                     "|"
+0:16 - 0:17                                     ere_branch
+0:16 - 0:17                                       ere_expression
+0:16 - 0:17                                         operand: one_char_or_coll_elem_ere
+0:16 - 0:17                                           ordinary_character `b`
+0:17 - 0:18                                   ")"
+0:19 - 0:21                         operator: and_if `&&`
+0:22 - 0:40                         right: conditional_binary_expression
+0:22 - 0:23                           left: word
+0:22 - 0:23                             literal `b`
+0:24 - 0:26                           operator: conditional_regex_operator `=~`
+0:27 - 0:40                           right: regex_operand
+0:27 - 0:40                             expression: extended_reg_exp
+0:27 - 0:40                               ere_branch
+0:27 - 0:28                                 ere_expression
+0:27 - 0:28                                   "^"
+0:28 - 0:39                                 ere_expression
+0:28 - 0:29                                   "("
+0:29 - 0:38                                   body: extended_reg_exp
+0:29 - 0:38                                     ere_branch
+0:29 - 0:30                                       ere_expression
+0:29 - 0:30                                         operand: one_char_or_coll_elem_ere
+0:29 - 0:30                                           ordinary_character `x`
+0:30 - 0:38                                       regex_source_expression
+0:30 - 0:32                                         parameter_expansion
+0:30 - 0:31                                           "$"
+0:31 - 0:32                                           parameter: special_parameter `$`
+0:32 - 0:34                                         parameter_expansion
+0:32 - 0:33                                           "$"
+0:33 - 0:34                                           parameter: special_parameter `$`
+0:34 - 0:38                                         single_quoted
+0:34 - 0:35                                           "'"
+0:35 - 0:37                                           single_quote_content `a\\`
+0:37 - 0:38                                           "'"
+0:38 - 0:39                                   ")"
+0:39 - 0:40                                 ere_expression
+0:39 - 0:40                                   "$"
+0:41 - 0:43                       conditional_close `]]`
+0:43 - 1:0        separator: newline_list
+0:43 - 1:0          "\n"
+
+==================
+Characters outside a class name stay fragments and count toward the operand parentheses
+:cst
+==================
+[[ a =~ [[:alpha::]]|[[:a[b{c|d:]] || b =~ ([[:a)b:]]x[[:c(d):]] ]]
+
+---
+
+0:0  - 1:0    program
+0:0  - 1:0      commands: complete_commands
+0:0  - 0:67       command: complete_command
+0:0  - 0:67         body: list
+0:0  - 0:67           and_or: and_or
+0:0  - 0:67             pipeline: pipeline
+0:0  - 0:67               pipe_sequence
+0:0  - 0:67                 command: command
+0:0  - 0:67                   body: compound_command
+0:0  - 0:67                     conditional_command
+0:0  - 0:2                        conditional_open `[[`
+0:3  - 0:64                       condition: conditional_or_expression
+0:3  - 0:34                         left: conditional_binary_expression
+0:3  - 0:4                            left: word
+0:3  - 0:4                              literal `a`
+0:5  - 0:7                            operator: conditional_regex_operator `=~`
+0:8  - 0:34                           right: regex_operand
+0:8  - 0:34                             expression: extended_reg_exp
+0:8  - 0:20                               ere_branch
+0:8  - 0:20                                 ere_expression
+0:8  - 0:20                                   operand: one_char_or_coll_elem_ere
+0:8  - 0:20                                     bracket_expression
+0:8  - 0:9                                        "["
+0:9  - 0:19                                       matching_list
+0:9  - 0:19                                         bracket_list
+0:9  - 0:19                                           follow_list
+0:9  - 0:19                                             expression_term
+0:9  - 0:19                                               single_expression
+0:9  - 0:19                                                 character_class
+0:9  - 0:10                                                   "["
+0:10 - 0:11                                                   ":"
+0:11 - 0:17                                                   name: regex_source_expression
+0:11 - 0:16                                                     class_name `alpha`
+0:16 - 0:17                                                     regex_source_fragment `:`
+0:17 - 0:18                                                   ":"
+0:18 - 0:19                                                   "]"
+0:19 - 0:20                                       "]"
+0:20 - 0:21                               "|"
+0:21 - 0:34                               ere_branch
+0:21 - 0:34                                 ere_expression
+0:21 - 0:34                                   operand: one_char_or_coll_elem_ere
+0:21 - 0:34                                     bracket_expression
+0:21 - 0:22                                       "["
+0:22 - 0:33                                       matching_list
+0:22 - 0:33                                         bracket_list
+0:22 - 0:33                                           follow_list
+0:22 - 0:33                                             expression_term
+0:22 - 0:33                                               single_expression
+0:22 - 0:33                                                 character_class
+0:22 - 0:23                                                   "["
+0:23 - 0:24                                                   ":"
+0:24 - 0:31                                                   name: regex_source_expression
+0:24 - 0:25                                                     class_name `a`
+0:25 - 0:26                                                     regex_source_fragment `[`
+0:26 - 0:27                                                     class_name `b`
+0:27 - 0:28                                                     regex_source_fragment `{`
+0:28 - 0:29                                                     class_name `c`
+0:29 - 0:30                                                     regex_source_fragment `|`
+0:30 - 0:31                                                     class_name `d`
+0:31 - 0:32                                                   ":"
+0:32 - 0:33                                                   "]"
+0:33 - 0:34                                       "]"
+0:35 - 0:37                         operator: or_if `||`
+0:38 - 0:64                         right: conditional_binary_expression
+0:38 - 0:39                           left: word
+0:38 - 0:39                             literal `b`
+0:40 - 0:42                           operator: conditional_regex_operator `=~`
+0:43 - 0:64                           right: regex_operand
+0:43 - 0:64                             expression: regex_source_expression
+0:43 - 0:44                               "("
+0:44 - 0:64                               expression: extended_reg_exp
+0:44 - 0:64                                 ere_branch
+0:44 - 0:53                                   ere_expression
+0:44 - 0:53                                     operand: one_char_or_coll_elem_ere
+0:44 - 0:53                                       bracket_expression
+0:44 - 0:45                                         "["
+0:45 - 0:52                                         matching_list
+0:45 - 0:52                                           bracket_list
+0:45 - 0:52                                             follow_list
+0:45 - 0:52                                               expression_term
+0:45 - 0:52                                                 single_expression
+0:45 - 0:52                                                   character_class
+0:45 - 0:46                                                     "["
+0:46 - 0:47                                                     ":"
+0:47 - 0:50                                                     name: regex_source_expression
+0:47 - 0:48                                                       class_name `a`
+0:48 - 0:49                                                       regex_source_fragment `)`
+0:49 - 0:50                                                       class_name `b`
+0:50 - 0:51                                                     ":"
+0:51 - 0:52                                                     "]"
+0:52 - 0:53                                         "]"
+0:53 - 0:54                                   ere_expression
+0:53 - 0:54                                     operand: one_char_or_coll_elem_ere
+0:53 - 0:54                                       ordinary_character `x`
+0:54 - 0:64                                   ere_expression
+0:54 - 0:64                                     operand: one_char_or_coll_elem_ere
+0:54 - 0:64                                       bracket_expression
+0:54 - 0:55                                         "["
+0:55 - 0:63                                         matching_list
+0:55 - 0:63                                           bracket_list
+0:55 - 0:63                                             follow_list
+0:55 - 0:63                                               expression_term
+0:55 - 0:63                                                 single_expression
+0:55 - 0:63                                                   character_class
+0:55 - 0:56                                                     "["
+0:56 - 0:57                                                     ":"
+0:57 - 0:61                                                     name: regex_source_expression
+0:57 - 0:58                                                       class_name `c`
+0:58 - 0:59                                                       regex_source_fragment `(`
+0:59 - 0:60                                                       class_name `d`
+0:60 - 0:61                                                       regex_source_fragment `)`
+0:61 - 0:62                                                     ":"
+0:62 - 0:63                                                     "]"
+0:63 - 0:64                                         "]"
+0:65 - 0:67                       conditional_close `]]`
+0:67 - 1:0        separator: newline_list
+0:67 - 1:0          "\n"

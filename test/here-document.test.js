@@ -1935,6 +1935,72 @@ for (const grammar of grammars) {
       }
     });
 
+    test("bodies after an inline terminator start after its logical line", () => {
+      for (const [seed, bodies, ends, edit] of [
+        [
+          "echo $(cat <<A <<B\na\nA) after\nb\nB\n",
+          ["a\n", "b\n"],
+          ["A", "B"],
+          [") after", ") \\\nafter"],
+        ],
+        [
+          "echo $(cat <<A; cat <<B; cat <<C\na\nAecho mid) after\nb\nB\nc\nC\n",
+          ["a\n", "b\n", "c\n"],
+          ["A", "B", "C"],
+          ["Aecho mid", "A echo mid"],
+        ],
+        [
+          "echo $(cat <<A <<B\na\nA) x \\\nafter\nb\nB\n",
+          ["a\n", "b\n"],
+          ["A", "B"],
+          ["x \\\n", "x "],
+        ],
+        [
+          "echo $(cat <<'A' <<B\na\nA) x \\\nb\nB\nafter\n",
+          ["a\n", "b\n"],
+          ["A", "B"],
+          ["x \\\n", "x\n"],
+        ],
+        [
+          'echo $(cat <<A <<B\na\nA echo ")" "p\nb\nB\nafter")\n',
+          ["a\n", "b\n"],
+          ["A", "B"],
+          ['"p\n', '"p q\n'],
+        ],
+        [
+          "echo $(cat <<A <<B\na\nA) $(cat <<C\nb\nB\nc\nC\n) after\n",
+          ["a\n", "b\n", "c\n"],
+          ["A", "B", "C"],
+          ["b\n", "b\nb\n"],
+        ],
+        [
+          "echo $(cat <<A <<B\na\nA) after\nb\nB) y\nB\n",
+          ["a\n", "b\nB) y\n"],
+          ["A", "B"],
+          ["B) y", "B ) y"],
+        ],
+      ]) {
+        const parts = nodes(seed);
+        assert.deepEqual(
+          matchingTexts(
+            parts,
+            "here_document_body",
+            "quoted_here_document_body",
+          ),
+          bodies,
+        );
+        assert.deepEqual(matchingTexts(parts, "here_document_end_text"), ends);
+        assert.ok(
+          parts.some(
+            ({ type, text }) =>
+              text === "after" && ["literal", "lexeme_fragment"].includes(type),
+          ),
+        );
+        const [remove, insert] = edit;
+        assertEditRoundTrip(parser, { seed, remove, insert, valid: true });
+      }
+    });
+
     test("delimiter spelling preserves control bytes and layout through edits", () => {
       for (const [word, end, nonEnd] of [
         ['"$(a=(x\\\\\ny))"', "$(a=(x\\ y))", "$(a=(x\\y))"],
@@ -1958,10 +2024,10 @@ for (const grammar of grammars) {
         ["$'\\x01\\x7f\\x01'", "\x01\x01\x01\x7f\x01\x01", "\x01\x7f\x01"],
         ["$'A\\0\\x01'$'\\x7f'", "A\x01\x7f", "A\x7f"],
         [`"\${x:-$'\\x01'}"`, `\${x:-\x01\x01}`, `\${x:-\x01}`],
-        [`\${x:-$'\\x01'}`, `\${x:-'\x01\x01'}`, `\${x:-'\x01'}`],
+        [`\${x:-$'\\x01'}`, `\${x:-'\x01'}`, `\${x:-'\x01\x01'}`],
         [`"$(printf $'\\x7f')"`, `$(printf '\x01\x7f')`, `$(printf '\x7f')`],
-        ["$(printf $'\\x7f')", "$(printf '\x01\x7f')", "$(printf '\x7f')"],
-        [`\${x:-'\x7f'}`, `\${x:-'\x01\x7f'}`, `\${x:-'\x7f'}`],
+        ["$(printf $'\\x7f')", "$(printf '\x7f')", "$(printf '\x01\x7f')"],
+        [`\${x:-'\x7f'}`, `\${x:-'\x7f'}`, `\${x:-'\x01\x7f'}`],
         [`\${\t :; }`, `\${ :; }`, `\${\t :; }`],
         [`\${| \t:; }`, `\${|:; }`, `\${| \t:; }`],
         [`\${|\\\n \t:; }`, `\${|:; }`, `\${| \t:; }`],

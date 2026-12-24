@@ -239,6 +239,56 @@ for (const { context, type, source, fields } of [
   });
 }
 
+test("resuming at every cancellation point reads the command after a here-document redirect and a blank", () => {
+  const source = `if $( a ) $$$  \${x[1]} <<-'E' | cat\n\tx $(\n\tE\nthen # c\n\${#x} <<E; a\n$x \`echo \\\`a\\\`\`\nE\nfi\n`;
+  const parser = new Parser();
+  parser.setLanguage(bash);
+  let callbacks = 0;
+  const fresh = parser.parse(source, null, {
+    progressCallback: () => {
+      callbacks += 1;
+      return false;
+    },
+  });
+  assert.equal(fresh.rootNode.hasError, false);
+  const names = (tree) =>
+    tree.rootNode
+      .descendantsOfType("simple_command")
+      .map((command) => command.childForFieldName("name")?.text);
+  assert.deepEqual(names(fresh), [
+    "$( a )",
+    "a",
+    "cat",
+    `\${#x}`,
+    "a",
+    "echo",
+    "a",
+  ]);
+  assert.ok(callbacks > 1);
+  for (let first = 1; first <= callbacks; first += 1) {
+    for (const everyLater of [false, true]) {
+      let calls = 0;
+      let cancelled = first;
+      const options = {
+        progressCallback: () => {
+          calls += 1;
+          return calls === cancelled;
+        },
+      };
+      let resumed = parser.parse(source, null, options);
+      while (resumed === null) {
+        cancelled = everyLater ? calls + 1 : 0;
+        resumed = parser.parse(source, null, options);
+      }
+      assert.equal(
+        resumed.rootNode.toString(),
+        fresh.rootNode.toString(),
+        `cancelled at callback ${first}${everyLater ? " and every later one" : ""}`,
+      );
+    }
+  }
+});
+
 for (const grammar of grammars) {
   describe(grammar.name, () => {
     let parser;

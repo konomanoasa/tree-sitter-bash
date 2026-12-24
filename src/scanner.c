@@ -13,7 +13,7 @@
 #define TREE_SITTER_SERIALIZATION_BUFFER_SIZE 1024
 #endif
 
-#define SCANNER_SERIALIZATION_VERSION 54
+#define SCANNER_SERIALIZATION_VERSION 55
 #define SCANNER_STATE_CAPACITY (TREE_SITTER_SERIALIZATION_BUFFER_SIZE - 1)
 #define ARRAY_COUNT(array) (sizeof(array) / sizeof((array)[0]))
 #define RESERVED_WORD_LENGTH 8
@@ -458,6 +458,16 @@ static bool holds_parameter_boundary(enum Token symbol) {
     symbol == REPLACEMENT_SEPARATOR_BEGIN;
 }
 
+static bool is_brace_context(enum Token opener) {
+  return opener == BRACE_OPEN || opener == BRACE_LITERAL_OPEN;
+}
+
+static bool holds_protected_group(enum Token opener) {
+  return holds_parameter_boundary(opener) ||
+    opener == DQ_OPEN ||
+    is_brace_context(opener);
+}
+
 static bool assignment_separator_is_valid(const bool *valid) {
   return valid[ASSIGNMENT_SEPARATOR_BEGIN] ||
     valid[REDIRECTED_ASSIGNMENT_SEPARATOR_BEGIN];
@@ -575,7 +585,7 @@ enum ContextFlag {
   CONTEXT_FLAG_REGEX_STARTED = 2,
   CONTEXT_FLAG_SUBSTITUTION_END = 2,
   CONTEXT_FLAG_BRACE_PREFIX = 2,
-  CONTEXT_FLAG_BRACE_BEFORE_SEPARATOR = 2,
+  CONTEXT_FLAG_BRACE_BEFORE_SEPARATOR = 4,
   CONTEXT_FLAG_BRACE_FREE = 4,
   CONTEXT_FLAG_PATTERN_REGION = 8,
   CONTEXT_FLAG_RAW_ARGUMENT = 16,
@@ -729,11 +739,14 @@ static unsigned context_flag_mask(enum Token opener) {
     CONTEXT_FLAG_ELEMENT_REMAINING;
   if (opener == EXTGLOB_OPERATOR_BEGIN)
     return common | CONTEXT_FLAG_PATTERN_REGION;
-  if (holds_parameter_boundary(opener) || opener == DQ_OPEN)
+  if (opener == BRACE_OPEN)
+    return common |
+      CONTEXT_FLAG_PROTECTED_GROUP |
+      CONTEXT_FLAG_BRACE_BEFORE_SEPARATOR;
+  if (holds_protected_group(opener))
     return common | CONTEXT_FLAG_PROTECTED_GROUP;
   if (opener == REGEX_START) return common | CONTEXT_FLAG_REGEX_STARTED;
   if (opener == COMMAND_OPEN) return common | CONTEXT_FLAG_SUBSTITUTION_END;
-  if (opener == BRACE_OPEN) return common | CONTEXT_FLAG_BRACE_BEFORE_SEPARATOR;
   if (opener == COMMAND_WORD_START || opener == ASSIGNMENT_ARGUMENT_START)
     return common | CONTEXT_FLAG_RAW_ARGUMENT | CONTEXT_FLAG_RAW_ELEMENT_START;
   if (is_brace_word(opener))
@@ -1226,7 +1239,7 @@ static bool deserialize_context_fields(
   )
     return false;
   if (
-    (holds_parameter_boundary(context->opener) || context->opener == DQ_OPEN) &&
+    holds_protected_group(context->opener) &&
     (flags & CONTEXT_FLAG_PROTECTED_GROUP) &&
     !read_size(state, &context->protected_group_remaining)
   )
@@ -1248,7 +1261,8 @@ static bool deserialize_context_fields(
   context->local_disabled = (flags & CONTEXT_FLAG_LOCAL_DISABLED) != 0;
   context->regex_started =
     context->opener == REGEX_START && (flags & CONTEXT_FLAG_REGEX_STARTED) != 0;
-  context->brace_free = (flags & CONTEXT_FLAG_BRACE_FREE) != 0;
+  context->brace_free =
+    is_brace_word(context->opener) && (flags & CONTEXT_FLAG_BRACE_FREE) != 0;
   context->brace_prefix =
     is_brace_word(context->opener) && (flags & CONTEXT_FLAG_BRACE_PREFIX) != 0;
   context->brace_before_separator = context->opener == BRACE_OPEN &&
@@ -1733,10 +1747,18 @@ static const struct ReservedWord *find_reserved_word(const char *word) {
   return NULL;
 }
 
-static void backquote_stages(bool quoted, struct SourceStage *stages) {
+static enum SourceBackquoteQuote
+backquote_quote(bool double_quoted, enum QuoteMode quote) {
+  if (!double_quoted) return SOURCE_BACKQUOTE_PLAIN;
+  return quote == QUOTE_PARAMETER ? SOURCE_BACKQUOTE_INHERITED
+                                  : SOURCE_BACKQUOTE_QUOTED;
+}
+
+static void
+backquote_stages(enum SourceBackquoteQuote quote, struct SourceStage *stages) {
   stages[0] = source_stage(SOURCE_REMOVE_CONTINUATIONS);
   stages[1] = source_stage(SOURCE_BACKQUOTE_DECODE);
-  stages[1].quoted = quoted;
+  stages[1].quote = quote;
   stages[2] = source_stage(SOURCE_REMOVE_CONTINUATIONS);
 }
 
@@ -2459,14 +2481,28 @@ static bool lookahead_local_disabled(TSLexer *lexer) {
     input->cursor.initial[input->cursor.stage_count - 1].disabled;
 }
 
-static bool advance_to_comment_end(TSLexer *lexer) {
+static bool at_comment_limit(TSLexer *lexer, size_t limit) {
+  if (limit == SIZE_MAX || lexer->lookahead != ')') return false;
+  const struct LogicalLexer *input = lookahead_input(lexer);
+  return input != NULL && logical_lookahead_position(input) >= limit;
+}
+
+static bool advance_to_comment_limit(TSLexer *lexer, size_t limit) {
   bool disabled = lookahead_local_disabled(lexer);
   if (lexer->lookahead != '#') return false;
   lexer->advance(lexer, false);
   if (!lookahead_local_policy(lexer, true, false)) return false;
-  while (!lexer_at_source_end(lexer) && lexer->lookahead != '\n')
+  while (
+    !lexer_at_source_end(lexer) &&
+    lexer->lookahead != '\n' &&
+    !at_comment_limit(lexer, limit)
+  )
     lexer->advance(lexer, false);
   return lookahead_local_policy(lexer, disabled, false);
+}
+
+static bool advance_to_comment_end(TSLexer *lexer) {
+  return advance_to_comment_limit(lexer, SIZE_MAX);
 }
 
 static void skip_decimal_digits(TSLexer *lexer) {
@@ -2641,6 +2677,7 @@ struct LookaheadLexer {
   size_t *pattern_ends;
   bool nested_pattern;
   bool nested_command;
+  bool unexpanded;
   size_t active;
   bool failed;
 };
@@ -2839,7 +2876,7 @@ static bool lookahead_find_view(
       matches = matches &&
         existing->kind == suffix[stage].kind &&
         existing->disabled == suffix[stage].disabled &&
-        existing->quoted == suffix[stage].quoted &&
+        existing->quote == suffix[stage].quote &&
         existing->at_line_start == suffix[stage].at_line_start;
     }
     if (matches) {
@@ -3004,7 +3041,7 @@ struct LookaheadContext {
 
 static bool lookahead_backquote_begin(
   TSLexer *lexer,
-  bool quoted,
+  enum SourceBackquoteQuote quote,
   struct LookaheadContext *context
 ) {
   struct LogicalLexer *input = lookahead_input(lexer);
@@ -3017,7 +3054,7 @@ static bool lookahead_backquote_begin(
     .local_disabled = input->cursor.initial[count - 1].disabled,
   };
   struct SourceStage stages[3];
-  backquote_stages(quoted, stages);
+  backquote_stages(quote, stages);
   return lookahead_set_stages(lexer, count - 1, stages, 3);
 }
 
@@ -3380,10 +3417,6 @@ parameter_group_protected(const struct Scanner *scanner, const TSLexer *lexer) {
     lexer_raw_position(lexer) < context->protected_group_remaining;
 }
 
-static bool is_brace_context(enum Token opener) {
-  return opener == BRACE_OPEN || opener == BRACE_LITERAL_OPEN;
-}
-
 static bool is_word_piece_opener(enum Token opener) {
   return is_brace_context(opener) ||
     opener == WORD_TILDE_START ||
@@ -3425,7 +3458,11 @@ static const struct SourceContext *
 brace_source_context(const struct Scanner *scanner, const TSLexer *lexer) {
   if (brace_suppressed(scanner, lexer)) return NULL;
   const struct SourceContext *context = pattern_source_context(scanner);
-  return context && is_brace_context(context->opener) ? context : NULL;
+  return context &&
+      is_brace_context(context->opener) &&
+      lexer_raw_position(lexer) >= context->protected_group_remaining
+    ? context
+    : NULL;
 }
 
 static bool
@@ -3440,13 +3477,24 @@ brace_boundary(const struct Scanner *scanner, const TSLexer *lexer) {
 
 static bool
 brace_group_start(const struct Scanner *scanner, const TSLexer *lexer) {
-  if (lexer->lookahead != '{') return false;
-  const struct SourceContext *context = brace_source_context(scanner, lexer);
-  return context && !context->brace_before_separator;
+  return lexer->lookahead == '{' &&
+    brace_source_context(scanner, lexer) != NULL;
+}
+
+static bool brace_group_end(
+  const struct Scanner *scanner,
+  const TSLexer *lexer,
+  size_t groups
+) {
+  return groups > 0 &&
+    lexer->lookahead == '}' &&
+    brace_source_context(scanner, lexer) != NULL;
 }
 
 struct BraceScan {
   size_t paired_end;
+  size_t literal_end;
+  size_t plain_end;
   bool nested_parentheses;
 };
 
@@ -3542,6 +3590,11 @@ static const struct BracketCache *bracket_cache(const struct Scanner *scanner) {
                            : &scanner->contexts[index].bracket;
 }
 
+struct BraceGroups {
+  size_t open;
+  size_t plain_end;
+};
+
 enum BracketStep {
   BRACKET_STEP_END,
   BRACKET_STEP_PLAIN,
@@ -3550,6 +3603,7 @@ enum BracketStep {
 
 struct BracketScan {
   enum PatternMode mode;
+  bool patterns;
   enum BracketInput opener;
   struct BracketCache cache;
   size_t close_from;
@@ -3557,6 +3611,8 @@ struct BracketScan {
   size_t closer;
   int32_t closer_marker;
   size_t element;
+  struct BraceGroups groups;
+  size_t group_end;
 };
 
 static struct BracketScan bracket_scan(enum PatternMode mode) {
@@ -3572,26 +3628,38 @@ static struct BracketScan bracket_scan(enum PatternMode mode) {
 static enum BracketStep bracket_step(
   const struct Scanner *scanner,
   TSLexer *lexer,
-  enum PatternMode mode
+  enum PatternMode mode,
+  struct BraceGroups *groups
 ) {
   int32_t character = lexer->lookahead;
   if (
     is_bracket_literal_boundary(scanner, lexer, mode) ||
-    brace_boundary(scanner, lexer) ||
     ((extglob_context(scanner) || extglob_region_contains(scanner, lexer)) &&
       !parameter_pattern_context(scanner) &&
       is_one_of(character, "()"))
   )
     return BRACKET_STEP_END;
+  if (brace_group_end(scanner, lexer, groups->open)) {
+    groups->open -= 1;
+    return BRACKET_STEP_PLAIN;
+  }
+  if (brace_boundary(scanner, lexer)) return BRACKET_STEP_END;
   enum BracketAtom atom = skip_bracket_quoted_atom(scanner, lexer, NULL);
   if (atom == BRACKET_ATOM_END) return BRACKET_STEP_END;
   if (atom == BRACKET_ATOM_MEMBER) return BRACKET_STEP_MEMBER;
-  if (character == '{' && word_source_context(scanner, true) != NULL) {
+  if (
+    character == '{' &&
+    lexer_raw_position(lexer) >= groups->plain_end &&
+    word_source_context(scanner, true) != NULL
+  ) {
     size_t start = probe_position(lexer);
-    if (scan_brace_expansion(scanner, lexer, NULL)) return BRACKET_STEP_MEMBER;
+    struct BraceScan brace;
+    if (scan_brace_expansion(scanner, lexer, &brace))
+      return BRACKET_STEP_MEMBER;
     probe_seek(lexer, start);
+    groups->plain_end = brace.plain_end;
   }
-  if (brace_group_start(scanner, lexer)) return BRACKET_STEP_END;
+  if (brace_group_start(scanner, lexer)) groups->open += 1;
   return BRACKET_STEP_PLAIN;
 }
 
@@ -3609,8 +3677,9 @@ static bool class_closer_follows(
     scan->close_from = query;
     scan->close = SIZE_MAX;
     scan->closer = SIZE_MAX;
+    struct BraceGroups groups = scan->groups;
     for (;;) {
-      enum BracketStep step = bracket_step(scanner, lexer, scan->mode);
+      enum BracketStep step = bracket_step(scanner, lexer, scan->mode, &groups);
       if (step == BRACKET_STEP_END) break;
       if (step == BRACKET_STEP_MEMBER) {
         scan->closer = SIZE_MAX;
@@ -3657,8 +3726,9 @@ static bool collating_closer_follows(
   lexer->advance(lexer, false);
   bool marked = false;
   bool found = false;
+  struct BraceGroups groups = scan->groups;
   while (!assignment_tilde_follows(scanner, lexer, scan->mode, '.')) {
-    enum BracketStep step = bracket_step(scanner, lexer, scan->mode);
+    enum BracketStep step = bracket_step(scanner, lexer, scan->mode, &groups);
     if (step == BRACKET_STEP_END) break;
     if (step == BRACKET_STEP_MEMBER) {
       marked = false;
@@ -3705,6 +3775,17 @@ static enum BracketInput bracket_open_input(
   return input;
 }
 
+static bool skip_extglob_member(const struct Scanner *scanner, TSLexer *lexer) {
+  if (!is_extglob_operator(lexer->lookahead)) return false;
+  size_t start = probe_position(lexer);
+  if (
+    skip_extglob_pattern(scanner, lexer, false) == ARITHMETIC_VALIDATION_VALID
+  )
+    return true;
+  probe_seek(lexer, start);
+  return false;
+}
+
 static void scan_bracket_members(
   const struct Scanner *scanner,
   TSLexer *lexer,
@@ -3715,8 +3796,13 @@ static void scan_bracket_members(
   bool until_element
 ) {
   scan->element = SIZE_MAX;
+  size_t group_end = 0;
   for (;;) {
-    enum BracketStep step = bracket_step(scanner, lexer, scan->mode);
+    size_t groups = scan->groups.open;
+    enum BracketStep step =
+      scan->patterns && skip_extglob_member(scanner, lexer)
+      ? BRACKET_STEP_MEMBER
+      : bracket_step(scanner, lexer, scan->mode, &scan->groups);
     if (step == BRACKET_STEP_END) break;
     int32_t character = lexer->lookahead;
     enum BracketInput input = step == BRACKET_STEP_MEMBER ? BRACKET_INPUT_MEMBER
@@ -3735,12 +3821,14 @@ static void scan_bracket_members(
     if (phase >= BRACKET_PHASE_COUNT) break;
     if (step == BRACKET_STEP_PLAIN) {
       lexer->advance(lexer, false);
+      if (scan->groups.open < groups) group_end = lexer_raw_position(lexer);
       if (assignment_tilde_follows(scanner, lexer, scan->mode, character))
         break;
     }
     if ((*chains & (1u << phase)) != 0) break;
   }
-  *complete = phase == BRACKET_PHASE_COMPLETE;
+  *complete = phase == BRACKET_PHASE_COMPLETE && scan->groups.open == 0;
+  scan->group_end = *complete ? group_end : 0;
   if (scan->element == SIZE_MAX) scan->element = lexer_raw_position(lexer);
 }
 
@@ -3791,6 +3879,12 @@ pattern_mode(const struct Scanner *scanner, bool parameter, bool assignment) {
   }
 }
 
+static void protect_brace_groups(struct Scanner *scanner, size_t end) {
+  if (end == 0) return;
+  const struct SourceContext *brace = pattern_source_context(scanner);
+  scanner->contexts[brace - scanner->contexts].protected_group_remaining = end;
+}
+
 static void record_bracket_scan(
   struct Scanner *scanner,
   const struct BracketScan *scan,
@@ -3810,6 +3904,7 @@ static void record_bracket_scan(
   }
   if (element) cache->element_remaining = scan->element + 1;
   if (!scanner_state_fits(scanner)) *cache = saved;
+  protect_brace_groups(scanner, scan->group_end);
 }
 
 static bool scan_pattern_bracket_hyphen(
@@ -4564,6 +4659,48 @@ static bool match_here_document_delimiter_character(
     match_delimiter_bytes(document, offset, bytes, length);
 }
 
+static size_t delimiter_tabs(const struct HereDocument *document) {
+  size_t tabs = 0;
+  while (
+    document->strip_tabs &&
+    tabs < document->delimiter_length &&
+    document->delimiter[tabs] == '\t'
+  )
+    tabs++;
+  return tabs;
+}
+
+static size_t
+removed_tabs(const struct LogicalLexer *view, size_t start, size_t end) {
+  const struct SourceCursor *cursor = &view->cursor;
+  size_t stage = cursor->stage_count;
+  while (
+    stage > 0 && cursor->stages[stage - 1].kind != SOURCE_STRIP_LEADING_TABS
+  )
+    stage--;
+  size_t tabs = 0;
+  for (size_t index = cursor->removal_count; index > 0; index--) {
+    const struct SourceRemoval *removal = &cursor->removals[index - 1];
+    size_t position = view->base + (size_t)removal->origin.start;
+    if (position < start) break;
+    tabs += position < end &&
+      removal->kind == SOURCE_REMOVED_TAB &&
+      removal->stage == stage - 1;
+  }
+  return tabs;
+}
+
+static bool delimiter_line_begins(
+  const struct HereDocument *document,
+  const struct LogicalLexer *view,
+  size_t start,
+  size_t *offset
+) {
+  *offset = delimiter_tabs(document);
+  return *offset == 0 ||
+    removed_tabs(view, start, logical_lookahead_position(view)) == *offset;
+}
+
 static bool
 stripped_tabs_end_input(const struct LogicalLexer *view, size_t line_start) {
   size_t count = view->cursor.removal_count;
@@ -4605,7 +4742,7 @@ struct HereDocumentBoundary {
   bool at_line_start;
   bool matched;
   int32_t closer;
-  bool inline_end;
+  size_t inline_line_end;
 };
 
 struct HereDocumentOmission {
@@ -4745,22 +4882,27 @@ static void here_document_boundary_advance(struct HereDocumentBoundary *bound) {
   bound->view.lexer.advance(&bound->view.lexer, false);
 }
 
-static bool
-here_document_inline_end(struct LogicalLexer *view, int32_t closer) {
-  if (!closer) return false;
+static size_t here_document_inline_end(
+  struct LogicalLexer *view,
+  const struct HereDocument *document,
+  int32_t closer
+) {
+  if (!closer || delimiter_tabs(document)) return 0;
   struct LogicalPosition position = logical_position(view);
+  bool found = false;
   while (
     view->result == SOURCE_CHARACTER &&
     view->lexer.lookahead != '\n' &&
-    view->lexer.lookahead != SOURCE_BACKQUOTE_BOUNDARY &&
-    view->lexer.lookahead != closer
-  )
+    view->lexer.lookahead != SOURCE_BACKQUOTE_BOUNDARY
+  ) {
+    found = found || view->lexer.lookahead == closer;
     view->lexer.advance(&view->lexer, false);
-  if (view->result == SOURCE_FAILURE) return false;
-  bool found =
-    view->result == SOURCE_CHARACTER && view->lexer.lookahead == closer;
+  }
+  size_t line_end = found && view->result != SOURCE_FAILURE
+    ? logical_lookahead_position(view)
+    : 0;
   logical_restore_position(view, &position);
-  return found;
+  return line_end;
 }
 
 static enum SourceResult here_document_boundary_read(
@@ -4774,22 +4916,23 @@ static enum SourceResult here_document_boundary_read(
     }
     if (bound->at_line_start) {
       size_t start = view->consumed;
-      size_t offset = 0;
-      bool matches = true;
+      size_t offset;
+      bool matches =
+        delimiter_line_begins(bound->document, view, start, &offset);
       while (
         view->result == SOURCE_CHARACTER &&
         view->lexer.lookahead != SOURCE_BACKQUOTE_BOUNDARY &&
         view->lexer.lookahead != '\n' &&
         matches
       ) {
-        if (
-          offset == bound->document->delimiter_length &&
-          here_document_inline_end(view, bound->closer)
-        ) {
-          bound->inline_end = true;
-          bound->matched = true;
-          bound->end = start;
-          return SOURCE_END;
+        if (offset == bound->document->delimiter_length) {
+          bound->inline_line_end =
+            here_document_inline_end(view, bound->document, bound->closer);
+          if (bound->inline_line_end) {
+            bound->matched = true;
+            bound->end = start;
+            return SOURCE_END;
+          }
         }
         matches = match_here_document_delimiter_character(
           bound->document,
@@ -4940,16 +5083,20 @@ inherited_input_range(struct HereDocumentInput *input, size_t position) {
 static bool inherit_lookahead_documents(
   TSLexer *lexer,
   struct HereDocumentList *pending,
-  bool in_substitution
+  bool in_substitution,
+  size_t inline_line_end
 ) {
   if (pending->count == 0) return true;
   struct LogicalLexer *view = lookahead_input(lexer);
   if (view == NULL) return false;
   struct HereDocumentInput *input = view->native->boundary_payload;
   if (input == NULL) return true;
-  size_t after = view->consumed;
+  size_t start = view->consumed;
   size_t deferred = deferred_document_remaining(input->scanner);
-  if (after < deferred) after = deferred;
+  if (start < deferred) start = deferred;
+  size_t after = start;
+  for (size_t raw = start; raw < inline_line_end; raw++)
+    if (input->native->characters[raw] == '\n') after = raw + 1;
   bool known = false;
   for (
     size_t index = input->original_count; index < input->pending.count; index++
@@ -4983,7 +5130,7 @@ static bool inherit_lookahead_documents(
   return lookahead_add_view(
     (struct LookaheadLexer *)lexer,
     view,
-    after,
+    start,
     view->cursor.stage_count,
     NULL,
     0
@@ -5160,7 +5307,8 @@ static enum HereDocumentLineKind read_here_document_line(
   const struct HereDocument *document,
   int32_t closer,
   struct ByteBuffer *source,
-  struct CommandStart *start
+  struct CommandStart *start,
+  size_t *inline_line_end
 ) {
   struct LogicalLexer *input = lookahead_input(lexer);
   if (input == NULL) {
@@ -5169,6 +5317,7 @@ static enum HereDocumentLineKind read_here_document_line(
   if (start != NULL) {
     *start = (struct CommandStart){0};
   }
+  size_t line_end = 0;
   struct LogicalLexer view;
   if (!here_document_source_view(&view, input, scanner, document)) {
     input->native->failed = true;
@@ -5183,19 +5332,20 @@ static enum HereDocumentLineKind read_here_document_line(
     logical_clear(&view);
     return HERE_DOCUMENT_LINE_END_OF_INPUT;
   }
-  size_t delimiter_offset = 0;
-  bool matches = !rendered_document(document);
+  size_t delimiter_offset;
+  bool matches =
+    delimiter_line_begins(document, &view, view.consumed, &delimiter_offset) &&
+    !rendered_document(document);
   while (view.result == SOURCE_CHARACTER) {
     int32_t character = view.lexer.lookahead;
     if (character == SOURCE_BACKQUOTE_BOUNDARY) {
       break;
     }
     if (character != '\n' && matches) {
-      if (
-        delimiter_offset == document->delimiter_length &&
-        here_document_inline_end(&view, closer)
-      )
-        break;
+      if (delimiter_offset == document->delimiter_length) {
+        line_end = here_document_inline_end(&view, document, closer);
+        if (line_end) break;
+      }
       matches = match_here_document_delimiter_character(
         document,
         &delimiter_offset,
@@ -5224,6 +5374,7 @@ static enum HereDocumentLineKind read_here_document_line(
     return HERE_DOCUMENT_LINE_INVALID;
   }
   if (matches && delimiter_offset == document->delimiter_length) {
+    if (inline_line_end != NULL) *inline_line_end = line_end;
     return HERE_DOCUMENT_LINE_DELIMITER;
   }
   if (
@@ -5408,11 +5559,14 @@ static bool is_shell_control_byte(int32_t ch) {
   return ch == 1 || ch == 127;
 }
 
+static void skip_shell_control_bytes(TSLexer *lexer) {
+  while (is_shell_control_byte(lexer->lookahead)) lexer->advance(lexer, false);
+}
+
 struct DelimiterSpelling {
   struct ByteBuffer value;
   struct RenderDocuments *documents;
   bool remove_quotes;
-  bool quote_controls;
   bool truncated;
   bool single_quoted;
   bool double_quoted;
@@ -5423,7 +5577,7 @@ static bool
 append_delimiter_byte(struct DelimiterSpelling *spelling, uint8_t character) {
   if (spelling->truncated) return true;
   if (
-    (spelling->remove_quotes || spelling->quote_controls) &&
+    spelling->remove_quotes &&
     !spelling->escaped &&
     is_shell_control_byte(character) &&
     !append_byte(&spelling->value, 1)
@@ -5473,13 +5627,7 @@ static bool append_delimiter_quoted_value(
   bool complete = scan_delimiter_quoted_value(lexer, &value, dollar, &nul);
   bool accepted = complete && !value.failed;
   spelling->value.failed |= value.failed;
-  if (
-    accepted &&
-    !dollar &&
-    !spelling->remove_quotes &&
-    !spelling->quote_controls &&
-    !spelling->truncated
-  ) {
+  if (accepted && !dollar && !spelling->remove_quotes && !spelling->truncated) {
     accepted = append_byte(&spelling->value, '\'') &&
       render_buffer(&spelling->value, &value) &&
       append_byte(&spelling->value, '\'');
@@ -5745,7 +5893,8 @@ static bool render_document_body(
   const struct Scanner *scanner,
   TSLexer *lexer,
   struct RenderDocument *token,
-  int32_t closer
+  int32_t closer,
+  size_t *inline_line_end
 ) {
   for (;;) {
     size_t before = token->body.length;
@@ -5755,7 +5904,8 @@ static bool render_document_body(
       &token->document,
       closer,
       &token->body,
-      NULL
+      NULL,
+      inline_line_end
     );
     if (kind == HERE_DOCUMENT_LINE_INVALID) {
       probe_fail(lexer);
@@ -5806,11 +5956,13 @@ static bool render_document_bodies(
     logical_lookahead_position(lookahead_input(lexer)) < documents->body_end
   )
     lexer->advance(lexer, false);
-  for (size_t index = 0; index < documents->count; index++) {
+  size_t line_end = 0;
+  for (size_t index = 0; index < documents->count && !line_end; index++) {
     struct RenderDocument *document = documents->data[index];
     if (document->depth >= depth && !document->body_read) {
-      if (!render_document_body(scanner, lexer, document, closer)) return false;
-      documents->body_end = lexer_raw_position(lexer);
+      if (!render_document_body(scanner, lexer, document, closer, &line_end))
+        return false;
+      documents->body_end = line_end ? line_end + 1 : lexer_raw_position(lexer);
     }
   }
   return true;
@@ -6935,10 +7087,12 @@ struct CandidateDocument {
 };
 
 static void candidate_line_end(struct CandidateDocument *body, size_t end) {
+  size_t tabs = delimiter_tabs(body->document);
   if (
     end >= body->line &&
     body->matches &&
-    body->offset == body->document->delimiter_length
+    body->offset == body->document->delimiter_length &&
+    (tabs == 0 || removed_tabs(&body->source, body->line, end) == tabs)
   ) {
     if (body->rendered) {
       body->document->body_remaining = body->line;
@@ -6947,7 +7101,7 @@ static void candidate_line_end(struct CandidateDocument *body, size_t end) {
     body->found = true;
   }
   body->line = end + 1;
-  body->offset = 0;
+  body->offset = tabs;
   body->matches = true;
 }
 
@@ -7015,12 +7169,7 @@ static bool render_delimiter_command(
         ok && append_delimiter_character(spelling, reply && filled ? '|' : ' ');
     else if (filled && out.data[0] == '(')
       ok = ok && append_delimiter_character(spelling, ' ');
-    if (
-      ok &&
-      !spelling->remove_quotes &&
-      !spelling->quote_controls &&
-      !spelling->truncated
-    )
+    if (ok && !spelling->remove_quotes && !spelling->truncated)
       ok = render_buffer(&spelling->value, &out);
     else
       for (size_t i = 0; ok && i < out.length; i++)
@@ -7211,7 +7360,6 @@ static enum DelimiterReadResult read_delimiter_spelling(
       frame = frames.data[--frames.count];
       continue;
     }
-    spelling->quote_controls = !command_word && frames.count > 0;
     int32_t character = lexer->lookahead;
     if (delimiter_frame_rejects(&frame, character)) {
       accepted = false;
@@ -7269,7 +7417,6 @@ static enum DelimiterReadResult read_delimiter_spelling(
         bound = frame.substitution_end;
       bool bounded = bound && lookahead_raw_cut(probe) < bound;
       if (bounded && (!limit || bound < limit)) probe->limit = bound;
-      spelling->quote_controls = !command_word;
       enum DelimiterReadResult nested = read_delimiter_construct(
         scanner,
         lexer,
@@ -7324,7 +7471,7 @@ static enum DelimiterReadResult read_delimiter_spelling(
   return accepted ? DELIMITER_READ_WORD : DELIMITER_READ_INVALID;
 }
 
-static enum DelimiterReadResult read_rendered_delimiter(
+static enum DelimiterReadResult read_delimiter_word(
   TSLexer *lexer,
   const struct Scanner *scanner,
   bool strip_tabs,
@@ -7382,6 +7529,31 @@ static enum DelimiterReadResult read_rendered_delimiter(
         scanner->active.documents.data[0].strip_tabs),
   };
   return DELIMITER_READ_WORD;
+}
+
+static enum DelimiterReadResult read_rendered_delimiter(
+  TSLexer *lexer,
+  const struct Scanner *scanner,
+  bool strip_tabs,
+  struct HereDocument *document,
+  bool force_extglob,
+  struct CommandSpelling context,
+  struct RenderDocuments *documents
+) {
+  struct LookaheadLexer *probe = (struct LookaheadLexer *)lexer;
+  bool enclosing = probe->unexpanded;
+  probe->unexpanded = true;
+  enum DelimiterReadResult result = read_delimiter_word(
+    lexer,
+    scanner,
+    strip_tabs,
+    document,
+    force_extglob,
+    context,
+    documents
+  );
+  probe->unexpanded = enclosing;
+  return result;
 }
 
 static enum DelimiterReadResult read_here_document_delimiter(
@@ -7612,8 +7784,31 @@ static bool scan_case_item_terminator(TSLexer *lexer) {
   return lexer->lookahead == ';' || lexer->lookahead == '&';
 }
 
-static bool
-classify_comment_boundary(TSLexer *lexer, const bool *valid_symbols);
+static bool classify_comment_boundary(
+  const struct Scanner *scanner,
+  TSLexer *lexer,
+  const bool *valid_symbols
+);
+
+static const struct SourceContext *
+bounded_substitution(const struct Scanner *scanner) {
+  for (size_t index = scanner->context_count; index > 0; index--) {
+    const struct SourceContext *context = &scanner->contexts[index - 1];
+    if (context->substitution.remaining > 2) return context;
+  }
+  return NULL;
+}
+
+static size_t comment_limit(const struct Scanner *scanner) {
+  const struct SourceContext *bounded = bounded_substitution(scanner);
+  return bounded ? bounded->substitution.remaining - 2 : SIZE_MAX;
+}
+
+static bool comment_reaches_end(const struct Scanner *scanner, TSLexer *lexer) {
+  size_t limit = comment_limit(scanner);
+  advance_to_comment_limit(lexer, limit);
+  return lexer_at_source_end(lexer) || at_comment_limit(lexer, limit);
+}
 
 static bool classify_scanned_comment_boundary(
   TSLexer *lexer,
@@ -7690,7 +7885,8 @@ static bool here_document_delimiter_line_follows(
            &scanner->active.documents.data[0],
            substitution_closer(scanner, scanner->context_count),
            NULL,
-           &start
+           &start,
+           NULL
          ) == HERE_DOCUMENT_LINE_DELIMITER;
 }
 
@@ -7708,7 +7904,8 @@ static enum TermContinuation probe_here_document_continuation(
       document,
       substitution_closer(scanner, scanner->context_count),
       NULL,
-      &start
+      &start,
+      NULL
     );
     switch (kind) {
       case HERE_DOCUMENT_LINE_LAYOUT:
@@ -7955,10 +8152,9 @@ static bool scan_comment_boundary(
     !valid_symbols[TERM_CONTINUATION] ||
     newline_starts_pending_document(scanner, lexer)
   ) {
-    return classify_comment_boundary(lexer, valid_symbols);
+    return classify_comment_boundary(scanner, lexer, valid_symbols);
   }
-  advance_to_comment_end(lexer);
-  bool reaches_end = lexer_at_source_end(lexer);
+  bool reaches_end = comment_reaches_end(scanner, lexer);
   if (!reaches_end) {
     enum TermContinuation continuation =
       finish_term_continuation(scanner, lexer, valid_symbols);
@@ -8232,7 +8428,7 @@ static bool classify_shell_boundary(
   if (
     character == '#' &&
     (crossed_layout || !word_source_can_continue(valid_symbols)) &&
-    classify_comment_boundary(lexer, valid_symbols)
+    classify_comment_boundary(scanner, lexer, valid_symbols)
   ) {
     return true;
   }
@@ -8285,19 +8481,19 @@ static bool classify_scanned_comment_boundary(
   return false;
 }
 
-static bool
-classify_comment_boundary(TSLexer *lexer, const bool *valid_symbols) {
+static bool classify_comment_boundary(
+  const struct Scanner *scanner,
+  TSLexer *lexer,
+  const bool *valid_symbols
+) {
   if (
     !valid_symbols[COMMENT_BOUNDARY] &&
     !valid_symbols[TRAILING_COMMENT_BOUNDARY]
   ) {
     return false;
   }
-  bool comment_reaches_input_end = false;
-  if (valid_symbols[TRAILING_COMMENT_BOUNDARY]) {
-    advance_to_comment_end(lexer);
-    comment_reaches_input_end = lexer_at_source_end(lexer);
-  }
+  bool comment_reaches_input_end = valid_symbols[TRAILING_COMMENT_BOUNDARY] &&
+    comment_reaches_end(scanner, lexer);
   return classify_scanned_comment_boundary(
     lexer,
     valid_symbols,
@@ -8317,7 +8513,7 @@ static bool classify_layout_run(
     (valid_symbols[COMMENT_BOUNDARY] ||
       valid_symbols[TRAILING_COMMENT_BOUNDARY])
   ) {
-    return classify_comment_boundary(lexer, valid_symbols);
+    return classify_comment_boundary(scanner, lexer, valid_symbols);
   }
   if (character == '\n' && valid_symbols[PRE_NEWLINE_BLANK]) {
     if (
@@ -8663,7 +8859,8 @@ static void embedded_pop_frame(struct EmbeddedSkip *skip, TSLexer *lexer) {
     !inherit_lookahead_documents(
       lexer,
       &skip->pending,
-      embedded_substitution_depth(skip) != 0
+      embedded_substitution_depth(skip) != 0,
+      0
     )
   )
     probe_fail(lexer);
@@ -8734,7 +8931,7 @@ static bool embedded_push_source(
   struct EmbeddedSkip *skip,
   TSLexer *lexer,
   char closer,
-  bool quoted
+  enum SourceBackquoteQuote quote
 ) {
   if (!embedded_push_frame(
         skip,
@@ -8746,7 +8943,7 @@ static bool embedded_push_source(
   return closer != '`' ||
     lookahead_backquote_begin(
       lexer,
-      quoted,
+      quote,
       &skip->frames[skip->frame_count - 1].source_context
     );
 }
@@ -8856,13 +9053,13 @@ static enum ArithmeticValidation skip_embedded_here_document_bodies(
   size_t depth = embedded_substitution_depth(skip);
   int32_t closer = depth ? skip->frames[depth - 1].closer : 0;
   size_t retained = 0;
+  size_t line_end = 0;
   enum ArithmeticValidation result = ARITHMETIC_VALIDATION_VALID;
   for (size_t index = 0; index < skip->pending.count; index += 1) {
     struct HereDocument *document = &skip->pending.data[index];
-    if (
-      result != ARITHMETIC_VALIDATION_VALID ||
-      (!document->inherited && document->declaration_depth < depth)
-    ) {
+    bool outer = !document->inherited && document->declaration_depth < depth;
+    if (result != ARITHMETIC_VALIDATION_VALID || outer || line_end) {
+      document->inherited = document->inherited || (line_end && !outer);
       skip->pending.data[retained] = *document;
       retained += 1;
       continue;
@@ -8875,7 +9072,8 @@ static enum ArithmeticValidation skip_embedded_here_document_bodies(
         document,
         closer == '`' ? 0 : closer,
         NULL,
-        &start
+        &start,
+        &line_end
       );
       if (kind == HERE_DOCUMENT_LINE_DELIMITER) {
         break;
@@ -8892,6 +9090,12 @@ static enum ArithmeticValidation skip_embedded_here_document_bodies(
     clear_document(document);
   }
   skip->pending.count = retained;
+  if (
+    line_end &&
+    result == ARITHMETIC_VALIDATION_VALID &&
+    !inherit_lookahead_documents(lexer, &skip->pending, true, line_end)
+  )
+    result = ARITHMETIC_VALIDATION_RESOURCE_FAILURE;
   return result;
 }
 
@@ -9058,7 +9262,7 @@ static void embedded_dollar(
     (frame->closer == '"' || (parameter && frame->quote == QUOTE_PARAMETER)) &&
     is_shell_control_byte(lexer->lookahead)
   ) {
-    lexer->advance(lexer, false);
+    skip_shell_control_bytes(lexer);
   } else if (lexer->lookahead == '$') {
     lexer->advance(lexer, false);
     if (parameter && lexer->lookahead == '{') {
@@ -9110,9 +9314,10 @@ static void embedded_quoted_step(
     return;
   }
   if (character == '`' || character == '"') {
-    bool decode = frame->closer == '"' && embedded_quote(frame) == QUOTE_DOUBLE;
+    enum SourceBackquoteQuote quote =
+      backquote_quote(frame->closer == '"', embedded_quote(frame));
     lexer->advance(lexer, false);
-    if (!embedded_push_source(walk->skip, lexer, (char)character, decode)) {
+    if (!embedded_push_source(walk->skip, lexer, (char)character, quote)) {
       walk->result = ARITHMETIC_VALIDATION_RESOURCE_FAILURE;
     }
     return;
@@ -9317,6 +9522,19 @@ static void embedded_conditional_step(
   lexer->advance(lexer, false);
 }
 
+static bool candidate_counts_hash(const struct EmbeddedWalk *walk) {
+  const struct LookaheadLexer *lookahead =
+    (const struct LookaheadLexer *)walk->lexer;
+  if (
+    walk->skip->document_scan == DOCUMENT_SCAN_NORMAL ||
+    walk->skip->frame_count != 1 ||
+    lookahead->position == 0
+  )
+    return false;
+  int32_t previous = lookahead->characters[lookahead->position - 1].value;
+  return !is_horizontal_blank(previous) && previous != '\n';
+}
+
 static bool embedded_quote_step(
   struct EmbeddedWalk *walk,
   const struct EmbeddedFrame *frame,
@@ -9345,7 +9563,12 @@ static bool embedded_quote_step(
   if (character == '"' || character == '`') {
     lexer->advance(lexer, false);
     embedded_note_word(skip, word_context);
-    if (!embedded_push_source(skip, lexer, (char)character, false)) {
+    if (!embedded_push_source(
+          skip,
+          lexer,
+          (char)character,
+          SOURCE_BACKQUOTE_PLAIN
+        )) {
       walk->result = ARITHMETIC_VALIDATION_RESOURCE_FAILURE;
     }
     return true;
@@ -9355,7 +9578,10 @@ static bool embedded_quote_step(
     return true;
   }
   if (character == '#' && word_context && !frame->command.word.active) {
-    if (!advance_to_comment_end(lexer)) {
+    if (candidate_counts_hash(walk)) {
+      if (skip->document_scan != DOCUMENT_SCAN_TO_REDIRECT) return false;
+      skip->document_scan = DOCUMENT_SCAN_FOUND_REDIRECT;
+    } else if (!advance_to_comment_end(lexer)) {
       walk->result = ARITHMETIC_VALIDATION_RESOURCE_FAILURE;
     }
     return true;
@@ -9544,6 +9770,11 @@ static bool embedded_documents_deferred(const struct EmbeddedWalk *walk) {
     deferred_document_remaining(walk->scanner);
 }
 
+static bool embedded_unexpanded(const struct EmbeddedWalk *walk) {
+  return ((const struct LookaheadLexer *)walk->lexer)->unexpanded ||
+    unexpanded_context(walk->scanner);
+}
+
 static void embedded_step(
   struct EmbeddedWalk *walk,
   struct EmbeddedFrame *frame,
@@ -9559,7 +9790,9 @@ static void embedded_step(
   bool word_context = roles.word_context;
   if (frame->closer == '}' && !in_command) {
     if (
-      character == '[' && frame->parameter_quote.state == PARAMETER_QUOTE_NAME
+      character == '[' &&
+      frame->parameter_quote.state == PARAMETER_QUOTE_NAME &&
+      !embedded_unexpanded(walk)
     ) {
       frame->parameter_quote.state = PARAMETER_QUOTE_OPERATOR;
       lexer->advance(lexer, false);
@@ -9640,9 +9873,10 @@ static bool begin_embedded_frames(
   skip->frames[0].kind = EMBEDDED_COMMAND_SUBSTITUTION;
   return lookahead_backquote_begin(
     lexer,
-    scanner != NULL &&
-      top_context_opener(scanner) == DQ_OPEN &&
-      source_quote(scanner) == QUOTE_DOUBLE,
+    backquote_quote(
+      scanner != NULL && top_context_opener(scanner) == DQ_OPEN,
+      source_quote(scanner)
+    ),
     &skip->frames[0].source_context
   );
 }
@@ -9935,7 +10169,7 @@ static enum ArithmeticValidation finish_embedded_skip(
 ) {
   if (
     result == ARITHMETIC_VALIDATION_VALID &&
-    !inherit_lookahead_documents(lexer, &skip->pending, false)
+    !inherit_lookahead_documents(lexer, &skip->pending, false, 0)
   )
     result = ARITHMETIC_VALIDATION_RESOURCE_FAILURE;
   clear_embedded_skip(skip);
@@ -10029,6 +10263,7 @@ static bool group_step(
     if (lexer->lookahead == '\'')
       return scan_delimiter_single_quoted_segment(lexer, NULL, true);
     if (inspect && is_dollar_group_opener(lexer->lookahead)) *inspect = true;
+    if (lexer->lookahead == '$') lexer->advance(lexer, false);
     return true;
   }
   if (inspect && is_extglob_operator(ch))
@@ -12641,7 +12876,7 @@ static bool source_context_push(struct Scanner *scanner, enum Token opener) {
       return false;
     }
     backquote_stages(
-      opener == DOUBLE_QUOTED_BACKQUOTE_START && parent_quote == QUOTE_DOUBLE,
+      backquote_quote(opener == DOUBLE_QUOTED_BACKQUOTE_START, parent_quote),
       stages
     );
     scanner->backquote_depth += 1;
@@ -12703,6 +12938,37 @@ static bool source_context_pop_comment(struct Scanner *scanner) {
     source_context_pop(scanner);
 }
 
+static bool
+carry_following_documents(struct Scanner *scanner, size_t line_end) {
+  struct HereDocumentList *active = &scanner->active.documents;
+  struct HereDocumentList *pending = &scanner->pending;
+  size_t carried = active->count - 1;
+  if (carried == 0) return true;
+  if (pending->count > SIZE_MAX / sizeof(struct HereDocument) - carried)
+    return false;
+  struct HereDocument *data = ts_realloc(
+    pending->data,
+    (pending->count + carried) * sizeof(struct HereDocument)
+  );
+  if (data == NULL) return false;
+  pending->data = data;
+  size_t first = 0;
+  while (first < pending->count && data[first].inherited) first++;
+  memmove(
+    data + first + carried,
+    data + first,
+    (pending->count - first) * sizeof(struct HereDocument)
+  );
+  for (size_t index = 0; index < carried; index++) {
+    data[first + index] = active->data[index + 1];
+    data[first + index].inherited = true;
+    data[first + index].start_after = line_end;
+  }
+  pending->count += carried;
+  active->count = 1;
+  return true;
+}
+
 static bool begin_here_document_end(
   struct Scanner *scanner,
   TSLexer *lexer,
@@ -12728,10 +12994,15 @@ static bool begin_here_document_end(
   scanner->backquote_depth = scanner->active.backquote_depth;
   discard_enclosed_pending_documents(scanner);
   scanner->active.documents.data[0].ending = true;
-  if (bound->inline_end) {
+  if (delimiter_tabs(bound->document))
+    scanner->source.stages[scanner->contexts[bound->context].stage_count + 1]
+      .disabled = true;
+  if (bound->inline_line_end) {
     scanner->active.documents.data[0].end_text_length =
       bound->view.consumed - bound->end;
     scanner->here_document_end_line_consumed = true;
+    if (!carry_following_documents(scanner, bound->inline_line_end))
+      return false;
   }
   scanner->active.at_line_start = false;
   scanner->sequence_end_pending = false;
@@ -13673,23 +13944,30 @@ quoted_escape_character(int32_t character, bool double_quoted, bool parameter) {
     (parameter && is_one_of(character, "'}"));
 }
 
-static bool lexical_escape(TSLexer *lexer, enum Token symbol) {
+static bool inherited_double_quote(const struct Scanner *scanner) {
+  return scanner->context_count > 0 &&
+    top_context_opener(scanner) == DQ_OPEN &&
+    source_quote(scanner) == QUOTE_PARAMETER;
+}
+
+static bool escapes_character(int32_t character) {
+  return character != LOOKAHEAD_END &&
+    character != '\n' &&
+    character != SOURCE_BACKQUOTE_BOUNDARY;
+}
+
+static bool lexical_escape(TSLexer *lexer, enum Token symbol, bool inherited) {
   if (lexer->lookahead != '\\') {
     return false;
   }
   lexer->advance(lexer, false);
   int32_t character = lexer->lookahead;
-  if (
-    lexer_at_eof(lexer) ||
-    character == '\n' ||
-    character == SOURCE_BACKQUOTE_BOUNDARY
-  ) {
-    return false;
-  }
+  if (lexer_at_eof(lexer) || !escapes_character(character)) return false;
   bool parameter = symbol == DOUBLE_QUOTED_PARAMETER_ESCAPE_BEGIN;
   bool quoted = symbol == DOUBLE_QUOTE_ESCAPE_BEGIN || parameter;
   if (
     symbol != ESCAPED_CHARACTER_BEGIN &&
+    !(inherited && symbol == DOUBLE_QUOTE_ESCAPE_BEGIN) &&
     !quoted_escape_character(character, quoted, parameter)
   ) {
     return false;
@@ -13756,7 +14034,7 @@ static bool protect_dollar_group(
   struct LogicalPosition start = logical_position(input);
   TSLexer *lexer = &input->lexer;
   lexer->advance(lexer, false);
-  if (control_byte) lexer->advance(lexer, false);
+  if (control_byte) skip_shell_control_bytes(lexer);
   int32_t opener = lexer->lookahead;
   bool ok = true;
   if (is_dollar_group_opener(opener)) {
@@ -13793,6 +14071,8 @@ static bool lexical_text(
   bool parameter = symbol == DOUBLE_QUOTED_PARAMETER_TEXT_BEGIN;
   bool quoted = symbol == DOUBLE_QUOTE_TEXT_BEGIN || parameter;
   bool process = parameter && process_word_context(scanner);
+  bool inherited =
+    symbol == DOUBLE_QUOTE_TEXT_BEGIN && inherited_double_quote(scanner);
   struct SourceContext *value =
     parameter && !process ? quoted_parameter_context(scanner) : NULL;
   bool escaped = false;
@@ -13857,15 +14137,13 @@ static bool lexical_text(
           break;
         }
       }
-      if (
-        character == '\\' &&
-        quoted_escape_character(
-          logical_peek(input),
-          quoted || single,
-          parameter
+      if (character == '\\') {
+        int32_t next = logical_peek(input);
+        if (
+          (inherited && escapes_character(next)) ||
+          quoted_escape_character(next, quoted || single, parameter)
         )
-      ) {
-        break;
+          break;
       }
     }
     escaped = character == '\\';
@@ -14063,9 +14341,10 @@ static bool closing_layout_follows(
 
 static enum DispatchResult lexical_blank(
   const struct Scanner *scanner,
-  TSLexer *lexer,
+  struct LogicalLexer *input,
   const bool *valid
 ) {
+  TSLexer *lexer = &input->lexer;
   if (
     is_horizontal_blank(lexer->lookahead) &&
     (valid[LOGICAL_BLANK_BEGIN] || valid[CLOSING_BLANK_BEGIN])
@@ -14074,11 +14353,14 @@ static enum DispatchResult lexical_blank(
     lexer->mark_end(lexer);
     if (after_redirect_target(valid) && is_word_element_start(lexer))
       return DISPATCH_REJECTED;
+    struct LogicalPosition end = logical_position(input);
     bool closing = valid[CLOSING_BLANK_BEGIN] &&
       closing_layout_follows(scanner, lexer, valid);
+    logical_restore_position(input, &end);
     bool ordinary = !closing &&
       valid[LOGICAL_BLANK_BEGIN] &&
       !pending_document_header_follows(scanner, lexer, valid);
+    logical_restore_position(input, &end);
     if (!ordinary && !closing) return DISPATCH_REJECTED;
     struct LookaheadLexer lookahead;
     if (!lookahead_init(&lookahead, lexer)) return DISPATCH_REJECTED;
@@ -14255,13 +14537,16 @@ static bool lexical_classify(
     DOUBLE_QUOTED_PARAMETER_ESCAPE_BEGIN,
     HERE_DOCUMENT_ESCAPE_BEGIN
   };
+  bool inherited = inherited_double_quote(scanner);
   for (size_t index = 0; index < ARRAY_COUNT(escapes); index += 1) {
-    if (valid[escapes[index]] && lexical_escape(lexer, escapes[index])) {
+    if (
+      valid[escapes[index]] && lexical_escape(lexer, escapes[index], inherited)
+    ) {
       return true;
     }
     logical_rewind(input);
   }
-  enum DispatchResult blank = lexical_blank(scanner, lexer, valid);
+  enum DispatchResult blank = lexical_blank(scanner, input, valid);
   if (blank != DISPATCH_NEXT) return blank == DISPATCH_ACCEPTED;
   if (lexical_parameter_character(scanner, input, valid)) return true;
   const enum Token texts[] = {
@@ -14323,10 +14608,31 @@ static bool lexical_pattern_probe(
 ) {
   struct LogicalPosition position = logical_position(input);
   struct LookaheadLexer lookahead = {0};
+  uint32_t fallback = *chains;
+  bool grouped = extglob_enabled(scanner) &&
+    brace_source_context(scanner, &input->lexer) != NULL;
   bool accepted = lookahead_begin(&lookahead, &input->lexer) &&
     scan_pattern_bracket(scanner, &lookahead.lexer, scan, chains, complete) &&
     !lookahead_is_pending(&lookahead.lexer);
   if (accepted) record_bracket_scan(scanner, scan, *complete);
+  if (accepted && !*complete && grouped) {
+    struct BracketScan extent = bracket_scan(scan->mode);
+    extent.patterns = true;
+    bool closed;
+    lookahead_seek(&lookahead, 0);
+    if (
+      scan_pattern_bracket(
+        scanner,
+        &lookahead.lexer,
+        &extent,
+        &fallback,
+        &closed
+      ) &&
+      closed &&
+      !lookahead_is_pending(&lookahead.lexer)
+    )
+      protect_brace_groups(scanner, extent.group_end);
+  }
   lookahead_clear(&lookahead);
   logical_restore_position(input, &position);
   return accepted;
@@ -14383,6 +14689,10 @@ static bool lexical_pattern_content(
   return consumed;
 }
 
+static bool is_brace_letter(int32_t character) {
+  return is_name_start_character(character) && character != '_';
+}
+
 static bool brace_endpoint(TSLexer *lexer, bool *numeric) {
   *numeric = lexer->lookahead == '-' ||
     lexer->lookahead == '+' ||
@@ -14394,8 +14704,7 @@ static bool brace_endpoint(TSLexer *lexer, bool *numeric) {
     skip_decimal_digits(lexer);
     return true;
   }
-  if (!is_name_start_character(lexer->lookahead) || lexer->lookahead == '_')
-    return false;
+  if (!is_brace_letter(lexer->lookahead)) return false;
   lexer->advance(lexer, false);
   return true;
 }
@@ -14414,6 +14723,43 @@ static bool brace_sequence(TSLexer *lexer) {
     if (!brace_endpoint(lexer, &second) || !second) return false;
   }
   return lexer->lookahead == '}';
+}
+
+enum BraceTerm {
+  BRACE_TERM_NONE,
+  BRACE_TERM_NUMBER,
+  BRACE_TERM_LETTER,
+};
+
+static enum BraceTerm brace_term(TSLexer *lexer, size_t close) {
+  bool sign = is_one_of(lexer->lookahead, "+-");
+  if (sign) lexer->advance(lexer, false);
+  if (is_decimal_digit(lexer->lookahead)) return BRACE_TERM_NUMBER;
+  if (sign || !is_brace_letter(lexer->lookahead)) return BRACE_TERM_NONE;
+  lexer->advance(lexer, false);
+  return lexer->lookahead == '.' || probe_position(lexer) == close
+    ? BRACE_TERM_LETTER
+    : BRACE_TERM_NONE;
+}
+
+static bool brace_sequence_typed(TSLexer *lexer, size_t open, size_t close) {
+  probe_seek(lexer, open);
+  lexer->advance(lexer, false);
+  size_t first = probe_position(lexer);
+  enum BraceTerm start = brace_term(lexer, close);
+  probe_seek(lexer, first);
+  bool dot = false;
+  while (
+    probe_position(lexer) != close &&
+    !lexer_at_eof(lexer) &&
+    !(dot && lexer->lookahead == '.')
+  ) {
+    dot = lexer->lookahead == '.';
+    lexer->advance(lexer, false);
+  }
+  if (probe_position(lexer) == close || lexer_at_eof(lexer)) return false;
+  lexer->advance(lexer, false);
+  return start != BRACE_TERM_NONE && brace_term(lexer, close) == start;
 }
 
 static bool skip_brace_body(const struct Scanner *scanner, TSLexer *lexer) {
@@ -14481,6 +14827,7 @@ static bool scan_brace_expansion(
   struct LookaheadLexer *lookahead = (struct LookaheadLexer *)lexer;
   if (lexer->lookahead != '{') return false;
   if (scan) *scan = (struct BraceScan){.nested_parentheses = true};
+  bool plain = true;
   size_t parentheses = 0;
   size_t start = lookahead->position;
   const struct SourceContext *word = word_source_context(scanner, true);
@@ -14489,14 +14836,17 @@ static bool scan_brace_expansion(
   bool prefix =
     lookahead_raw_cut(lookahead) > 0 || (word && word->brace_prefix);
   lexer->advance(lexer, false);
-  if (!prefix && lexer->lookahead == '}') return false;
+  if (!prefix && lexer->lookahead == '}') {
+    if (scan) scan->plain_end = lookahead_raw_cut(lookahead);
+    return false;
+  }
   if (brace_sequence(lexer)) {
     lexer->advance(lexer, false);
     return !lookahead_is_pending(lexer);
   }
   lookahead_seek(lookahead, start);
   lexer->advance(lexer, false);
-  size_t depth = 1, pattern_end_source = 0;
+  size_t depth = 1, pattern_end_source = 0, close = start;
   bool comma = false, sequence = false;
   bool raw = raw_word_context(scanner) != NULL;
   bool element_start = false;
@@ -14545,6 +14895,7 @@ static bool scan_brace_expansion(
       )
         break;
     } else {
+      if (is_one_of(ch, ",.")) plain = false;
       if (ch == '(') parentheses++;
       else if (ch == ')') {
         if (parentheses > 0) parentheses--;
@@ -14553,6 +14904,7 @@ static bool scan_brace_expansion(
       if (ch == '{') depth++;
       else if (ch == '}') {
         if (depth > 1 || paired || comma || sequence) depth--;
+        close = position;
       } else if (ch == ',' && depth == 1) comma = true;
       else if (ch == '.' && depth == 1 && !comma && !sequence) {
         lexer->advance(lexer, false);
@@ -14569,11 +14921,28 @@ static bool scan_brace_expansion(
   }
   if (lookahead_is_pending(lexer)) return false;
   if (scan) {
+    if (plain) scan->plain_end = lookahead_raw_cut(lookahead);
     if (parentheses > 0) scan->nested_parentheses = false;
     if (
       depth == 1 && !paired && !comma && !sequence && is_token_delimiter(lexer)
     )
       scan->paired_end = lookahead_raw_cut(lookahead);
+    if (
+      depth == 0 &&
+      !comma &&
+      sequence &&
+      brace_sequence_typed(lexer, start, close)
+    ) {
+      probe_seek(lexer, close);
+      lexer->advance(lexer, false);
+      size_t end = probe_position(lexer);
+      if (lexer->lookahead == '{') {
+        lexer->advance(lexer, false);
+        if (lexer->lookahead == '}') lexer->advance(lexer, false);
+        else probe_seek(lexer, end);
+      }
+      scan->literal_end = lookahead_raw_cut(lookahead);
+    }
   }
   return depth == 0 && comma;
 }
@@ -14587,9 +14956,9 @@ brace_expansion_follows(struct Scanner *scanner, struct LogicalLexer *input) {
   struct BraceScan scan = {0};
   bool complete = lookahead_begin(&lookahead, &input->lexer) &&
     scan_brace_expansion(scanner, &lookahead.lexer, &scan);
-  if (scan.paired_end)
-    scanner->contexts[word - scanner->contexts].paired_braces_remaining =
-      scan.paired_end;
+  struct SourceContext *context = &scanner->contexts[word - scanner->contexts];
+  if (scan.paired_end) context->paired_braces_remaining = scan.paired_end;
+  if (scan.literal_end) context->protected_group_remaining = scan.literal_end;
   lookahead_clear(&lookahead);
   logical_restore_position(input, &position);
   return complete;
@@ -14694,11 +15063,15 @@ static bool extglob_pattern_nested(
   struct Scanner *scanner,
   struct LookaheadLexer *lookahead,
   size_t end_source,
-  bool *brace_free
+  bool *brace_free,
+  size_t *group_end
 ) {
   TSLexer *probe = &lookahead->lexer;
   lookahead_seek(lookahead, 2);
   *brace_free = true;
+  *group_end = 0;
+  size_t groups = 0;
+  size_t plain_end = 0;
   while (lookahead_raw_cut(lookahead) < end_source) {
     if (lexer_at_eof(probe)) return false;
     int32_t ch = probe->lookahead;
@@ -14709,7 +15082,7 @@ static bool extglob_pattern_nested(
     enum BracketAtom atom = skip_bracket_quoted_atom(scanner, probe, NULL);
     if (atom == BRACKET_ATOM_END) break;
     if (atom == BRACKET_ATOM_MEMBER) continue;
-    if (ch == '{') {
+    if (ch == '{' && lookahead_raw_cut(lookahead) >= plain_end) {
       size_t start = lookahead->position;
       struct BraceScan scan;
       if (scan_brace_expansion(scanner, probe, &scan)) {
@@ -14720,12 +15093,18 @@ static bool extglob_pattern_nested(
         continue;
       }
       lookahead_seek(lookahead, start);
+      plain_end = scan.plain_end;
     }
-    if (brace_boundary(scanner, probe) || brace_group_start(scanner, probe))
-      return false;
+    bool closes = brace_group_end(scanner, probe, groups);
+    if (!closes && brace_boundary(scanner, probe)) return false;
+    if (brace_group_start(scanner, probe)) groups++;
     probe->advance(probe, false);
+    if (closes) {
+      groups--;
+      *group_end = lookahead_raw_cut(lookahead);
+    }
   }
-  return true;
+  return groups == 0;
 }
 
 static bool ordinary_extglob_input(const struct Scanner *scanner) {
@@ -15052,11 +15431,20 @@ static bool extglob_source_nested(
         scanner->contexts[word_index].brace_free = false;
         scanner->contexts[word_index].pattern_region = true;
       }
+      size_t group_end = 0;
       nested = word == NULL ||
         cached_braces ||
-        extglob_pattern_nested(scanner, &lookahead, remaining, &brace_free);
-      if (cache && nested && !lookahead_is_pending(probe))
-        scanner->contexts[word_index].brace_free = brace_free;
+        extglob_pattern_nested(
+          scanner,
+          &lookahead,
+          remaining,
+          &brace_free,
+          &group_end
+        );
+      if (nested && !lookahead_is_pending(probe)) {
+        if (cache) scanner->contexts[word_index].brace_free = brace_free;
+        if (!*crossing) protect_brace_groups(scanner, group_end);
+      }
     }
   }
   lookahead_clear(&lookahead);
@@ -15397,7 +15785,8 @@ regex_marker_token(struct LogicalLexer *input, const bool *valid) {
     valid[ERE_COMPOUND_MULTI_BEGIN] ||
     valid[ERE_EQUIVALENCE_CHARACTER_BEGIN] ||
     valid[ERE_EQUIVALENCE_MULTI_BEGIN] ||
-    valid[ERE_CLASS_NAME_BEGIN];
+    valid[ERE_CLASS_NAME_BEGIN] ||
+    valid[ERE_FRAGMENT_BEGIN];
   for (size_t i = 0; i < ARRAY_COUNT(markers); i++) {
     enum Token symbol = markers[i].symbol;
     if (
@@ -15561,7 +15950,7 @@ static enum DispatchResult regex_atom_token(
     {'^', ERE_LEFT_ANCHOR_BEGIN},
     {'$', ERE_RIGHT_ANCHOR_BEGIN},
   };
-  const struct SourceContext *context = regex_context(scanner);
+  struct SourceContext *context = regex_context(scanner);
   TSLexer *lexer = &input->lexer;
   int32_t ch = lexer->lookahead;
   if (
@@ -15583,7 +15972,7 @@ static enum DispatchResult regex_atom_token(
   for (size_t i = 0; i < ARRAY_COUNT(operators); i++)
     if (valid[operators[i].symbol] && ch == operators[i].character)
       return dispatch_outcome(accept_character(lexer, operators[i].symbol));
-  if (ch == '|') {
+  if (ch == '|' && (valid[ERE_BAR] || valid[ERE_SOURCE_BAR])) {
     struct LogicalPosition position = logical_position(input);
     lexer->advance(lexer, false);
     bool empty = regex_boundary(lexer, context->regex_depth) ||
@@ -15598,7 +15987,14 @@ static enum DispatchResult regex_atom_token(
   if (valid[ERE_CHARACTER_BEGIN] && !is_one_of(ch, "([{*+?|.^$"))
     return dispatch_outcome(accept_character(lexer, ERE_CHARACTER_BEGIN));
   if (!valid[ERE_FRAGMENT_BEGIN]) return DISPATCH_REJECTED;
-  int32_t closing = ch == '[' ? ']' : ch == '{' ? '}' : 0;
+  bool class_name = valid[ERE_CLASS_NAME_BEGIN] || valid[ERE_COLON];
+  if (
+    class_name &&
+    is_one_of(ch, "()") &&
+    !track_regex_depth(context, ch == '(' ? REGEX_OPEN : REGEX_CLOSE)
+  )
+    return DISPATCH_REJECTED;
+  int32_t closing = class_name ? 0 : ch == '[' ? ']' : ch == '{' ? '}' : 0;
   do {
     int32_t consumed = lexer->lookahead;
     lexer->advance(lexer, false);
@@ -15664,7 +16060,7 @@ parameter_names_follow(const struct Scanner *scanner, TSLexer *lexer) {
     if (character == '}' || character == SOURCE_BACKQUOTE_BOUNDARY)
       return false;
     if (parameter_names_operator_follows(lexer)) return prefix && pending == 0;
-    if (is_one_of(character, ":-+=?#%/^,@")) {
+    if (is_one_of(character, ":-+=?#%/^,~@")) {
       if (depth == 0) return false;
       if (pending == 0 || depth < pending) pending = depth;
     } else if (character == '[') {
@@ -15936,13 +16332,7 @@ static bool lexical_pattern_literal(
     int32_t character = lexer->lookahead;
     if (raw != NULL && raw_layout_starts(character, outer, element_start))
       break;
-    if (
-      brace_boundary(scanner, lexer) ||
-      brace_group_start(scanner, lexer) ||
-      (symbol == BRACE_TEXT_BEGIN &&
-        character == '{' &&
-        !brace_suppressed(scanner, lexer))
-    )
+    if (brace_boundary(scanner, lexer) || brace_group_start(scanner, lexer))
       break;
     if (
       (extglob_context(scanner) && is_one_of(character, "|()")) ||
@@ -16819,11 +17209,15 @@ static enum DispatchResult classify_newline(
   return dispatch_outcome(accept_character(&input->lexer, symbol));
 }
 
-static enum DispatchResult
-classify_comment(struct LogicalLexer *input, const bool *valid) {
+static enum DispatchResult classify_comment(
+  const struct Scanner *scanner,
+  struct LogicalLexer *input,
+  const bool *valid
+) {
   if (!valid[COMMENT_START] || input->lexer.lookahead != '#')
     return DISPATCH_NEXT;
-  if (!advance_to_comment_end(&input->lexer)) return DISPATCH_REJECTED;
+  if (!advance_to_comment_limit(&input->lexer, comment_limit(scanner)))
+    return DISPATCH_REJECTED;
   return dispatch_outcome(accept_token(&input->lexer, COMMENT_START));
 }
 
@@ -16844,26 +17238,43 @@ static enum DispatchResult classify_lexical(
   return classify_retreat(input);
 }
 
+static enum Token
+word_end_symbol(const struct Scanner *scanner, const bool *valid) {
+  if (valid[ASSIGNMENT_VALUE_END]) return ASSIGNMENT_VALUE_END;
+  enum Token opener = top_context_opener(scanner);
+  enum Token end = opener == ASSIGNMENT_ARGUMENT_START ? ASSIGNMENT_ARGUMENT_END
+    : opener == BRACE_WORD_START                       ? BRACE_WORD_END
+                                                       : TOKEN_COUNT;
+  return end != TOKEN_COUNT && valid[end] ? end : TOKEN_COUNT;
+}
+
+static bool end_word(struct Scanner *scanner, enum Token end) {
+  return end == ASSIGNMENT_VALUE_END || source_context_pop(scanner);
+}
+
 static enum DispatchResult classify_word_end(
   struct Scanner *scanner,
   struct LogicalLexer *input,
   const bool *valid
 ) {
-  enum Token opener = top_context_opener(scanner);
-  enum Token end = opener == ASSIGNMENT_ARGUMENT_START ? ASSIGNMENT_ARGUMENT_END
-                                                       : BRACE_WORD_END;
-  if (
-    !valid[end] ||
-    (opener != ASSIGNMENT_ARGUMENT_START && opener != BRACE_WORD_START)
-  )
-    return DISPATCH_NEXT;
+  enum Token end = word_end_symbol(scanner, valid);
+  if (end == TOKEN_COUNT) return DISPATCH_NEXT;
   input->lexer.mark_end(&input->lexer);
   input->lexer.result_symbol = end;
-  return dispatch_outcome(source_context_pop(scanner));
+  return dispatch_outcome(end_word(scanner, end));
 }
 
-static bool
-classified_parameter_follows(const struct Scanner *scanner, TSLexer *lexer) {
+static bool classified_parameter_follows(
+  const struct Scanner *scanner,
+  struct LookaheadLexer *probe
+) {
+  TSLexer *lexer = &probe->lexer;
+  if (
+    skip_embedded_construct(scanner, lexer, '}', false) ==
+    ARITHMETIC_VALIDATION_VALID
+  )
+    probe->limit = lookahead_raw_cut(probe);
+  lookahead_seek(probe, 0);
   size_t start = probe_position(lexer);
   if (lexer->lookahead == '!') {
     if (parameter_names_follow(scanner, lexer)) return true;
@@ -16934,7 +17345,7 @@ static enum DispatchResult classify_unexpanded(
   if (valid[UNEXPANDED_PARAMETER_START]) {
     struct LookaheadLexer probe;
     bool classified = lookahead_begin(&probe, lexer) &&
-      classified_parameter_follows(scanner, &probe.lexer);
+      classified_parameter_follows(scanner, &probe);
     bool failed = probe.failed;
     lookahead_clear(&probe);
     logical_rewind(input);
@@ -17065,15 +17476,6 @@ done:
   lookahead_clear(&probe);
   logical_restore_position(input, &start);
   return fits;
-}
-
-static const struct SourceContext *
-bounded_substitution(const struct Scanner *scanner) {
-  for (size_t index = scanner->context_count; index > 0; index--) {
-    const struct SourceContext *context = &scanner->contexts[index - 1];
-    if (context->substitution.remaining > 2) return context;
-  }
-  return NULL;
 }
 
 static bool candidate_cuts_expansion(
@@ -17216,7 +17618,7 @@ static bool classify_logical_source(
   if (result == DISPATCH_NEXT)
     result = classify_word_start(scanner, input, valid);
   if (result == DISPATCH_NEXT) result = classify_newline(scanner, input, valid);
-  if (result == DISPATCH_NEXT) result = classify_comment(input, valid);
+  if (result == DISPATCH_NEXT) result = classify_comment(scanner, input, valid);
   if (result == DISPATCH_NEXT) result = classify_lexical(scanner, input, valid);
   if (result == DISPATCH_NEXT)
     result = classify_word_end(scanner, input, valid);
@@ -17674,6 +18076,7 @@ scan_candidate_document(struct Scanner *scanner, TSLexer *lexer, size_t owner) {
   struct NativeInput native = {.lexer = lexer};
   struct CandidateDocument body = {
     .document = scanner->active.documents.data,
+    .offset = delimiter_tabs(scanner->active.documents.data),
     .matches = true,
     .join_array_lines =
       spelling_host(scanner, owner + 1).command.join_array_lines,
@@ -17811,12 +18214,8 @@ static bool scan_logical_source(
       return release_logical_source(&input, &documents, &native, false);
   }
   bool accepted = false;
-  enum Token word_end = top_context_opener(scanner) == ASSIGNMENT_ARGUMENT_START
-    ? ASSIGNMENT_ARGUMENT_END
-    : BRACE_WORD_END;
-  bool word_boundary = valid[word_end] &&
-    (top_context_opener(scanner) == BRACE_WORD_START ||
-      top_context_opener(scanner) == ASSIGNMENT_ARGUMENT_START) &&
+  enum Token word_end = word_end_symbol(scanner, valid);
+  bool word_boundary = word_end != TOKEN_COUNT &&
     pattern_boundary(scanner, &input.lexer, false) &&
     !process_substitution_follows(&input);
   bool omission_inside =
@@ -17831,9 +18230,9 @@ static bool scan_logical_source(
     !here_document_boundary_pending(scanner, &input, valid, leading);
   if (documents.end != NULL && documents.end->end == 0) {
     accepted = begin_here_document_end(scanner, lexer, documents.end, valid);
-  } else if (word_boundary && !flush) {
+  } else if (word_boundary && (!flush || word_end == ASSIGNMENT_VALUE_END)) {
     lexer->result_symbol = word_end;
-    accepted = source_context_pop(scanner);
+    accepted = end_word(scanner, word_end);
   } else if (flush) {
     scanner->emission = (struct LexicalEmission){
       .symbol = SOURCE_BEGIN,

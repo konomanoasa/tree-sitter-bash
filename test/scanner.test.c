@@ -1757,6 +1757,25 @@ static void test_backquote_source_records_units_and_boundaries(void) {
   assert(cursor.logical[0].origin.end == 4);
   assert(cursor.logical[0].origin.character == 3);
   source_cursor_clear(&cursor);
+
+  const int32_t escapes[] = {'\\', ';', '\\', '"', '\\', '$'};
+  const struct {
+    enum SourceBackquoteQuote quote;
+    int32_t output[5];
+    size_t length;
+  } quotes[] = {
+    {SOURCE_BACKQUOTE_PLAIN, {'\\', ';', '\\', '"', '$'}, 5},
+    {SOURCE_BACKQUOTE_QUOTED, {'\\', ';', '"', '$'}, 4},
+    {SOURCE_BACKQUOTE_INHERITED, {';', '\\', '"', '$'}, 4},
+  };
+  for (size_t index = 0; index < ARRAY_LENGTH(quotes); index += 1) {
+    stage.quote = quotes[index].quote;
+    reader =
+      (struct SourceTestInput){escapes, ARRAY_LENGTH(escapes), 0, 0, false};
+    assert(source_cursor_init(&cursor, &stage, 1, source_test_read, &reader));
+    source_expect(&cursor, quotes[index].output, quotes[index].length);
+    source_cursor_clear(&cursor);
+  }
 }
 
 static void test_source_pass_order_controls_removal(void) {
@@ -1802,8 +1821,8 @@ static void test_adjacent_runs_and_bare_newlines_follow_each_pass(void) {
     source_stage(SOURCE_REMOVE_CONTINUATIONS),
     source_stage(SOURCE_BACKQUOTE_DECODE),
   };
-  stages[1].quoted = true;
-  stages[3].quoted = true;
+  stages[1].quote = SOURCE_BACKQUOTE_QUOTED;
+  stages[3].quote = SOURCE_BACKQUOTE_QUOTED;
   const int32_t retained[] = {'\\', '\\', '\\', '\n', '\\', '\\', '\n', 'w'};
   const int32_t continued[] = {
     '\\',
@@ -2010,6 +2029,23 @@ static void test_snapshot_capacity_and_invalid_data_are_transactional(void) {
   const uint8_t invalid[] = {2, invalid_stage_kind};
   assert(!source_snapshot_deserialize(&snapshot, invalid, sizeof(invalid)));
   assert(snapshot.stages[0].has_pending);
+  source_snapshot_clear(&snapshot);
+  source_cursor_clear(&cursor);
+
+  stage = source_stage(SOURCE_BACKQUOTE_DECODE);
+  stage.quote = SOURCE_BACKQUOTE_INHERITED;
+  assert(source_cursor_init(&cursor, &stage, 1, NULL, NULL));
+  assert(source_checkpoint(&cursor, &snapshot));
+  assert(
+    source_snapshot_serialize(&snapshot, encoded, sizeof(encoded), &length)
+  );
+  snapshot.stages[0].quote = SOURCE_BACKQUOTE_PLAIN;
+  assert(source_snapshot_deserialize(&snapshot, encoded, length));
+  assert(snapshot.stages[0].quote == SOURCE_BACKQUOTE_INHERITED);
+  const uint8_t quote_bit = 64;
+  encoded[1] |= quote_bit;
+  assert(!source_snapshot_deserialize(&snapshot, encoded, length));
+  assert(snapshot.stages[0].quote == SOURCE_BACKQUOTE_INHERITED);
   source_snapshot_clear(&snapshot);
   source_cursor_clear(&cursor);
 }

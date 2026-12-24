@@ -1512,3 +1512,269 @@ F
                                                                             end: (here_document_end
                                                                               (here_document_end_text))))))))))))))))))))))))))))))))))))))
     separator: (newline_list)))
+
+==================
+A hash right after an operator in a substitution candidate begins a comment that ends before the counted closer
+:cst
+==================
+echo $((echo a)#b) "$((echo a);#)" $((echo a)&#"b)")c ${u:-$((echo a)#(b))c)}
+echo $((echo a)#b
+echo c) $((cat <<E
+x
+E
+)#b)
+
+---
+
+0:0  - 6:0    program
+0:0  - 6:0      commands: complete_commands
+0:0  - 0:77       command: complete_command
+0:0  - 0:77         body: list
+0:0  - 0:77           and_or: and_or
+0:0  - 0:77             pipeline: pipeline
+0:0  - 0:77               pipe_sequence
+0:0  - 0:77                 command: command
+0:0  - 0:77                   body: simple_command
+0:0  - 0:4                      name: word
+0:0  - 0:4                        literal `echo`
+0:5  - 0:18                     argument: word
+0:5  - 0:18                       command_substitution
+0:5  - 0:6                          "$"
+0:6  - 0:7                          "("
+0:7  - 0:17                         body: command_substitution_body
+0:7  - 0:15                           complete_commands
+0:7  - 0:15                             command: complete_command
+0:7  - 0:15                               body: list
+0:7  - 0:15                                 and_or: and_or
+0:7  - 0:15                                   pipeline: pipeline
+0:7  - 0:15                                     pipe_sequence
+0:7  - 0:15                                       command: command
+0:7  - 0:15                                         body: compound_command
+0:7  - 0:15                                           subshell
+0:7  - 0:8                                              "("
+0:8  - 0:14                                             body: compound_list
+0:8  - 0:14                                               body: term
+0:8  - 0:14                                                 and_or: and_or
+0:8  - 0:14                                                   pipeline: pipeline
+0:8  - 0:14                                                     pipe_sequence
+0:8  - 0:14                                                       command: command
+0:8  - 0:14                                                         body: simple_command
+0:8  - 0:12                                                           name: word
+0:8  - 0:12                                                             literal `echo`
+0:13 - 0:14                                                           argument: word
+0:13 - 0:14                                                             literal `a`
+0:14 - 0:15                                             ")"
+0:15 - 0:17                           comment
+0:15 - 0:16                             "#"
+0:16 - 0:17                             comment_text `b`
+0:17 - 0:18                         ")"
+0:19 - 0:34                     argument: word
+0:19 - 0:34                       double_quoted
+0:19 - 0:20                         "\""
+0:20 - 0:33                         command_substitution
+0:20 - 0:21                           "$"
+0:21 - 0:22                           "("
+0:22 - 0:32                           body: command_substitution_body
+0:22 - 0:31                             complete_commands
+0:22 - 0:31                               command: complete_command
+0:22 - 0:30                                 body: list
+0:22 - 0:30                                   and_or: and_or
+0:22 - 0:30                                     pipeline: pipeline
+0:22 - 0:30                                       pipe_sequence
+0:22 - 0:30                                         command: command
+0:22 - 0:30                                           body: compound_command
+0:22 - 0:30                                             subshell
+0:22 - 0:23                                               "("
+0:23 - 0:29                                               body: compound_list
+0:23 - 0:29                                                 body: term
+0:23 - 0:29                                                   and_or: and_or
+0:23 - 0:29                                                     pipeline: pipeline
+0:23 - 0:29                                                       pipe_sequence
+0:23 - 0:29                                                         command: command
+0:23 - 0:29                                                           body: simple_command
+0:23 - 0:27                                                             name: word
+0:23 - 0:27                                                               literal `echo`
+0:28 - 0:29                                                             argument: word
+0:28 - 0:29                                                               literal `a`
+0:29 - 0:30                                               ")"
+0:30 - 0:31                                 terminator: separator_op
+0:30 - 0:31                                   ";"
+0:31 - 0:32                             comment
+0:31 - 0:32                               "#"
+0:32 - 0:33                           ")"
+0:33 - 0:34                         "\""
+0:35 - 0:53                     argument: word
+0:35 - 0:52                       command_substitution
+0:35 - 0:36                         "$"
+0:36 - 0:37                         "("
+0:37 - 0:51                         body: command_substitution_body
+0:37 - 0:46                           complete_commands
+0:37 - 0:46                             command: complete_command
+0:37 - 0:45                               body: list
+0:37 - 0:45                                 and_or: and_or
+0:37 - 0:45                                   pipeline: pipeline
+0:37 - 0:45                                     pipe_sequence
+0:37 - 0:45                                       command: command
+0:37 - 0:45                                         body: compound_command
+0:37 - 0:45                                           subshell
+0:37 - 0:38                                             "("
+0:38 - 0:44                                             body: compound_list
+0:38 - 0:44                                               body: term
+0:38 - 0:44                                                 and_or: and_or
+0:38 - 0:44                                                   pipeline: pipeline
+0:38 - 0:44                                                     pipe_sequence
+0:38 - 0:44                                                       command: command
+0:38 - 0:44                                                         body: simple_command
+0:38 - 0:42                                                           name: word
+0:38 - 0:42                                                             literal `echo`
+0:43 - 0:44                                                           argument: word
+0:43 - 0:44                                                             literal `a`
+0:44 - 0:45                                             ")"
+0:45 - 0:46                               terminator: separator_op
+0:45 - 0:46                                 "&"
+0:46 - 0:51                           comment
+0:46 - 0:47                             "#"
+0:47 - 0:51                             comment_text `\"b)\"`
+0:51 - 0:52                         ")"
+0:52 - 0:53                       literal `c`
+0:54 - 0:77                     argument: word
+0:54 - 0:77                       parameter_expansion
+0:54 - 0:55                         "$"
+0:55 - 0:56                         "{"
+0:56 - 0:57                         parameter: variable_name `u`
+0:57 - 0:59                         operator: parameter_value_operator `:-`
+0:59 - 0:76                         word: parameter_word
+0:59 - 0:74                           command_substitution
+0:59 - 0:60                             "$"
+0:60 - 0:61                             "("
+0:61 - 0:73                             body: command_substitution_body
+0:61 - 0:69                               complete_commands
+0:61 - 0:69                                 command: complete_command
+0:61 - 0:69                                   body: list
+0:61 - 0:69                                     and_or: and_or
+0:61 - 0:69                                       pipeline: pipeline
+0:61 - 0:69                                         pipe_sequence
+0:61 - 0:69                                           command: command
+0:61 - 0:69                                             body: compound_command
+0:61 - 0:69                                               subshell
+0:61 - 0:62                                                 "("
+0:62 - 0:68                                                 body: compound_list
+0:62 - 0:68                                                   body: term
+0:62 - 0:68                                                     and_or: and_or
+0:62 - 0:68                                                       pipeline: pipeline
+0:62 - 0:68                                                         pipe_sequence
+0:62 - 0:68                                                           command: command
+0:62 - 0:68                                                             body: simple_command
+0:62 - 0:66                                                               name: word
+0:62 - 0:66                                                                 literal `echo`
+0:67 - 0:68                                                               argument: word
+0:67 - 0:68                                                                 literal `a`
+0:68 - 0:69                                                 ")"
+0:69 - 0:73                               comment
+0:69 - 0:70                                 "#"
+0:70 - 0:73                                 comment_text `(b)`
+0:73 - 0:74                             ")"
+0:74 - 0:76                           literal `c)`
+0:76 - 0:77                         "}"
+0:77 - 1:0        separator: newline_list
+0:77 - 1:0          "\n"
+1:0  - 5:4        command: complete_command
+1:0  - 5:4          body: list
+1:0  - 5:4            and_or: and_or
+1:0  - 5:4              pipeline: pipeline
+1:0  - 5:4                pipe_sequence
+1:0  - 5:4                  command: command
+1:0  - 5:4                    body: simple_command
+1:0  - 1:4                      name: word
+1:0  - 1:4                        literal `echo`
+1:5  - 2:7                      argument: word
+1:5  - 2:7                        command_substitution
+1:5  - 1:6                          "$"
+1:6  - 1:7                          "("
+1:7  - 2:6                          body: command_substitution_body
+1:7  - 2:6                            complete_commands
+1:7  - 1:15                             command: complete_command
+1:7  - 1:15                               body: list
+1:7  - 1:15                                 and_or: and_or
+1:7  - 1:15                                   pipeline: pipeline
+1:7  - 1:15                                     pipe_sequence
+1:7  - 1:15                                       command: command
+1:7  - 1:15                                         body: compound_command
+1:7  - 1:15                                           subshell
+1:7  - 1:8                                              "("
+1:8  - 1:14                                             body: compound_list
+1:8  - 1:14                                               body: term
+1:8  - 1:14                                                 and_or: and_or
+1:8  - 1:14                                                   pipeline: pipeline
+1:8  - 1:14                                                     pipe_sequence
+1:8  - 1:14                                                       command: command
+1:8  - 1:14                                                         body: simple_command
+1:8  - 1:12                                                           name: word
+1:8  - 1:12                                                             literal `echo`
+1:13 - 1:14                                                           argument: word
+1:13 - 1:14                                                             literal `a`
+1:14 - 1:15                                             ")"
+1:15 - 2:0                              separator: newline_list
+1:15 - 1:17                               comment
+1:15 - 1:16                                 "#"
+1:16 - 1:17                                 comment_text `b`
+1:17 - 2:0                                "\n"
+2:0  - 2:6                              command: complete_command
+2:0  - 2:6                                body: list
+2:0  - 2:6                                  and_or: and_or
+2:0  - 2:6                                    pipeline: pipeline
+2:0  - 2:6                                      pipe_sequence
+2:0  - 2:6                                        command: command
+2:0  - 2:6                                          body: simple_command
+2:0  - 2:4                                            name: word
+2:0  - 2:4                                              literal `echo`
+2:5  - 2:6                                            argument: word
+2:5  - 2:6                                              literal `c`
+2:6  - 2:7                          ")"
+2:8  - 5:4                      argument: word
+2:8  - 5:4                        command_substitution
+2:8  - 2:9                          "$"
+2:9  - 2:10                         "("
+2:10 - 5:3                          body: command_substitution_body
+2:10 - 5:1                            complete_commands
+2:10 - 5:1                              command: complete_command
+2:10 - 5:1                                body: list
+2:10 - 5:1                                  and_or: and_or
+2:10 - 5:1                                    pipeline: pipeline
+2:10 - 5:1                                      pipe_sequence
+2:10 - 5:1                                        command: command
+2:10 - 5:1                                          body: compound_command
+2:10 - 5:1                                            subshell
+2:10 - 2:11                                             "("
+2:11 - 5:0                                              body: compound_list
+2:11 - 5:0                                                body: term
+2:11 - 2:18                                                 and_or: and_or
+2:11 - 2:18                                                   pipeline: pipeline
+2:11 - 2:18                                                     pipe_sequence
+2:11 - 2:18                                                       command: command
+2:11 - 2:18                                                         body: simple_command
+2:11 - 2:14                                                           name: word
+2:11 - 2:14                                                             literal `cat`
+2:15 - 2:18                                                           redirect: io_redirect
+2:15 - 2:18                                                             body: io_here
+2:15 - 2:17                                                               operator: dless `<<`
+2:17 - 2:18                                                               end: here_end
+2:17 - 2:18                                                                 word: word
+2:17 - 2:18                                                                   literal `E`
+2:18 - 5:0                                                  separator: separator
+2:18 - 5:0                                                    newlines: newline_list
+2:18 - 5:0                                                      here_document_sequence
+2:18 - 3:0                                                        line_end: here_document_line_end
+2:18 - 2:19                                                         `\n`
+3:0  - 5:0                                                        document: here_document
+3:0  - 4:0                                                          body: here_document_body
+3:0  - 3:1                                                            here_document_text `x`
+4:0  - 5:0                                                          end: here_document_end
+4:0  - 4:1                                                            here_document_end_text `E`
+5:0  - 5:1                                              ")"
+5:1  - 5:3                            comment
+5:1  - 5:2                              "#"
+5:2  - 5:3                              comment_text `b`
+5:3  - 5:4                          ")"
+5:4  - 6:0        separator: newline_list
+5:4  - 6:0          "\n"

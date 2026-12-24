@@ -5,7 +5,6 @@
 #include "tree_sitter/parser.h"
 
 #define SOURCE_BACKQUOTE_BOUNDARY INT32_C(0x110000)
-/* Tree-sitter reserves -1 for undecodable bytes. */
 #define LOOKAHEAD_END INT32_MIN
 
 struct NativeInput {

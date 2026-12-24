@@ -3101,19 +3101,19 @@ Name enumeration still requires a valid command substitution
 Name enumeration prefixes keep stars and end at operators
 :cst
 ==================
-: ${!x*y*} ${!x*!x@} ${!x[a:b]*} ${!x~*} ${!x[1]:-*} ${!-*}
+: ${!x*y*} ${!x*!x@} ${!x[a:b]*} ${!x~*} ${!x[1]:-*} ${!-*} ${!~x*}
 
 ---
 
 0:0  - 1:0    program
 0:0  - 1:0      commands: complete_commands
-0:0  - 0:59       command: complete_command
-0:0  - 0:59         body: list
-0:0  - 0:59           and_or: and_or
-0:0  - 0:59             pipeline: pipeline
-0:0  - 0:59               pipe_sequence
-0:0  - 0:59                 command: command
-0:0  - 0:59                   body: simple_command
+0:0  - 0:67       command: complete_command
+0:0  - 0:67         body: list
+0:0  - 0:67           and_or: and_or
+0:0  - 0:67             pipeline: pipeline
+0:0  - 0:67               pipe_sequence
+0:0  - 0:67                 command: command
+0:0  - 0:67                   body: simple_command
 0:0  - 0:1                      name: word
 0:0  - 0:1                        literal `:`
 0:2  - 0:10                     argument: word
@@ -3148,9 +3148,11 @@ Name enumeration prefixes keep stars and end at operators
 0:33 - 0:34                         "$"
 0:34 - 0:35                         "{"
 0:35 - 0:36                         operator: parameter_indirection_operator `!`
-0:36 - 0:38                         prefix: parameter_name_prefix
-0:36 - 0:38                           literal `x~`
-0:38 - 0:39                         operator: parameter_names_operator `*`
+0:36 - 0:37                         parameter: variable_name `x`
+0:37 - 0:39                         parameter_case_conversion
+0:37 - 0:38                           operator: parameter_case_operator `~`
+0:38 - 0:39                           pattern: parameter_pattern
+0:38 - 0:39                             pattern_star_source `*`
 0:39 - 0:40                         "}"
 0:41 - 0:52                     argument: word
 0:41 - 0:52                       parameter_expansion
@@ -3177,8 +3179,19 @@ Name enumeration prefixes keep stars and end at operators
 0:57 - 0:58                         word: parameter_word
 0:57 - 0:58                           pattern_star_source `*`
 0:58 - 0:59                         "}"
-0:59 - 1:0        separator: newline_list
-0:59 - 1:0          "\n"
+0:60 - 0:67                     argument: word
+0:60 - 0:67                       parameter_expansion
+0:60 - 0:61                         "$"
+0:61 - 0:62                         "{"
+0:62 - 0:63                         parameter: special_parameter `!`
+0:63 - 0:66                         parameter_case_conversion
+0:63 - 0:64                           operator: parameter_case_operator `~`
+0:64 - 0:66                           pattern: parameter_pattern
+0:64 - 0:65                             literal `x`
+0:65 - 0:66                             pattern_star_source `*`
+0:66 - 0:67                         "}"
+0:67 - 1:0        separator: newline_list
+0:67 - 1:0          "\n"
 
 ==================
 Name enumeration leaves the backslash before its final operator in the prefix

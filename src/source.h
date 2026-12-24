@@ -24,6 +24,12 @@ enum SourceStageKind {
   SOURCE_STRIP_LEADING_TABS,
 };
 
+enum SourceBackquoteQuote {
+  SOURCE_BACKQUOTE_PLAIN,
+  SOURCE_BACKQUOTE_QUOTED,
+  SOURCE_BACKQUOTE_INHERITED,
+};
+
 struct SourceOrigin {
   int64_t start;
   int64_t end;
@@ -39,8 +45,8 @@ struct SourceCharacter {
 
 struct SourceStage {
   enum SourceStageKind kind;
+  enum SourceBackquoteQuote quote;
   bool disabled;
-  bool quoted;
   bool at_line_start;
   bool has_pending;
   struct SourceCharacter pending;
@@ -88,6 +94,15 @@ struct SourceCursor {
   bool ended;
   bool failed;
 };
+
+static inline bool
+source_backquote_escapes(enum SourceBackquoteQuote quote, int32_t value) {
+  if (quote == SOURCE_BACKQUOTE_INHERITED) return value != '"';
+  return value == '\\' ||
+    value == '$' ||
+    value == 96 ||
+    (quote == SOURCE_BACKQUOTE_QUOTED && value == '"');
+}
 
 static inline struct SourceStage source_stage(enum SourceStageKind kind) {
   struct SourceStage stage = {
@@ -376,10 +391,7 @@ static inline bool source_feed_stage(
     }
     if (
       stage->kind == SOURCE_BACKQUOTE_DECODE &&
-      (character.value == '\\' ||
-        character.value == '$' ||
-        character.value == 96 ||
-        (stage->quoted && character.value == '"'))
+      source_backquote_escapes(stage->quote, character.value)
     ) {
       character.origin.start = pending.origin.start;
       return source_feed_stage(cursor, index + 1, character);
@@ -659,14 +671,16 @@ static inline bool source_snapshot_serialize(
   }
   for (size_t index = 0; index < snapshot->stage_count; index += 1) {
     const struct SourceStage *stage = &snapshot->stages[index];
-    uint8_t flags = (stage->disabled ? 1 : 0) |
-      (stage->quoted ? 2 : 0) |
-      (stage->at_line_start ? 4 : 0) |
-      (stage->has_pending ? 8 : 0) |
-      (stage->has_pending && stage->pending.physical_tail ? 16 : 0);
+    unsigned flags = (stage->disabled ? 1 : 0) |
+      (stage->at_line_start ? 2 : 0) |
+      (stage->has_pending ? 4 : 0) |
+      (stage->has_pending && stage->pending.physical_tail ? 8 : 0) |
+      ((unsigned)stage->quote << 4);
     if (
       stage->kind < SOURCE_REMOVE_CONTINUATIONS ||
       stage->kind > SOURCE_STRIP_LEADING_TABS ||
+      stage->quote < SOURCE_BACKQUOTE_PLAIN ||
+      stage->quote > SOURCE_BACKQUOTE_INHERITED ||
       !source_write_unsigned(
         data,
         capacity,
@@ -739,8 +753,8 @@ static inline bool source_snapshot_deserialize(
     if (
       !source_read_unsigned(data, length, &position, &flags) ||
       (flags & 3) > SOURCE_STRIP_LEADING_TABS ||
-      flags > 127 ||
-      ((flags & 64) != 0 && (flags & 32) == 0)
+      (flags >> 6) > SOURCE_BACKQUOTE_INHERITED ||
+      ((flags & 32) != 0 && (flags & 16) == 0)
     ) {
       valid = false;
       break;
@@ -749,9 +763,9 @@ static inline bool source_snapshot_deserialize(
     stage->kind = (enum SourceStageKind)(flags & 3);
     flags >>= 2;
     stage->disabled = (flags & 1) != 0;
-    stage->quoted = (flags & 2) != 0;
-    stage->at_line_start = (flags & 4) != 0;
-    stage->has_pending = (flags & 8) != 0;
+    stage->at_line_start = (flags & 2) != 0;
+    stage->has_pending = (flags & 4) != 0;
+    stage->quote = (enum SourceBackquoteQuote)(flags >> 4);
     if (stage->has_pending) {
       int64_t *positions[] = {
         &stage->pending.origin.start,
@@ -771,7 +785,7 @@ static inline bool source_snapshot_deserialize(
       }
       stage->pending.value = '\\';
       stage->pending.boundary_stage = SIZE_MAX;
-      stage->pending.physical_tail = (flags & 16) != 0;
+      stage->pending.physical_tail = (flags & 8) != 0;
       if (
         next.ended ||
         stage->disabled ||

@@ -2575,3 +2575,12 @@ E
             (here_document_text))
           end: (here_document_end
             (here_document_end_text)))))))
+
+==================
+A delimiter with leading tabs does not end a tab-stripping here document before a substitution closer
+:error
+==================
+: "$(cat <<-'	x'
+	x)"
+
+---

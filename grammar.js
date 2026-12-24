@@ -43,12 +43,13 @@ const sourceToken = ($, begin, kind, suffix) => {
   return $[`${begin.name}_${suffix}`];
 };
 const regexSourceParts = ($) => [
-  alias($._ere_source_group_expression, $.ere_expression),
-  $._regex_source_group,
+  alias($.ere_source_group_expression, $.ere_expression),
   $._regex_bash_part,
   $.regex_source_fragment,
   physical($, $._ere_source_bar, "|"),
 ];
+const regexSourceRun = ($) =>
+  repeat1(choice(...regexSourceParts($), $.ere_dupl_symbol));
 
 const ereCount = ($) =>
   choice(
@@ -97,6 +98,13 @@ const ARITHMETIC_BINARY_LEVELS = [
   "additive",
   "multiplicative",
   "power",
+];
+const ARITHMETIC_INFIX_KINDS = [
+  "comma",
+  "assignment",
+  "question",
+  "colon",
+  ...ARITHMETIC_BINARY_LEVELS,
 ];
 
 const PATTERN_PRECEDENCE = {
@@ -168,19 +176,11 @@ const PHYSICAL_RULES = {
   _dollar_dq_dollar: "$",
   _ere_bar: "|",
   _ere_source_bar: "|",
-  _ere_star: "*",
-  _ere_plus: "+",
-  _ere_question: "?",
   _ere_wildcard_begin: ".",
   _ere_left_anchor_begin: "^",
   _ere_right_anchor_begin: "$",
-  _ere_bracket_open: "[",
-  _ere_bracket_close: "]",
   _ere_negation: "^",
-  _ere_hyphen: "-",
   _ere_literal_hyphen: "-",
-  _ere_interval_open: "{",
-  _ere_interval_close: "}",
   _ere_comma: ",",
   _ere_class_open: "[",
   _ere_collating_open: "[",
@@ -189,16 +189,9 @@ const PHYSICAL_RULES = {
   _ere_dot: ".",
   _ere_equal: "=",
   _ere_compound_close: "]",
-  _ere_range_end_hyphen: "-",
-  _regex_open: "(",
-  _regex_close: ")",
   _array_assignment_open: "(",
   _array_assignment_close: ")",
   _arithmetic_command_open: "(",
-  _process_in_start: "<",
-  _process_out_start: ">",
-  _extglob_open: "(",
-  _extglob_close: ")",
   _extglob_bar: "|",
   _current_shell_open: "{",
   _reply_open: "{",
@@ -206,7 +199,6 @@ const PHYSICAL_RULES = {
   _subscript_open: "[",
   _arithmetic_subscript_open: "[",
   _subscript_close: "]",
-  _brace_open: "{",
   _brace_close: "}",
   _brace_comma: ",",
   _brace_literal_open: "{",
@@ -238,6 +230,44 @@ const PHYSICAL_RULES = {
   _assignment_tilde_start: "~",
   _parameter_tilde_start: "~",
   _for_semicolon: ";",
+  _punct_right_bracket: "]",
+  _pattern_special_left_bracket: "[",
+  _punct_equals: "=",
+  _punct_dot: ".",
+  _punct_colon: ":",
+  _pattern_character_class_end_colon: ":",
+  _parameter_close: "}",
+};
+const PHYSICAL_FIELD_RULES = {
+  direction: { _process_in_start: "<", _process_out_start: ">" },
+  opening: {
+    _extglob_open: "(",
+    _word_pattern_bracket_open: "[",
+    _parameter_pattern_bracket_open: "[",
+    _brace_open: "{",
+    _hex_escape_open: "{",
+    _regex_open: "(",
+    _ere_interval_open: "{",
+    _ere_bracket_open: "[",
+  },
+  closing: {
+    _extglob_close: ")",
+    _punct_right_bracket: "]",
+    _brace_close: "}",
+    _hex_escape_close: "}",
+    _regex_close: ")",
+    _ere_interval_close: "}",
+    _ere_bracket_close: "]",
+  },
+  operator: {
+    _punct_less: "<",
+    _punct_greater: ">",
+    _ere_star: "*",
+    _ere_plus: "+",
+    _ere_question: "?",
+    _ere_hyphen: "-",
+  },
+  end: { _ere_range_end_hyphen: "-" },
 };
 const physicalSource = ($, token, decorate = (character) => character) =>
   seq(
@@ -247,33 +277,40 @@ const physicalSource = ($, token, decorate = (character) => character) =>
     ),
     decorate(sourceToken($, token, "physical", "character")),
   );
+const physicalRule = (name, fieldName) =>
+  fieldName === undefined ? `${name}_physical` : `${name}_${fieldName}`;
+const physicalCharacter = (spelling, fieldName) => (source) =>
+  fieldName === undefined
+    ? alias(source, spelling)
+    : field(fieldName, alias(source, spelling));
 const physical = ($, token, spelling, fieldName) => {
   if (token.type === "CHOICE") {
     return choice(
       ...token.members.map((begin) => physical($, begin, spelling, fieldName)),
     );
   }
-  const character = (source) => alias(source, spelling);
-  if (fieldName !== undefined) {
-    return physicalSource($, token, (source) =>
-      field(fieldName, character(source)),
-    );
-  }
-  if (token.type === "SYMBOL" && Object.hasOwn(PHYSICAL_RULES, token.name)) {
-    if (PHYSICAL_RULES[token.name] !== spelling) {
-      throw new Error(`${token.name} is spelled ${PHYSICAL_RULES[token.name]}`);
+  const spellings =
+    fieldName === undefined ? PHYSICAL_RULES : PHYSICAL_FIELD_RULES[fieldName];
+  if (token.type === "SYMBOL" && Object.hasOwn(spellings, token.name)) {
+    if (spellings[token.name] !== spelling) {
+      throw new Error(`${token.name} is spelled ${spellings[token.name]}`);
     }
-    return $[`${token.name}_physical`];
+    return $[physicalRule(token.name, fieldName)];
   }
-  return physicalSource($, token, character);
+  return physicalSource($, token, physicalCharacter(spelling, fieldName));
 };
+const physicalRuleSet = (spellings, fieldName) =>
+  Object.entries(spellings).map(([name, spelling]) => [
+    physicalRule(name, fieldName),
+    ($) => physicalSource($, $[name], physicalCharacter(spelling, fieldName)),
+  ]);
 const physicalRules = () =>
-  Object.fromEntries(
-    Object.entries(PHYSICAL_RULES).map(([name, spelling]) => [
-      `${name}_physical`,
-      ($) => physicalSource($, $[name], (source) => alias(source, spelling)),
-    ]),
-  );
+  Object.fromEntries([
+    ...physicalRuleSet(PHYSICAL_RULES),
+    ...Object.entries(PHYSICAL_FIELD_RULES).flatMap(([fieldName, spellings]) =>
+      physicalRuleSet(spellings, fieldName),
+    ),
+  ]);
 const quotedLiterals = ($, single = $.single_quoted) => [
   single,
   $.double_quoted,
@@ -387,7 +424,7 @@ const arithmeticRules = (prefix = "arithmetic") => {
   const expression = ($) => $[`_${prefix}_expression`];
   const reference = ($) => $[`_${prefix}_reference`];
   const operator = ($, kind) =>
-    alias($[`_arithmetic_${kind}_operator_lexeme`], $[`${prefix}_operator`]);
+    alias($[`arithmetic_${kind}_operator_lexeme`], $[`${prefix}_operator`]);
   const segment = ($, kind) =>
     arithmeticOperatorSegment(
       $,
@@ -395,7 +432,14 @@ const arithmeticRules = (prefix = "arithmetic") => {
       operator($, kind),
     );
   const sourcePart = ($) => $[`_${prefix}_source_part`];
+  const infix = ($, kind) => $[`_${prefix}_${kind}_infix`];
   return {
+    ...Object.fromEntries(
+      ARITHMETIC_INFIX_KINDS.map((kind) => [
+        `_${prefix}_${kind}_infix`,
+        ($) => seq(segment($, kind), arithmeticOperandLayout($)),
+      ]),
+    ),
     [`_${prefix}_expression`]: ($) =>
       choice(
         $[`${prefix}_sequence_expression`],
@@ -419,8 +463,7 @@ const arithmeticRules = (prefix = "arithmetic") => {
         0,
         seq(
           field("left", expression($)),
-          segment($, "comma"),
-          arithmeticOperandLayout($),
+          infix($, "comma"),
           field("right", expression($)),
         ),
       ),
@@ -429,8 +472,7 @@ const arithmeticRules = (prefix = "arithmetic") => {
         1,
         seq(
           field("left", reference($)),
-          segment($, "assignment"),
-          arithmeticOperandLayout($),
+          infix($, "assignment"),
           field("right", expression($)),
         ),
       ),
@@ -439,11 +481,9 @@ const arithmeticRules = (prefix = "arithmetic") => {
         2,
         seq(
           field("condition", expression($)),
-          segment($, "question"),
-          arithmeticOperandLayout($),
+          infix($, "question"),
           field("consequence", expression($)),
-          segment($, "colon"),
-          arithmeticOperandLayout($),
+          infix($, "colon"),
           field("alternative", expression($)),
         ),
       ),
@@ -455,8 +495,7 @@ const arithmeticRules = (prefix = "arithmetic") => {
             index + 3,
             seq(
               field("left", expression($)),
-              segment($, level),
-              arithmeticOperandLayout($),
+              infix($, level),
               field("right", expression($)),
             ),
           ),
@@ -482,7 +521,7 @@ const arithmeticRules = (prefix = "arithmetic") => {
             "subscript",
             candidate
               ? $.array_subscript
-              : alias($._arithmetic_subscript, $.array_subscript),
+              : alias($.arithmetic_subscript, $.array_subscript),
           ),
         ),
       ),
@@ -504,10 +543,10 @@ const arithmeticRules = (prefix = "arithmetic") => {
         lexical($, $._arithmetic_number_begin),
         seq(field("prefix", $.base_prefix), $.number_digits),
         seq(
-          field("prefix", alias($._explicit_base_prefix, $.base_prefix)),
-          alias($._explicit_base_digits, $.number_digits),
+          field("prefix", alias($.explicit_base_prefix, $.base_prefix)),
+          alias($.explicit_base_digits, $.number_digits),
         ),
-        field("prefix", alias($._bare_base_prefix_source, $.base_prefix)),
+        field("prefix", alias($.bare_base_prefix_source, $.base_prefix)),
       ),
     [`${prefix}_variable`]: ($) => lexical($, $._arithmetic_variable_begin),
     [fragment]: ($) => lexical($, $._arithmetic_source_fragment_begin),
@@ -1060,7 +1099,7 @@ const patternBracketList = ($, member, initialRange) =>
           "member",
           choice(
             alias(
-              $._pattern_initial_right_bracket,
+              $.pattern_initial_right_bracket,
               $.pattern_bracket_character_source,
             ),
             initialRange,
@@ -1083,13 +1122,14 @@ const patternInitialBracketRange = ($, endpoint) =>
   patternBracketRange(
     $,
     endpoint,
-    alias($._pattern_initial_right_bracket, $.pattern_bracket_character_source),
+    alias($.pattern_initial_right_bracket, $.pattern_bracket_character_source),
   );
 
 const patternBracketFamily = (kind, specials, opener, collating) => {
   const name = (part) => `_${kind}_pattern_${part}`;
   const character = ($) =>
     alias($[name("bracket_character")], $.pattern_bracket_character_source);
+  const initialRange = `${kind}_pattern_initial_bracket_range`;
   return {
     [name("bracket_expression")]: ($) =>
       patternBracketExpression($, $[name("bracket_prefix")]),
@@ -1103,7 +1143,7 @@ const patternBracketFamily = (kind, specials, opener, collating) => {
       patternBracketList(
         $,
         $[name("bracket_member")],
-        alias($[name("initial_bracket_range")], $.pattern_bracket_range_source),
+        alias($[initialRange], $.pattern_bracket_range_source),
       ),
     [name("bracket_member")]: ($) =>
       choice(
@@ -1113,7 +1153,7 @@ const patternBracketFamily = (kind, specials, opener, collating) => {
       ),
     [name("bracket_range")]: ($) =>
       patternBracketRange($, $[name("bracket_range_endpoint")]),
-    [name("initial_bracket_range")]: ($) =>
+    [initialRange]: ($) =>
       patternInitialBracketRange($, $[name("bracket_range_endpoint")]),
     [name("bracket_range_endpoint")]: ($) =>
       choice(...patternBracketPlainAtoms($, character($)), collating($)),
@@ -1157,7 +1197,7 @@ export default grammar({
 
     _unmatchable: () => token(seq(/[\s\S]/, /[^\s\S]/)),
 
-    _arithmetic_unary_operator_lexeme: lexeme(
+    arithmetic_unary_operator_lexeme: lexeme(
       "_arithmetic_unary_operator_begin",
     ),
 
@@ -1173,9 +1213,9 @@ export default grammar({
 
     _dgreat_lexeme: lexeme("_dgreat_begin"),
 
-    _dless_operator_lexeme: lexeme("_dless_operator_begin"),
+    dless: lexeme("_dless_operator_begin"),
 
-    _dlessdash_operator_lexeme: lexeme("_dlessdash_operator_begin"),
+    dlessdash: lexeme("_dlessdash_operator_begin"),
 
     _quoted_here_document_end_text_lexeme: lexeme(
       "_quoted_here_document_end_text_begin",
@@ -1212,15 +1252,15 @@ export default grammar({
         ),
       ),
 
-    _arithmetic_question_operator_lexeme: lexeme(
+    arithmetic_question_operator_lexeme: lexeme(
       "_arithmetic_question_operator_begin",
     ),
 
-    _arithmetic_colon_operator_lexeme: lexeme(
+    arithmetic_colon_operator_lexeme: lexeme(
       "_arithmetic_colon_operator_begin",
     ),
 
-    _arithmetic_assignment_operator_lexeme: lexeme(
+    arithmetic_assignment_operator_lexeme: lexeme(
       "_arithmetic_assignment_operator_begin",
     ),
 
@@ -1293,13 +1333,13 @@ export default grammar({
         field("timing", alias($._empty_timing, $.timing)),
       ),
     timing: ($) => seq($._time_keyword_source, optional($._timing_options)),
-    _empty_time_keyword_lexeme: lexeme("_empty_time_keyword_begin"),
+    empty_time_keyword_lexeme: lexeme("_empty_time_keyword_begin"),
     _empty_timing: ($) =>
       seq(
         wholeSource(
           $,
           $._empty_time_keyword_begin,
-          $._empty_time_keyword_lexeme,
+          $.empty_time_keyword_lexeme,
           $.time_keyword,
         ),
         optional($._timing_options),
@@ -1355,12 +1395,12 @@ export default grammar({
             optional($._horizontal_layout),
             $._redirectable_compound_command,
           ),
-          field("body", alias($._coproc_simple_command, $.simple_command)),
+          field("body", alias($.coproc_simple_command, $.simple_command)),
           $._redirectable_compound_command,
         ),
       ),
 
-    _coproc_simple_command: ($) =>
+    coproc_simple_command: ($) =>
       choice(
         $._coproc_raw_command,
         $._prefixed_command,
@@ -1671,8 +1711,8 @@ export default grammar({
     case_list: ($) =>
       choice(
         $._case_list,
-        field("item", alias($._case_item_ns, $.case_item)),
-        seq($._case_list, field("item", alias($._case_item_ns, $.case_item))),
+        field("item", alias($.case_item_ns, $.case_item)),
+        seq($._case_list, field("item", alias($.case_item_ns, $.case_item))),
       ),
 
     _case_list: ($) => repeat1(field("item", $.case_item)),
@@ -1685,7 +1725,7 @@ export default grammar({
         physical($, $._punct_right_parenthesis, ")"),
       ),
 
-    _case_item_ns: ($) =>
+    case_item_ns: ($) =>
       seq(
         $._case_item_header,
         choice(
@@ -1766,8 +1806,8 @@ export default grammar({
         field("name", alias($._raw_command_word, $.word)),
         optional($._raw_command_suffix),
       ),
-    _raw_command_word: ($) => alias($._raw_command_name, $.literal),
-    _raw_command_name: lexeme("_raw_command_name_begin"),
+    _raw_command_word: ($) => alias($.raw_command_name, $.literal),
+    raw_command_name: lexeme("_raw_command_name_begin"),
     _raw_command_suffix: ($) =>
       separatedSuffix(
         $,
@@ -1844,8 +1884,8 @@ export default grammar({
         physical($, $._io_variable_close, "}"),
       ),
     io_number: lexeme("_io_number_begin"),
-    _descriptor_close: ($) => alias($._descriptor_close_literal, $.literal),
-    _descriptor_close_literal: lexeme("_descriptor_close_begin"),
+    _descriptor_close: ($) => alias($.descriptor_close_literal, $.literal),
+    descriptor_close_literal: lexeme("_descriptor_close_begin"),
     _file_operator: ($) =>
       choice(
         physical($, $._punct_less, "<", "operator"),
@@ -1886,19 +1926,15 @@ export default grammar({
     clobber: lexeme("_clobber_begin"),
     io_here: ($) =>
       choice(
+        hereDocumentRedirect($, $.dless, $.here_end),
         hereDocumentRedirect(
           $,
-          alias($._dless_operator_lexeme, $.dless),
-          $.here_end,
-        ),
-        hereDocumentRedirect(
-          $,
-          alias($._dlessdash_operator_lexeme, $.dlessdash),
-          alias($._here_end_strip, $.here_end),
+          $.dlessdash,
+          alias($.here_end_strip, $.here_end),
         ),
       ),
     here_end: ($) => hereEnd($, $._here_end_begin),
-    _here_end_strip: ($) => hereEnd($, $._here_end_strip_begin),
+    here_end_strip: ($) => hereEnd($, $._here_end_strip_begin),
 
     _here_end_source_word: ($) =>
       seq(
@@ -2063,7 +2099,8 @@ export default grammar({
       ),
 
     variable_name: lexeme("_variable_name_begin"),
-    assignment_value: ($) => prec.right($._assignment_source_word),
+    assignment_value: ($) =>
+      seq($._assignment_source_word, $._assignment_value_end),
 
     _assignment_source_word: ($) =>
       repeat1(
@@ -2248,7 +2285,7 @@ export default grammar({
       patternBracketList(
         $,
         $._pattern_bracket_member,
-        alias($._pattern_initial_bracket_range, $.pattern_bracket_range_source),
+        alias($.pattern_initial_bracket_range, $.pattern_bracket_range_source),
       ),
 
     _pattern_bracket_member: ($) =>
@@ -2261,7 +2298,7 @@ export default grammar({
     pattern_bracket_range_source: ($) =>
       patternBracketRange($, $._pattern_bracket_range_endpoint),
 
-    _pattern_initial_bracket_range: ($) =>
+    pattern_initial_bracket_range: ($) =>
       patternInitialBracketRange($, $._pattern_bracket_range_endpoint),
 
     _pattern_bracket_range_endpoint: ($) =>
@@ -2290,7 +2327,7 @@ export default grammar({
       patternCharacterClassSource(
         $,
         alias(
-          $._parameter_pattern_character_class_content_source,
+          $.parameter_pattern_character_class_content_source,
           $.pattern_character_class_content_source,
         ),
       ),
@@ -2298,7 +2335,7 @@ export default grammar({
     pattern_character_class_content_source: lexeme(
       "_pattern_class_content_begin",
     ),
-    _parameter_pattern_character_class_content_source: lexeme(
+    parameter_pattern_character_class_content_source: lexeme(
       "_parameter_pattern_class_content_begin",
     ),
 
@@ -2479,11 +2516,11 @@ export default grammar({
       seq(
         $._brace_sequence_start,
         field("start", $.brace_endpoint),
-        alias($._brace_separator, $.brace_sequence_separator),
+        $.brace_sequence_separator,
         field("end", $.brace_endpoint),
         optional(
           seq(
-            alias($._brace_separator, $.brace_sequence_separator),
+            $.brace_sequence_separator,
             field("increment", $.brace_increment),
           ),
         ),
@@ -2495,7 +2532,7 @@ export default grammar({
     _signed_brace_number: ($) =>
       seq(field("sign", $.brace_sign), $.number_digits),
     brace_sign: lexeme("_brace_sign_begin"),
-    _brace_separator: lexeme("_brace_separator_begin"),
+    brace_sequence_separator: lexeme("_brace_separator_begin"),
 
     double_quote_text: lexeme("_double_quote_text_begin"),
 
@@ -2628,15 +2665,15 @@ export default grammar({
       "_parameter_replacement_reference_begin",
     ),
     parameter_case_operator: lexeme("_parameter_case_begin"),
-    _arithmetic_comma_operator_lexeme: lexeme(
+    arithmetic_comma_operator_lexeme: lexeme(
       "_arithmetic_comma_operator_begin",
     ),
-    _arithmetic_update_operator_lexeme: lexeme(
+    arithmetic_update_operator_lexeme: lexeme(
       "_arithmetic_update_operator_begin",
     ),
-    _parameter_transform_lexeme: lexeme("_parameter_transform_begin"),
-    _substring_separator_lexeme: lexeme("_substring_separator_begin"),
-    _replacement_separator_lexeme: lexeme("_replacement_separator_begin"),
+    parameter_transformation_operator: lexeme("_parameter_transform_begin"),
+    parameter_substring_separator: lexeme("_substring_separator_begin"),
+    parameter_replacement_separator: lexeme("_replacement_separator_begin"),
     parameter_indirection_operator: lexeme("_parameter_indirection_begin"),
     parameter_names_operator: lexeme("_parameter_names_begin"),
     _parameter_names_indirection_operator: lexeme(
@@ -2653,10 +2690,7 @@ export default grammar({
           field("offset", $.substring_source),
           seq(
             optional(field("offset", $.substring_source)),
-            alias(
-              $._substring_separator_lexeme,
-              $.parameter_substring_separator,
-            ),
+            $.parameter_substring_separator,
             optional(field("length", $.substring_source)),
           ),
         ),
@@ -2670,10 +2704,7 @@ export default grammar({
         optional(field("pattern", $.parameter_pattern)),
         optional(
           seq(
-            alias(
-              $._replacement_separator_lexeme,
-              $.parameter_replacement_separator,
-            ),
+            $.parameter_replacement_separator,
             optional(field("replacement", $.parameter_word)),
           ),
         ),
@@ -2685,13 +2716,7 @@ export default grammar({
       ),
     parameter_transformation: ($) =>
       seq(
-        field(
-          "operator",
-          alias(
-            $._parameter_transform_lexeme,
-            $.parameter_transformation_operator,
-          ),
-        ),
+        field("operator", $.parameter_transformation_operator),
         field("transformation", $.parameter_transformation_code),
       ),
     parameter_transformation_code: lexeme("_parameter_transform_code_begin"),
@@ -2771,9 +2796,7 @@ export default grammar({
     backquote_substitution: ($) => backquoteSubstitution($, $._backquote_start),
     _double_quoted_backquote_substitution: ($) =>
       backquoteSubstitution($, $._double_quoted_backquote_start),
-    backquote_substitution_body: ($) => $._substitution_body,
-
-    _substitution_body: ($) =>
+    backquote_substitution_body: ($) =>
       prec.left(substitutionCommandsBody($, $._horizontal_layout)),
 
     _arithmetic_expansion_start: ($) =>
@@ -2784,13 +2807,13 @@ export default grammar({
 
     conditional_command: ($) =>
       seq(
-        alias($._conditional_open, $.conditional_open),
+        $.conditional_open,
         optional($._linebreak_layout),
         conditionalOperand($, "condition"),
-        alias($._conditional_close, $.conditional_close),
+        $.conditional_close,
       ),
-    _conditional_open: lexeme("_conditional_open_begin"),
-    _conditional_close: lexeme("_conditional_close_begin"),
+    conditional_open: lexeme("_conditional_open_begin"),
+    conditional_close: lexeme("_conditional_close_begin"),
     _conditional_word: ($) =>
       seq($._conditional_word_start, $._case_word, $._conditional_word_end),
     _conditional_expression: ($) =>
@@ -2923,7 +2946,7 @@ export default grammar({
         optional(field("body", $._regex_expression)),
         physical($, $._regex_close, ")", "closing"),
       ),
-    _ere_source_group_expression: ($) =>
+    ere_source_group_expression: ($) =>
       prec.right(
         seq($._ere_group, repeat(field("quantifier", $.ere_dupl_symbol))),
       ),
@@ -2986,17 +3009,33 @@ export default grammar({
         optional(field("expression", $._regex_expression)),
         $._regex_source_group_end,
       ),
+    _regex_source_groups: ($) =>
+      prec.right(
+        -1,
+        seq(
+          $._regex_source_group,
+          optional(regexSourceRun($)),
+          optional($._regex_source_groups),
+        ),
+      ),
     regex_source_expression: ($) =>
       prec.right(
         -1,
-        repeat1(choice(...regexSourceParts($), $.ere_dupl_symbol)),
+        choice(
+          seq(regexSourceRun($), optional($._regex_source_groups)),
+          $._regex_source_groups,
+        ),
       ),
     _regex_following_source_expression: ($) =>
       prec.right(
         -1,
-        seq(
-          choice(...regexSourceParts($)),
-          repeat(choice(...regexSourceParts($), $.ere_dupl_symbol)),
+        choice(
+          seq(
+            choice(...regexSourceParts($)),
+            optional(regexSourceRun($)),
+            optional($._regex_source_groups),
+          ),
+          $._regex_source_groups,
         ),
       ),
     regex_source_fragment: lexeme("_ere_fragment_begin"),
@@ -3022,25 +3061,25 @@ export default grammar({
     _ere_initial_term: ($) =>
       choice(
         alias($._ere_initial_single, $.single_expression),
-        alias($._ere_initial_range, $.range_expression),
+        alias($.ere_initial_range, $.range_expression),
       ),
     _ere_initial_single: ($) => alias($._ere_initial_end, $.end_range),
-    _ere_initial_range: ($) =>
+    ere_initial_range: ($) =>
       seq(
-        alias($._ere_initial_start, $.start_range),
+        alias($.ere_initial_start, $.start_range),
         choice(
           field("end", $.end_range),
           physical($, $._ere_range_end_hyphen, "-", "end"),
         ),
       ),
-    _ere_initial_start: ($) =>
+    ere_initial_start: ($) =>
       seq(
         field("start", alias($._ere_initial_end, $.end_range)),
         physical($, $._ere_hyphen, "-", "operator"),
       ),
     _ere_initial_end: ($) =>
-      alias($._ere_initial_character, $.collating_element_single),
-    _ere_initial_character: ($) =>
+      alias($.ere_initial_character, $.collating_element_single),
+    ere_initial_character: ($) =>
       choice(
         lexical($, $._ere_initial_close_begin),
         lexical($, $._ere_initial_hyphen),
@@ -3222,9 +3261,9 @@ export default grammar({
 
     base_prefix: ($) => lexical($, $._base_prefix_begin),
     number_digits: ($) => lexical($, $._number_digits_begin),
-    _explicit_base_prefix: lexeme("_explicit_base_prefix_begin"),
-    _explicit_base_digits: lexeme("_explicit_base_digits_begin"),
-    _bare_base_prefix_source: ($) => lexical($, $._bare_base_prefix_begin),
+    explicit_base_prefix: lexeme("_explicit_base_prefix_begin"),
+    explicit_base_digits: lexeme("_explicit_base_digits_begin"),
+    bare_base_prefix_source: ($) => lexical($, $._bare_base_prefix_begin),
     arithmetic_expansion: ($) =>
       choice(
         arithmeticExpansion($, $._arithmetic_expansion_body),
@@ -3240,14 +3279,14 @@ export default grammar({
         $._arithmetic_expansion_start,
         $._arithmetic_source_expansion_start,
       ),
-    _arithmetic_subscript: ($) =>
+    arithmetic_subscript: ($) =>
       arraySubscript($, $._arithmetic_subscript_open),
     _arithmetic_source_operator_lexeme: lexeme(
       "_arithmetic_source_operator_begin",
     ),
     ...Object.fromEntries(
       ARITHMETIC_BINARY_LEVELS.map((level) => [
-        `_arithmetic_${level}_operator_lexeme`,
+        `arithmetic_${level}_operator_lexeme`,
         ($) => lexical($, $[`_arithmetic_${level}_operator_begin`]),
       ]),
     ),
@@ -3263,7 +3302,7 @@ export default grammar({
         ),
       ),
 
-    _pattern_initial_right_bracket: lexeme(
+    pattern_initial_right_bracket: lexeme(
       "_pattern_initial_right_bracket_begin",
     ),
 
