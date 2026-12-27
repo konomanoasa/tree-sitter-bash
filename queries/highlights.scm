@@ -2177,15 +2177,15 @@
 
 [
   (conditional_open
-    !fragment) @punctuation.bracket
+    "[" @punctuation.bracket)
   (conditional_open
     fragment: (lexeme_fragment) @punctuation.bracket)
   (conditional_close
-    !fragment) @punctuation.bracket
+    "]" @punctuation.bracket)
   (conditional_close
     fragment: (lexeme_fragment) @punctuation.bracket)
   (arithmetic_for_open
-    !fragment) @punctuation.bracket
+    "(" @punctuation.bracket)
   (arithmetic_for_open
     fragment: (lexeme_fragment) @punctuation.bracket)
 ]

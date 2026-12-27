@@ -13440,8 +13440,7 @@ static bool emit_escape_run(
 }
 
 static bool emit_text_run(
-  size_t remaining,
-  bool punctuation,
+  size_t limit,
   struct SourceCursor *cursor,
   TSLexer *lexer,
   enum Token *symbol,
@@ -13465,10 +13464,7 @@ static bool emit_text_run(
     }
     if (interruption) return true;
   } while (
-    *count < remaining &&
-    lexer->lookahead != '\\' &&
-    lexer->lookahead != '\n' &&
-    !punctuation
+    *count < limit && lexer->lookahead != '\\' && lexer->lookahead != '\n'
   );
   return true;
 }
@@ -13507,9 +13503,12 @@ static bool emit_physical_run(
     accepted = emit_escape_run(emission, cursor, lexer, symbol);
     count = 1;
   } else {
+    bool single_character = punctuation ||
+      emission->symbol == CONDITIONAL_OPEN_BEGIN ||
+      emission->symbol == CONDITIONAL_CLOSE_BEGIN ||
+      emission->symbol == FOR_ARITHMETIC_OPEN;
     accepted = emit_text_run(
-      emission->remaining,
-      punctuation,
+      single_character ? 1 : emission->remaining,
       cursor,
       lexer,
       symbol,

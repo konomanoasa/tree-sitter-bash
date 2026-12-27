@@ -253,7 +253,9 @@ Nested literal braces close before the brace list across bracket and extglob can
 0:0  - 2:4                  command: command
 0:0  - 2:4                    body: compound_command
 0:0  - 2:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 2:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -348,7 +350,9 @@ Nested literal braces close before the brace list across bracket and extglob can
 1:47 - 2:0                                  separator: newline_list
 1:47 - 2:0                                    "\n"
 2:0  - 2:1                              ")"
-2:2  - 2:4                        conditional_close `]]`
+2:2  - 2:4                        conditional_close
+2:2  - 2:3                          "]"
+2:3  - 2:4                          "]"
 2:4  - 3:0        separator: newline_list
 2:4  - 3:0          "\n"
 
@@ -372,7 +376,9 @@ Extglob operators end bracket candidates before a crossing brace expansion
 0:0  - 2:4                  command: command
 0:0  - 2:4                    body: compound_command
 0:0  - 2:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 2:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -415,7 +421,9 @@ Extglob operators end bracket candidates before a crossing brace expansion
 1:16 - 2:0                                  separator: newline_list
 1:16 - 2:0                                    "\n"
 2:0  - 2:1                              ")"
-2:2  - 2:4                        conditional_close `]]`
+2:2  - 2:4                        conditional_close
+2:2  - 2:3                          "]"
+2:3  - 2:4                          "]"
 2:4  - 3:0        separator: newline_list
 2:4  - 3:0          "\n"
 
@@ -1494,7 +1502,9 @@ Brace separators split crossing bracket and extglob source
 0:0  - 2:4                  command: command
 0:0  - 2:4                    body: compound_command
 0:0  - 2:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 2:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -1575,7 +1585,9 @@ Brace separators split crossing bracket and extglob source
 1:50 - 2:0                                  separator: newline_list
 1:50 - 2:0                                    "\n"
 2:0  - 2:1                              ")"
-2:2  - 2:4                        conditional_close `]]`
+2:2  - 2:4                        conditional_close
+2:2  - 2:3                          "]"
+2:3  - 2:4                          "]"
 2:4  - 3:0        separator: newline_list
 2:4  - 3:0          "\n"
 
@@ -1599,7 +1611,9 @@ The extglob literal runs preserve process substitutions and tilde payload slashe
 0:0  - 2:4                  command: command
 0:0  - 2:4                    body: compound_command
 0:0  - 2:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 2:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -1696,7 +1710,9 @@ The extglob literal runs preserve process substitutions and tilde payload slashe
 1:39 - 2:0                                  separator: newline_list
 1:39 - 2:0                                    "\n"
 2:0  - 2:1                              ")"
-2:2  - 2:4                        conditional_close `]]`
+2:2  - 2:4                        conditional_close
+2:2  - 2:3                          "]"
+2:3  - 2:4                          "]"
 2:4  - 3:0        separator: newline_list
 2:4  - 3:0          "\n"
 
@@ -1830,7 +1846,9 @@ x=[{a,b}]; case @({a,b}) in [{a,b}]) :;; esac; [[ x == @({a,b}) ]]; : ${v/@({a,b
 0:0  - 2:4                  command: command
 0:0  - 2:4                    body: compound_command
 0:0  - 2:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 2:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -1914,7 +1932,9 @@ x=[{a,b}]; case @({a,b}) in [{a,b}]) :;; esac; [[ x == @({a,b}) ]]; : ${v/@({a,b
 1:47 - 1:66                                           command: command
 1:47 - 1:66                                             body: compound_command
 1:47 - 1:66                                               conditional_command
-1:47 - 1:49                                                 conditional_open `[[`
+1:47 - 1:49                                                 conditional_open
+1:47 - 1:48                                                   "["
+1:48 - 1:49                                                   "["
 1:50 - 1:63                                                 condition: conditional_binary_expression
 1:50 - 1:51                                                   left: word
 1:50 - 1:51                                                     literal `x`
@@ -1926,7 +1946,9 @@ x=[{a,b}]; case @({a,b}) in [{a,b}]) :;; esac; [[ x == @({a,b}) ]]; : ${v/@({a,b
 1:57 - 1:62                                                       alternative: extglob_alternative
 1:57 - 1:62                                                         literal `{a,b}`
 1:62 - 1:63                                                       ")"
-1:64 - 1:66                                                 conditional_close `]]`
+1:64 - 1:66                                                 conditional_close
+1:64 - 1:65                                                   "]"
+1:65 - 1:66                                                   "]"
 1:66 - 1:67                                     separator: separator_op
 1:66 - 1:67                                       ";"
 1:68 - 1:86                                     and_or: and_or
@@ -1958,7 +1980,9 @@ x=[{a,b}]; case @({a,b}) in [{a,b}]) :;; esac; [[ x == @({a,b}) ]]; : ${v/@({a,b
 1:86 - 2:0                                  separator: newline_list
 1:86 - 2:0                                    "\n"
 2:0  - 2:1                              ")"
-2:2  - 2:4                        conditional_close `]]`
+2:2  - 2:4                        conditional_close
+2:2  - 2:3                          "]"
+2:3  - 2:4                          "]"
 2:4  - 3:0        separator: newline_list
 2:4  - 3:0          "\n"
 
@@ -2260,7 +2284,9 @@ Nested braces retain bracket member range endpoint and class fields
 0:0  - 2:4                  command: command
 0:0  - 2:4                    body: compound_command
 0:0  - 2:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 2:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -2365,7 +2391,9 @@ Nested braces retain bracket member range endpoint and class fields
 1:65 - 2:0                                  separator: newline_list
 1:65 - 2:0                                    "\n"
 2:0  - 2:1                              ")"
-2:2  - 2:4                        conditional_close `]]`
+2:2  - 2:4                        conditional_close
+2:2  - 2:3                          "]"
+2:3  - 2:4                          "]"
 2:4  - 3:0        separator: newline_list
 2:4  - 3:0          "\n"
 
@@ -2389,7 +2417,9 @@ Quotes escapes substitutions and nested braces protect their own separators
 0:0  - 2:4                  command: command
 0:0  - 2:4                    body: compound_command
 0:0  - 2:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 2:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -2507,7 +2537,9 @@ Quotes escapes substitutions and nested braces protect their own separators
 1:65 - 2:0                                  separator: newline_list
 1:65 - 2:0                                    "\n"
 2:0  - 2:1                              ")"
-2:2  - 2:4                        conditional_close `]]`
+2:2  - 2:4                        conditional_close
+2:2  - 2:3                          "]"
+2:3  - 2:4                          "]"
 2:4  - 3:0        separator: newline_list
 2:4  - 3:0          "\n"
 
@@ -2531,7 +2563,9 @@ Brace crossings flatten an extglob while balanced nested groups survive
 0:0  - 2:4                  command: command
 0:0  - 2:4                    body: compound_command
 0:0  - 2:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 2:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -2601,7 +2635,9 @@ Brace crossings flatten an extglob while balanced nested groups survive
 1:38 - 2:0                                  separator: newline_list
 1:38 - 2:0                                    "\n"
 2:0  - 2:1                              ")"
-2:2  - 2:4                        conditional_close `]]`
+2:2  - 2:4                        conditional_close
+2:2  - 2:3                          "]"
+2:3  - 2:4                          "]"
 2:4  - 3:0        separator: newline_list
 2:4  - 3:0          "\n"
 
@@ -2625,7 +2661,9 @@ Brace alternatives retain lexical word extents across pattern boundaries
 0:0  - 2:4                  command: command
 0:0  - 2:4                    body: compound_command
 0:0  - 2:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 2:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -2725,7 +2763,9 @@ Brace alternatives retain lexical word extents across pattern boundaries
 1:65 - 2:0                                  separator: newline_list
 1:65 - 2:0                                    "\n"
 2:0  - 2:1                              ")"
-2:2  - 2:4                        conditional_close `]]`
+2:2  - 2:4                        conditional_close
+2:2  - 2:3                          "]"
+2:3  - 2:4                          "]"
 2:4  - 3:0        separator: newline_list
 2:4  - 3:0          "\n"
 
@@ -2963,7 +3003,9 @@ Brackets and extglob patterns in later alternatives keep the literal brace group
 0:0  - 3:4                  command: command
 0:0  - 3:4                    body: compound_command
 0:0  - 3:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 3:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -3160,7 +3202,9 @@ Brackets and extglob patterns in later alternatives keep the literal brace group
 2:42 - 3:0                                  separator: newline_list
 2:42 - 3:0                                    "\n"
 3:0  - 3:1                              ")"
-3:2  - 3:4                        conditional_close `]]`
+3:2  - 3:4                        conditional_close
+3:2  - 3:3                          "]"
+3:3  - 3:4                          "]"
 3:4  - 4:0        separator: newline_list
 3:4  - 4:0          "\n"
 
@@ -3184,7 +3228,9 @@ The first alternative reads literal brace groups across brackets and extglob pat
 0:0  - 2:4                  command: command
 0:0  - 2:4                    body: compound_command
 0:0  - 2:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 2:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -3300,7 +3346,9 @@ The first alternative reads literal brace groups across brackets and extglob pat
 1:61 - 2:0                                  separator: newline_list
 1:61 - 2:0                                    "\n"
 2:0  - 2:1                              ")"
-2:2  - 2:4                        conditional_close `]]`
+2:2  - 2:4                        conditional_close
+2:2  - 2:3                          "]"
+2:3  - 2:4                          "]"
 2:4  - 3:0        separator: newline_list
 2:4  - 3:0          "\n"
 
@@ -3324,7 +3372,9 @@ A bracket that holds an extglob pattern keeps the literal brace groups that pair
 0:0  - 2:4                  command: command
 0:0  - 2:4                    body: compound_command
 0:0  - 2:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 2:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -3406,6 +3456,8 @@ A bracket that holds an extglob pattern keeps the literal brace groups that pair
 1:49 - 2:0                                  separator: newline_list
 1:49 - 2:0                                    "\n"
 2:0  - 2:1                              ")"
-2:2  - 2:4                        conditional_close `]]`
+2:2  - 2:4                        conditional_close
+2:2  - 2:3                          "]"
+2:3  - 2:4                          "]"
 2:4  - 3:0        separator: newline_list
 2:4  - 3:0          "\n"

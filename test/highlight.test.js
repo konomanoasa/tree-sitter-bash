@@ -9,6 +9,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
+import bash from "@konomanoasa/tree-sitter-bash";
+import Parser from "tree-sitter";
 import {
   createTreeSitter,
   grammars,
@@ -1421,6 +1423,46 @@ const cases = [
     ],
   },
 ];
+
+test("paired delimiters capture each bracket or inherited fragment at its own range", () => {
+  const parser = new Parser();
+  parser.setLanguage(bash);
+  const query = new Parser.Query(bash, bash.HIGHLIGHTS_QUERY);
+  for (const [type, source, symbol] of [
+    ["conditional_open", "[[ x ]]", "["],
+    ["conditional_close", "[[ x ]]", "]"],
+    ["arithmetic_for_open", "for ((;;)); do :; done", "("],
+  ]) {
+    const split = source.replace(
+      symbol.repeat(2),
+      `${symbol}\\\nbody\nE\n${symbol}`,
+    );
+    for (const [input, leaf] of [
+      [source, symbol],
+      [`: "$(cat <<E)"; ${split}`, "lexeme_fragment"],
+    ]) {
+      const root = parser.parse(input).rootNode;
+      assert.equal(root.hasError, false, input);
+      const owner = root.descendantsOfType(type)[0];
+      assert.deepEqual(
+        query
+          .captures(owner)
+          .filter(({ name }) => name === "punctuation.bracket")
+          .map(({ node }) => [
+            node.type,
+            node.text,
+            node.startIndex,
+            node.endIndex,
+          ]),
+        [
+          [leaf, symbol, owner.startIndex, owner.startIndex + 1],
+          [leaf, symbol, owner.endIndex - 1, owner.endIndex],
+        ],
+        input,
+      );
+    }
+  }
+});
 
 test("continued command and argument captures retain physical ranges", () => {
   const source = "ec\\\nho ab\\\ncd\n";

@@ -506,7 +506,9 @@ for (($'a;))';$"b;))";$'c\'')); do :; done
 0:0  - 0:42                   body: compound_command
 0:0  - 0:42                     arithmetic_for_clause
 0:0  - 0:3                        for_keyword `for`
-0:4  - 0:6                        arithmetic_for_open `((`
+0:4  - 0:6                        arithmetic_for_open
+0:4  - 0:5                          "("
+0:5  - 0:6                          "("
 0:6  - 0:13                       initializer: arithmetic_source_expression
 0:6  - 0:13                         dollar_single_quoted
 0:6  - 0:7                            "$"
@@ -568,7 +570,9 @@ for ((i=0;i<2;i++)); do :; done
 0:0  - 0:31                   body: compound_command
 0:0  - 0:31                     arithmetic_for_clause
 0:0  - 0:3                        for_keyword `for`
-0:4  - 0:6                        arithmetic_for_open `((`
+0:4  - 0:6                        arithmetic_for_open
+0:4  - 0:5                          "("
+0:5  - 0:6                          "("
 0:6  - 0:9                        initializer: arithmetic_assignment_expression
 0:6  - 0:7                          left: arithmetic_variable `i`
 0:7  - 0:8                          operator: arithmetic_operator `=`
@@ -622,7 +626,9 @@ for ((;;)) do break; done
 0:0  - 0:25                   body: compound_command
 0:0  - 0:25                     arithmetic_for_clause
 0:0  - 0:3                        for_keyword `for`
-0:4  - 0:6                        arithmetic_for_open `((`
+0:4  - 0:6                        arithmetic_for_open
+0:4  - 0:5                          "("
+0:5  - 0:6                          "("
 0:6  - 0:7                        ";"
 0:7  - 0:8                        ";"
 0:8  - 0:9                        ")"
@@ -667,7 +673,9 @@ a; };0;)); do break; done
 0:0  - 3:25                   body: compound_command
 0:0  - 3:25                     arithmetic_for_clause
 0:0  - 0:3                        for_keyword `for`
-0:4  - 0:6                        arithmetic_for_open `((`
+0:4  - 0:6                        arithmetic_for_open
+0:4  - 0:5                          "("
+0:5  - 0:6                          "("
 0:6  - 3:4                        initializer: current_shell_substitution
 0:6  - 0:7                          "$"
 0:7  - 0:8                          "{"

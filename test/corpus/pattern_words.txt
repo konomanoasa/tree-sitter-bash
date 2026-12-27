@@ -791,7 +791,9 @@ a[ ]@(x|y) arg; x@(a|b) arg; f+ () { :; }
 0:0  - 2:4                  command: command
 0:0  - 2:4                    body: compound_command
 0:0  - 2:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 2:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -880,7 +882,9 @@ a[ ]@(x|y) arg; x@(a|b) arg; f+ () { :; }
 1:41 - 2:0                                  separator: newline_list
 1:41 - 2:0                                    "\n"
 2:0  - 2:1                              ")"
-2:2  - 2:4                        conditional_close `]]`
+2:2  - 2:4                        conditional_close
+2:2  - 2:3                          "]"
+2:3  - 2:4                          "]"
 2:4  - 3:0        separator: newline_list
 2:4  - 3:0          "\n"
 

@@ -505,7 +505,9 @@ ERE ordinary characters retain individual UTF-8 source ranges
 0:0  - 0:24                 command: command
 0:0  - 0:24                   body: compound_command
 0:0  - 0:24                     conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 0:21                       condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -525,7 +527,9 @@ ERE ordinary characters retain individual UTF-8 source ranges
 0:18 - 0:21                               ere_expression
 0:18 - 0:21                                 operand: one_char_or_coll_elem_ere
 0:18 - 0:21                                   ordinary_character `日`
-0:22 - 0:24                       conditional_close `]]`
+0:22 - 0:24                       conditional_close
+0:22 - 0:23                         "]"
+0:23 - 0:24                         "]"
 0:24 - 1:0        separator: newline_list
 0:24 - 1:0          "\n"
 
@@ -871,7 +875,9 @@ ERE groups remain structured immediately after opaque source
 0:0  - 0:30                 command: command
 0:0  - 0:30                   body: compound_command
 0:0  - 0:30                     conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 0:27                       condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -914,7 +920,9 @@ ERE groups remain structured immediately after opaque source
 0:25 - 0:26                                     operand: one_char_or_coll_elem_ere
 0:25 - 0:26                                       ordinary_character `c`
 0:26 - 0:27                               ")"
-0:28 - 0:30                       conditional_close `]]`
+0:28 - 0:30                       conditional_close
+0:28 - 0:29                         "]"
+0:29 - 0:30                         "]"
 0:30 - 1:0        separator: newline_list
 0:30 - 1:0          "\n"
 
@@ -936,7 +944,9 @@ Empty regex operands end before a conditional conjunction and group close
 0:0  - 0:21                 command: command
 0:0  - 0:21                   body: compound_command
 0:0  - 0:21                     conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 0:18                       condition: conditional_and_expression
 0:3  - 0:8                          left: conditional_binary_expression
 0:3  - 0:4                            left: word
@@ -952,7 +962,9 @@ Empty regex operands end before a conditional conjunction and group close
 0:14 - 0:16                             operator: conditional_regex_operator `=~`
 0:17 - 0:17                             right: regex_operand
 0:17 - 0:18                           ")"
-0:19 - 0:21                       conditional_close `]]`
+0:19 - 0:21                       conditional_close
+0:19 - 0:20                         "]"
+0:20 - 0:21                         "]"
 0:21 - 1:0        separator: newline_list
 0:21 - 1:0          "\n"
 
@@ -1248,7 +1260,9 @@ ERE groups, brackets and interval payloads retain embedded Bash source
 0:0  - 0:41                 command: command
 0:0  - 0:41                   body: compound_command
 0:0  - 0:41                     conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 0:38                       condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -1305,7 +1319,9 @@ ERE groups, brackets and interval payloads retain embedded Bash source
 0:35 - 0:36                                       parameter: variable_name `n`
 0:36 - 0:37                                       "}"
 0:37 - 0:38                                   "}"
-0:39 - 0:41                       conditional_close `]]`
+0:39 - 0:41                       conditional_close
+0:39 - 0:40                         "]"
+0:40 - 0:41                         "]"
 0:41 - 1:0        separator: newline_list
 0:41 - 1:0          "\n"
 
@@ -1390,7 +1406,9 @@ ERE hierarchy owns static repetition, intervals and code point leaves
 0:0  - 0:45                 command: command
 0:0  - 0:45                   body: compound_command
 0:0  - 0:45                     conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 0:42                       condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -1460,7 +1478,9 @@ ERE hierarchy owns static repetition, intervals and code point leaves
 0:40 - 0:41                                   "."
 0:41 - 0:42                               ere_expression
 0:41 - 0:42                                 "$"
-0:43 - 0:45                       conditional_close `]]`
+0:43 - 0:45                       conditional_close
+0:43 - 0:44                         "]"
+0:44 - 0:45                         "]"
 0:45 - 1:0        separator: newline_list
 0:45 - 1:0          "\n"
 
@@ -1482,7 +1502,9 @@ Opaque ERE source and following repetitions are not single atoms
 0:0  - 0:27                 command: command
 0:0  - 0:27                   body: compound_command
 0:0  - 0:27                     conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 0:24                       condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -1505,7 +1527,9 @@ Opaque ERE source and following repetitions are not single atoms
 0:21 - 0:23                             escaped_character `\\.`
 0:23 - 0:24                             ere_dupl_symbol
 0:23 - 0:24                               "+"
-0:25 - 0:27                       conditional_close `]]`
+0:25 - 0:27                       conditional_close
+0:25 - 0:26                         "]"
+0:26 - 0:27                         "]"
 0:27 - 1:0        separator: newline_list
 0:27 - 1:0          "\n"
 
@@ -1527,7 +1551,9 @@ ERE delimiter probes preserve process substitution payloads
 0:0  - 0:60                 command: command
 0:0  - 0:60                   body: compound_command
 0:0  - 0:60                     conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 0:57                       condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -1635,7 +1661,9 @@ ERE delimiter probes preserve process substitution payloads
 0:54 - 0:55                                                           literal `1`
 0:55 - 0:56                                       ")"
 0:56 - 0:57                                   "}"
-0:58 - 0:60                       conditional_close `]]`
+0:58 - 0:60                       conditional_close
+0:58 - 0:59                         "]"
+0:59 - 0:60                         "]"
 0:60 - 1:0        separator: newline_list
 0:60 - 1:0          "\n"
 
@@ -1657,7 +1685,9 @@ The process ID parameter before a single quote in an ERE group leaves the quote 
 0:0  - 0:43                 command: command
 0:0  - 0:43                   body: compound_command
 0:0  - 0:43                     conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 0:40                       condition: conditional_and_expression
 0:3  - 0:18                         left: conditional_binary_expression
 0:3  - 0:4                            left: word
@@ -1714,7 +1744,9 @@ The process ID parameter before a single quote in an ERE group leaves the quote 
 0:38 - 0:39                                   ")"
 0:39 - 0:40                                 ere_expression
 0:39 - 0:40                                   "$"
-0:41 - 0:43                       conditional_close `]]`
+0:41 - 0:43                       conditional_close
+0:41 - 0:42                         "]"
+0:42 - 0:43                         "]"
 0:43 - 1:0        separator: newline_list
 0:43 - 1:0          "\n"
 
@@ -1736,7 +1768,9 @@ Characters outside a class name stay fragments and count toward the operand pare
 0:0  - 0:67                 command: command
 0:0  - 0:67                   body: compound_command
 0:0  - 0:67                     conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 0:64                       condition: conditional_or_expression
 0:3  - 0:34                         left: conditional_binary_expression
 0:3  - 0:4                            left: word
@@ -1840,6 +1874,8 @@ Characters outside a class name stay fragments and count toward the operand pare
 0:61 - 0:62                                                     ":"
 0:62 - 0:63                                                     "]"
 0:63 - 0:64                                         "]"
-0:65 - 0:67                       conditional_close `]]`
+0:65 - 0:67                       conditional_close
+0:65 - 0:66                         "]"
+0:66 - 0:67                         "]"
 0:67 - 1:0        separator: newline_list
 0:67 - 1:0          "\n"

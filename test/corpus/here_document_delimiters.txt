@@ -1325,7 +1325,9 @@ printf after
 0:0  - 5:4                  command: command
 0:0  - 5:4                    body: compound_command
 0:0  - 5:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 5:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -1393,7 +1395,9 @@ printf after
 4:12 - 5:0                                  separator: newline_list
 4:12 - 5:0                                    "\n"
 5:0  - 5:1                              ")"
-5:2  - 5:4                        conditional_close `]]`
+5:2  - 5:4                        conditional_close
+5:2  - 5:3                          "]"
+5:3  - 5:4                          "]"
 5:4  - 6:0        separator: newline_list
 5:4  - 6:0          "\n"
 
@@ -2540,7 +2544,9 @@ printf after
 0:0  - 5:4                  command: command
 0:0  - 5:4                    body: compound_command
 0:0  - 5:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 5:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -2607,7 +2613,9 @@ printf after
 4:12 - 5:0                                  separator: newline_list
 4:12 - 5:0                                    "\n"
 5:0  - 5:1                              ")"
-5:2  - 5:4                        conditional_close `]]`
+5:2  - 5:4                        conditional_close
+5:2  - 5:3                          "]"
+5:3  - 5:4                          "]"
 5:4  - 6:0        separator: newline_list
 5:4  - 6:0          "\n"
 
@@ -2634,7 +2642,9 @@ printf after
 0:0  - 5:4                  command: command
 0:0  - 5:4                    body: compound_command
 0:0  - 5:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 5:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -2702,7 +2712,9 @@ printf after
 4:12 - 5:0                                  separator: newline_list
 4:12 - 5:0                                    "\n"
 5:0  - 5:1                              ")"
-5:2  - 5:4                        conditional_close `]]`
+5:2  - 5:4                        conditional_close
+5:2  - 5:3                          "]"
+5:3  - 5:4                          "]"
 5:4  - 6:0        separator: newline_list
 5:4  - 6:0          "\n"
 
@@ -3198,7 +3210,9 @@ printf after
 0:0  - 5:4                  command: command
 0:0  - 5:4                    body: compound_command
 0:0  - 5:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 5:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -3268,7 +3282,9 @@ printf after
 4:12 - 5:0                                  separator: newline_list
 4:12 - 5:0                                    "\n"
 5:0  - 5:1                              ")"
-5:2  - 5:4                        conditional_close `]]`
+5:2  - 5:4                        conditional_close
+5:2  - 5:3                          "]"
+5:3  - 5:4                          "]"
 5:4  - 6:0        separator: newline_list
 5:4  - 6:0          "\n"
 
@@ -4810,7 +4826,9 @@ ${v:-x}
 0:0  - 7:4                  command: command
 0:0  - 7:4                    body: compound_command
 0:0  - 7:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 7:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -4910,7 +4928,9 @@ ${v:-x}
 6:2  - 7:0                                  separator: newline_list
 6:2  - 7:0                                    "\n"
 7:0  - 7:1                              ")"
-7:2  - 7:4                        conditional_close `]]`
+7:2  - 7:4                        conditional_close
+7:2  - 7:3                          "]"
+7:3  - 7:4                          "]"
 7:4  - 8:0        separator: newline_list
 7:4  - 8:0          "\n"
 

@@ -410,20 +410,24 @@ static void test_recovery_preserves_reserved_tokens_and_separator_layout(void) {
     );
     assert(lexer.lexer.result_symbol == cases[index].begin);
     assert(lexer.mark == 0);
-    char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-    unsigned state_length = snapshot(&scanner, state);
-    tree_sitter_bash_external_scanner_deserialize(
-      &scanner,
-      state,
-      state_length
-    );
-    init_mock_lexer(&lexer, source, length);
-    assert(
-      tree_sitter_bash_external_scanner_scan(&scanner, &lexer.lexer, valid)
-    );
-    assert(lexer.lexer.result_symbol == cases[index].source_token);
-    assert(lexer.mark == cases[index].end);
-    assert(!scanner.emission.active);
+    size_t end = cases[index].end;
+    size_t width = cases[index].begin == CONDITIONAL_CLOSE_BEGIN ? 1 : end;
+    for (size_t offset = 0; offset < end; offset += width) {
+      char state[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
+      unsigned state_length = snapshot(&scanner, state);
+      tree_sitter_bash_external_scanner_deserialize(
+        &scanner,
+        state,
+        state_length
+      );
+      init_mock_lexer(&lexer, source + offset, length - offset);
+      assert(
+        tree_sitter_bash_external_scanner_scan(&scanner, &lexer.lexer, valid)
+      );
+      assert(lexer.lexer.result_symbol == cases[index].source_token);
+      assert(lexer.mark == width);
+      assert(scanner.emission.active == (offset + width < end));
+    }
     assert(scanner.context_count == 0);
     clear_scanner(&scanner);
   }

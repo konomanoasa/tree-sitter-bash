@@ -120,6 +120,12 @@ const lexical = ($, begin, fragments = $._fragmented_lexeme) =>
 
 const lexeme = (begin) => ($) => lexical($, $[begin]);
 
+const pairedDelimiter = (begin, character) => ($) => {
+  const start = $[begin];
+  const bracket = alias(sourceToken($, start, "lexical", "piece"), character);
+  return seq(start, choice(seq(bracket, bracket), $._fragmented_lexeme));
+};
+
 const wholeLexical = ($, begin, decorate = (source) => source) =>
   seq(optional(begin), decorate(sourceToken($, begin, "lexical", "whole")));
 
@@ -1943,12 +1949,14 @@ export default grammar({
         $._brace_word_end,
       ),
     _fragmented_lexeme: ($) =>
+      seq($._fragmented_lexeme_prefix, $._fragmented_lexeme_end),
+    // Only the end marker can follow this rule, regardless of the enclosing word.
+    _fragmented_lexeme_prefix: ($) =>
       seq(
         $._fragmented_lexeme_begin,
         repeat1(
           choice(field("fragment", $.lexeme_fragment), inheritedDocument($)),
         ),
-        $._fragmented_lexeme_end,
       ),
     _fragmented_layout: ($) =>
       seq(
@@ -2812,8 +2820,8 @@ export default grammar({
         conditionalOperand($, "condition"),
         $.conditional_close,
       ),
-    conditional_open: lexeme("_conditional_open_begin"),
-    conditional_close: lexeme("_conditional_close_begin"),
+    conditional_open: pairedDelimiter("_conditional_open_begin", "["),
+    conditional_close: pairedDelimiter("_conditional_close_begin", "]"),
     _conditional_word: ($) =>
       seq($._conditional_word_start, $._case_word, $._conditional_word_end),
     _conditional_expression: ($) =>
@@ -3211,7 +3219,7 @@ export default grammar({
       seq(
         $._for_keyword_source,
         optional($._horizontal_layout),
-        alias($._for_arithmetic_open_lexeme, $.arithmetic_for_open),
+        $.arithmetic_for_open,
         field("initializer", $._for_expression),
         physical($, $._for_semicolon, ";"),
         field("condition", $._for_expression),
@@ -3233,7 +3241,7 @@ export default grammar({
         ),
         optional($._horizontal_layout),
       ),
-    _for_arithmetic_open_lexeme: lexeme("_for_arithmetic_open"),
+    arithmetic_for_open: pairedDelimiter("_for_arithmetic_open", "("),
     _for_expression: ($) =>
       seq(
         choice(

@@ -529,7 +529,9 @@ Punctuation reserved words introduce conditional groups and negated subshells
 0:0  - 0:11                 command: command
 0:0  - 0:11                   body: compound_command
 0:0  - 0:11                     conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 0:8                        condition: conditional_group
 0:3  - 0:4                          "("
 0:4  - 0:7                          expression: conditional_group
@@ -538,7 +540,9 @@ Punctuation reserved words introduce conditional groups and negated subshells
 0:5  - 0:6                              literal `x`
 0:6  - 0:7                            ")"
 0:7  - 0:8                          ")"
-0:9  - 0:11                       conditional_close `]]`
+0:9  - 0:11                       conditional_close
+0:9  - 0:10                         "]"
+0:10 - 0:11                         "]"
 0:11 - 0:12           separator: separator_op
 0:11 - 0:12             ";"
 0:13 - 0:20           and_or: and_or
@@ -580,7 +584,9 @@ Conditional precedence owns pattern and regex operands
 0:0  - 0:44                 command: command
 0:0  - 0:44                   body: compound_command
 0:0  - 0:44                     conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 0:41                       condition: conditional_or_expression
 0:3  - 0:14                         left: conditional_binary_expression
 0:3  - 0:4                            left: word
@@ -630,7 +636,9 @@ Conditional precedence owns pattern and regex operands
 0:38 - 0:39                                     "$"
 0:39 - 0:40                                     parameter: variable_name `z`
 0:40 - 0:41                                   "\""
-0:42 - 0:44                       conditional_close `]]`
+0:42 - 0:44                       conditional_close
+0:42 - 0:43                         "]"
+0:43 - 0:44                         "]"
 0:44 - 1:0        separator: newline_list
 0:44 - 1:0          "\n"
 
@@ -936,7 +944,9 @@ Adjacent parentheses distinguish extglob from command and conditional negation
 0:0  - 2:4                  command: command
 0:0  - 2:4                    body: compound_command
 0:0  - 2:4                      conditional_command
-0:0  - 0:2                        conditional_open `[[`
+0:0  - 0:2                        conditional_open
+0:0  - 0:1                          "["
+0:1  - 0:2                          "["
 0:3  - 2:1                        condition: conditional_binary_expression
 0:3  - 0:4                          left: word
 0:3  - 0:4                            literal `x`
@@ -975,7 +985,9 @@ Adjacent parentheses distinguish extglob from command and conditional negation
 1:8  - 1:20                                           command: command
 1:8  - 1:20                                             body: compound_command
 1:8  - 1:20                                               conditional_command
-1:8  - 1:10                                                 conditional_open `[[`
+1:8  - 1:10                                                 conditional_open
+1:8  - 1:9                                                    "["
+1:9  - 1:10                                                   "["
 1:11 - 1:17                                                 condition: word
 1:11 - 1:17                                                   extglob_pattern
 1:11 - 1:12                                                     operator: extglob_operator `!`
@@ -986,7 +998,9 @@ Adjacent parentheses distinguish extglob from command and conditional negation
 1:15 - 1:16                                                     alternative: extglob_alternative
 1:15 - 1:16                                                       literal `y`
 1:16 - 1:17                                                     ")"
-1:18 - 1:20                                                 conditional_close `]]`
+1:18 - 1:20                                                 conditional_close
+1:18 - 1:19                                                   "]"
+1:19 - 1:20                                                   "]"
 1:20 - 1:21                                     separator: separator_op
 1:20 - 1:21                                       ";"
 1:22 - 1:29                                     and_or: and_or
@@ -1015,7 +1029,9 @@ Adjacent parentheses distinguish extglob from command and conditional negation
 1:31 - 1:42                                           command: command
 1:31 - 1:42                                             body: compound_command
 1:31 - 1:42                                               conditional_command
-1:31 - 1:33                                                 conditional_open `[[`
+1:31 - 1:33                                                 conditional_open
+1:31 - 1:32                                                   "["
+1:32 - 1:33                                                   "["
 1:34 - 1:39                                                 condition: conditional_negation
 1:34 - 1:35                                                   operator: conditional_not `!`
 1:36 - 1:39                                                   operand: conditional_group
@@ -1023,11 +1039,15 @@ Adjacent parentheses distinguish extglob from command and conditional negation
 1:37 - 1:38                                                     expression: word
 1:37 - 1:38                                                       literal `x`
 1:38 - 1:39                                                     ")"
-1:40 - 1:42                                                 conditional_close `]]`
+1:40 - 1:42                                                 conditional_close
+1:40 - 1:41                                                   "]"
+1:41 - 1:42                                                   "]"
 1:42 - 2:0                                  separator: newline_list
 1:42 - 2:0                                    "\n"
 2:0  - 2:1                              ")"
-2:2  - 2:4                        conditional_close `]]`
+2:2  - 2:4                        conditional_close
+2:2  - 2:3                          "]"
+2:3  - 2:4                          "]"
 2:4  - 3:0        separator: newline_list
 2:4  - 3:0          "\n"
 

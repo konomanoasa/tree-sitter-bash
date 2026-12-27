@@ -722,6 +722,64 @@ test("extglob and brace alternatives keep unmatched brackets in the surrounding 
   }
 });
 
+test("paired delimiters keep physical brackets separate across NUL and line continuations", () => {
+  const parser = new Parser();
+  parser.setLanguage(language);
+  const root = parser.parse(
+    "[\0[ x ]\\\n]\nfor (\\\n(;;)); do :; done\n",
+  ).rootNode;
+  assert.equal(root.hasError, false);
+  for (const [type, expected] of Object.entries({
+    conditional_open: [
+      ["[", 0, 1],
+      ["[", 2, 3],
+    ],
+    conditional_close: [
+      ["]", 0, 1],
+      ["line_continuation", 1, 2],
+      ["]", 3, 4],
+    ],
+    arithmetic_for_open: [
+      ["(", 0, 1],
+      ["line_continuation", 1, 2],
+      ["(", 3, 4],
+    ],
+  })) {
+    const node = root.descendantsOfType(type)[0];
+    assert.deepEqual(
+      node.children.map((child) => [
+        child.type,
+        child.startIndex - node.startIndex,
+        child.endIndex - node.startIndex,
+      ]),
+      expected,
+      type,
+    );
+  }
+});
+
+test("a here-document between paired brackets leaves two direct fragment fields", () => {
+  const parser = new Parser();
+  parser.setLanguage(language);
+  const root = parser.parse(': "$(cat <<E)"; [\\\nbody\nE\n[ x ]]\n').rootNode;
+  assert.equal(root.hasError, false);
+  const open = root.descendantsOfType("conditional_open")[0];
+  assert.deepEqual(
+    open.children.map((child, index) => [
+      open.fieldNameForChild(index),
+      child.type,
+      child.text,
+    ]),
+    [
+      ["fragment", "lexeme_fragment", "["],
+      [undefined, "line_continuation", "\\"],
+      [undefined, "here_document_sequence", "body\nE\n"],
+      ["fragment", "lexeme_fragment", "["],
+    ],
+  );
+  assert.equal(open.childForFieldName("fragment")?.startIndex, open.startIndex);
+});
+
 test("brace sequences separate signs from decimal digits only in numeric operands", () => {
   const parser = new Parser();
   parser.setLanguage(language);

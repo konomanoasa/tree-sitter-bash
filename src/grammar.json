@@ -6622,6 +6622,19 @@
       "members": [
         {
           "type": "SYMBOL",
+          "name": "_fragmented_lexeme_prefix"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_fragmented_lexeme_end"
+        }
+      ]
+    },
+    "_fragmented_lexeme_prefix": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
           "name": "_fragmented_lexeme_begin"
         },
         {
@@ -6648,10 +6661,6 @@
               }
             ]
           }
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_fragmented_lexeme_end"
         }
       ]
     },
@@ -18744,11 +18753,27 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "REPEAT1",
-              "content": {
-                "type": "SYMBOL",
-                "name": "_conditional_open_begin_piece"
-              }
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_conditional_open_begin_piece"
+                  },
+                  "named": false,
+                  "value": "["
+                },
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_conditional_open_begin_piece"
+                  },
+                  "named": false,
+                  "value": "["
+                }
+              ]
             },
             {
               "type": "SYMBOL",
@@ -18769,11 +18794,27 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "REPEAT1",
-              "content": {
-                "type": "SYMBOL",
-                "name": "_conditional_close_begin_piece"
-              }
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_conditional_close_begin_piece"
+                  },
+                  "named": false,
+                  "value": "]"
+                },
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_conditional_close_begin_piece"
+                  },
+                  "named": false,
+                  "value": "]"
+                }
+              ]
             },
             {
               "type": "SYMBOL",
@@ -21417,13 +21458,8 @@
           ]
         },
         {
-          "type": "ALIAS",
-          "content": {
-            "type": "SYMBOL",
-            "name": "_for_arithmetic_open_lexeme"
-          },
-          "named": true,
-          "value": "arithmetic_for_open"
+          "type": "SYMBOL",
+          "name": "arithmetic_for_open"
         },
         {
           "type": "FIELD",
@@ -21542,7 +21578,7 @@
         }
       ]
     },
-    "_for_arithmetic_open_lexeme": {
+    "arithmetic_for_open": {
       "type": "SEQ",
       "members": [
         {
@@ -21553,11 +21589,27 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "REPEAT1",
-              "content": {
-                "type": "SYMBOL",
-                "name": "_for_arithmetic_open_piece"
-              }
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_for_arithmetic_open_piece"
+                  },
+                  "named": false,
+                  "value": "("
+                },
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_for_arithmetic_open_piece"
+                  },
+                  "named": false,
+                  "value": "("
+                }
+              ]
             },
             {
               "type": "SYMBOL",

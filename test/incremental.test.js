@@ -384,6 +384,18 @@ for (const grammar of grammars) {
       }
     });
 
+    test("editing one side of a paired delimiter reproduces the fresh tree on repair", () => {
+      for (const [seed, remove, insert, valid] of [
+        ["[[ x ]]\n", "[[", "[\\\n[", true],
+        ["[[ x ]]\n", "]]", "]\\\n]", true],
+        ["[[ x ]]\n", "]]", "]", false],
+        ["for ((;;)); do :; done\n", "((", "(\\\n(", true],
+        ["for ((;;)); do :; done\n", "((", "(", false],
+      ]) {
+        assertEditRoundTrip(parser, { seed, remove, insert, valid });
+      }
+    });
+
     test("repairing a nested command substitution restores the entire conditional pattern", () => {
       for (const operator of ["==", "=~"]) {
         assertEditRoundTrip(parser, {
@@ -451,6 +463,9 @@ for (const grammar of grammars) {
     test("NUL edits and restoration preserve fresh parsing after token boundaries change", () => {
       for (const source of [
         "i\0f :; then :; fi\n",
+        "[\0[ x ]]\n",
+        "[[ x ]\0]\n",
+        "for (\0(;;)); do :; done\n",
         ": \\\0x\n",
         ": a\\\0\nb\n",
         "cat <<END\nE\0ND\n",
