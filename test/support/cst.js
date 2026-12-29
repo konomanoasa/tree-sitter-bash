@@ -1,46 +1,49 @@
 import assert from "node:assert/strict";
 
-function parseCst(output) {
-  const entries = [];
+function lineOffsets(bytes) {
+  const offsets = [0];
+  const newlineByte = 0x0a;
+  for (const [index, byte] of bytes.entries()) {
+    if (byte === newlineByte) offsets.push(index + 1);
+  }
+  return offsets;
+}
+
+function* cstRows(output) {
   for (const line of output.split("\n")) {
-    const match = line.match(
-      /^([0-9]+:[0-9]+)[ ]+-[ ]+([0-9]+:[0-9]+)([ ]+)([^\n]*)$/,
-    );
-    if (match === null) continue;
-    let content = match[4];
-    const rangeWidth = line.indexOf("-") - 1;
-    let depth = match[3].length - Math.max(0, rangeWidth - match[2].length);
-    const recovery = content.startsWith("•");
-    if (recovery) {
-      content = content.slice(1);
-      depth += 1;
-    }
-    if (content.startsWith("`")) continue;
-    entries.push({
-      content,
-      depth,
+    const match = /^([0-9]+:[0-9]+) +- +([0-9]+:[0-9]+)( +)([^\n]*)$/.exec(
       line,
-      range: `${match[1]}-${match[2]}`,
-      recovery,
-    });
+    );
+    if (!match) continue;
+    const [, start, end, padding, label] = match;
+    const recovery = label.startsWith("•");
+    const content = recovery ? label.slice(1) : label;
+    if (content.startsWith("`")) continue;
+    const width = line.indexOf("-") - 1;
+    const depth =
+      padding.length - Math.max(0, width - end.length) + Number(recovery);
+    yield { start, end, depth, content, line, recovery };
+  }
+}
+
+export function parseCst(output) {
+  const entries = [];
+  for (const { content, depth, line, start, end, recovery } of cstRows(
+    output,
+  )) {
+    entries.push({ content, depth, line, range: `${start}-${end}`, recovery });
   }
   return entries;
 }
 
-function nodeIdentity(entry) {
+export function nodeIdentity(entry) {
   const field = entry.content.match(/^([a-z_]+): /)?.[1];
   let type =
     field === undefined ? entry.content : entry.content.slice(field.length + 2);
   if (!type.startsWith('"')) type = type.replace(/[ ]+`[^\n]*$/, "");
+  if (type.startsWith("•"))
+    return { field, type: type.slice(1), recovery: true };
   return { field, type, recovery: entry.recovery };
-}
-
-function lineOffsets(bytes) {
-  const offsets = [0];
-  for (const [index, byte] of bytes.entries()) {
-    if (byte === 10) offsets.push(index + 1);
-  }
-  return offsets;
 }
 
 function pointOffset(bytes, offsets, point) {
@@ -53,10 +56,11 @@ function pointOffset(bytes, offsets, point) {
   return offset + column;
 }
 
-function sourceNodes(output, source) {
-  const bytes = Buffer.from(source);
+export function sourceNodes(output, source) {
+  const bytes = Buffer.isBuffer(source) ? source : Buffer.from(source);
   const offsets = lineOffsets(bytes);
-  return parseCst(output).map((entry) => {
+  const entries = parseCst(output);
+  return entries.map((entry) => {
     const [start, end] = entry.range
       .split("-")
       .map((point) => pointOffset(bytes, offsets, point));
@@ -71,14 +75,32 @@ function sourceNodes(output, source) {
   });
 }
 
-function cstFingerprint(output) {
+export function assertOutsideErrors(nodes, type, texts, output) {
+  const errors = nodes.filter((node) => node.type === "ERROR");
+  for (const text of texts) {
+    const match = nodes.find(
+      (node) => node.type === type && node.text === text,
+    );
+    assert.ok(match, output);
+    assert.ok(
+      errors.every(
+        (error) => error.end <= match.start || error.start >= match.end,
+      ),
+      output,
+    );
+  }
+}
+
+const continuationType = "line_continuation";
+
+function projectedCst(output) {
   const structure = [];
   const continuations = [];
   const entries = parseCst(output);
   const rootDepth = entries[0]?.depth;
   for (const entry of entries) {
     const { field, type, recovery } = nodeIdentity(entry);
-    if (type === "line_continuation") continuations.push(entry.range);
+    if (type === continuationType) continuations.push(entry.range);
     else
       structure.push([
         entry.depth - rootDepth,
@@ -89,29 +111,27 @@ function cstFingerprint(output) {
       ]);
   }
   assert.notEqual(structure.length, 0, "CST projection is empty");
-  return JSON.stringify({ structure, continuations });
+  return { structure, continuations };
 }
 
-function assertCommandsOutsideErrors(nodes, labels, output) {
-  const errors = nodes.filter((node) => node.type === "ERROR");
-  for (const label of labels) {
-    const command = nodes.find(
-      (node) => node.type === "simple_command" && node.text === `echo ${label}`,
-    );
-    assert.ok(command, output);
-    assert.ok(
-      errors.every(
-        (error) => error.end <= command.start || error.start >= command.end,
-      ),
-      output,
-    );
+export function cstFingerprint(output) {
+  return JSON.stringify(projectedCst(output));
+}
+
+export function namedStructure(output, includeFields) {
+  const depths = [];
+  let result = "";
+  for (const entry of parseCst(output)) {
+    const { field, type } = nodeIdentity(entry);
+    if (type.startsWith('"') || type === continuationType) continue;
+    while (depths.at(-1) >= entry.depth) {
+      result += ")";
+      depths.pop();
+    }
+    if (result) result += " ";
+    if (includeFields && field !== undefined) result += `${field}: `;
+    result += `(${type}`;
+    depths.push(entry.depth);
   }
+  return result + ")".repeat(depths.length);
 }
-
-export {
-  assertCommandsOutsideErrors,
-  cstFingerprint,
-  nodeIdentity,
-  parseCst,
-  sourceNodes,
-};

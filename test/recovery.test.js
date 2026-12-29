@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { grammars } from "../scripts/tree-sitter.js";
-import { assertCommandsOutsideErrors, sourceNodes } from "./support/cst.js";
+import { assertOutsideErrors, sourceNodes } from "./support/cst.js";
 import {
   applyEdit,
   assertEditRoundTrip,
-  createParser,
+  createCliParser,
 } from "./support/parser.js";
 
 for (const grammar of grammars) {
   describe(grammar.name, () => {
     let parser;
     before(() => {
-      parser = createParser(grammar);
+      parser = createCliParser(grammar);
     });
     after(() => {
       parser?.close();
@@ -100,7 +100,12 @@ for (const grammar of grammars) {
         const nodes = sourceNodes(parsed.tree, source);
         assert.equal(nodes[0].type, "program", parsed.output);
         assert.equal(nodes[0].recovery, true, parsed.output);
-        assertCommandsOutsideErrors(nodes, ["BEFORE"], parsed.output);
+        assertOutsideErrors(
+          nodes,
+          "simple_command",
+          ["echo BEFORE"],
+          parsed.output,
+        );
         assert.equal(
           parser.parse(source, { arguments: ["-c"] }).tree,
           parsed.tree,
@@ -141,9 +146,10 @@ for (const grammar of grammars) {
         const nodes = sourceNodes(parsed.tree, source);
         assert.equal(nodes[0].type, "program", parsed.output);
         assert.equal(nodes[0].recovery, true, parsed.output);
-        assertCommandsOutsideErrors(
+        assertOutsideErrors(
           nodes,
-          ["BEFORE", "AFTER", "FINAL"],
+          "simple_command",
+          ["echo BEFORE", "echo AFTER", "echo FINAL"],
           parsed.output,
         );
       });
@@ -175,13 +181,14 @@ for (const grammar of grammars) {
         const parsed = parser.parse(source, { arguments: ["-c"] });
         const nodes = sourceNodes(parsed.tree, source);
         assert.equal(parsed.status, 1, parsed.output);
-        assertCommandsOutsideErrors(
+        assertOutsideErrors(
           nodes,
+          "simple_command",
           [
-            "BEFORE",
-            "AFTER",
-            "FINAL",
-            ...(body.includes("echo INNER") ? ["INNER"] : []),
+            "echo BEFORE",
+            "echo AFTER",
+            "echo FINAL",
+            ...(body.includes("echo INNER") ? ["echo INNER"] : []),
           ],
           parsed.output,
         );
@@ -209,7 +216,12 @@ for (const grammar of grammars) {
         nodes.filter(({ type }) => type === "comment").map(({ text }) => text),
         ["# }"],
       );
-      assertCommandsOutsideErrors(nodes, ["AFTER"], parsed.output);
+      assertOutsideErrors(
+        nodes,
+        "simple_command",
+        ["echo AFTER"],
+        parsed.output,
+      );
     });
 
     test("an unfinished parameter in an extglob delimiter preserves the end line", () => {
@@ -228,7 +240,12 @@ for (const grammar of grammars) {
           .map(({ text }) => text),
         [delimiter],
       );
-      assertCommandsOutsideErrors(nodes, ["AFTER"], parsed.output);
+      assertOutsideErrors(
+        nodes,
+        "simple_command",
+        ["echo AFTER"],
+        parsed.output,
+      );
     });
 
     test("a parameter error with pending nested documents preserves later commands", () => {
@@ -236,9 +253,10 @@ for (const grammar of grammars) {
       const parsed = parser.parse(source, { arguments: ["-c"] });
       const nodes = sourceNodes(parsed.tree, source);
       assert.equal(parsed.status, 1, parsed.output);
-      assertCommandsOutsideErrors(
+      assertOutsideErrors(
         nodes,
-        ["BEFORE", "AFTER", "FINAL"],
+        "simple_command",
+        ["echo BEFORE", "echo AFTER", "echo FINAL"],
         parsed.output,
       );
       assert.deepEqual(
@@ -254,7 +272,12 @@ for (const grammar of grammars) {
       const parsed = parser.parse(source, { arguments: ["-c"] });
       const nodes = sourceNodes(parsed.tree, source);
       assert.equal(parsed.status, 1, parsed.output);
-      assertCommandsOutsideErrors(nodes, ["BEFORE"], parsed.output);
+      assertOutsideErrors(
+        nodes,
+        "simple_command",
+        ["echo BEFORE"],
+        parsed.output,
+      );
       assert.ok(
         nodes.every(
           (node) =>
@@ -269,7 +292,12 @@ for (const grammar of grammars) {
       const parsed = parser.parse(source, { arguments: ["-c"] });
       const nodes = sourceNodes(parsed.tree, source);
       assert.equal(parsed.status, 1, parsed.output);
-      assertCommandsOutsideErrors(nodes, ["BEFORE"], parsed.output);
+      assertOutsideErrors(
+        nodes,
+        "simple_command",
+        ["echo BEFORE"],
+        parsed.output,
+      );
       assert.ok(
         nodes.some(
           (node) =>
@@ -298,7 +326,12 @@ for (const grammar of grammars) {
         const parsed = parser.parse(source, { arguments: ["-c"] });
         const nodes = sourceNodes(parsed.tree, source);
         assert.equal(parsed.status, 1, parsed.output);
-        assertCommandsOutsideErrors(nodes, ["BEFORE"], parsed.output);
+        assertOutsideErrors(
+          nodes,
+          "simple_command",
+          ["echo BEFORE"],
+          parsed.output,
+        );
         assertEditRoundTrip(parser, {
           seed,
           remove: ")",
@@ -324,7 +357,12 @@ for (const grammar of grammars) {
           nodes.filter((n) => n.type === "ERROR").map((n) => n.text),
           ["$"],
         );
-        assertCommandsOutsideErrors(nodes, ["BEFORE", "AFTER"], parsed.output);
+        assertOutsideErrors(
+          nodes,
+          "simple_command",
+          ["echo BEFORE", "echo AFTER"],
+          parsed.output,
+        );
       }
       assertEditRoundTrip(parser, {
         seed: `echo BEFORE\n: "$((cat) <<E\n\${x-v}\n)"\necho AFTER\n`,
@@ -371,9 +409,10 @@ for (const grammar of grammars) {
         const parsed = parser.parse(source, { arguments: ["-c"] });
         const nodes = sourceNodes(parsed.tree, source);
         assert.equal(parsed.status, 1, parsed.output);
-        assertCommandsOutsideErrors(
+        assertOutsideErrors(
           nodes,
-          ["BEFORE", "AFTER", "FINAL"],
+          "simple_command",
+          ["echo BEFORE", "echo AFTER", "echo FINAL"],
           parsed.output,
         );
         assert.deepEqual(

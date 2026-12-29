@@ -1,26 +1,86 @@
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { createTreeSitter, grammars, root } from "../../scripts/tree-sitter.js";
+import Parser from "tree-sitter";
+import {
+  buildParser,
+  createTreeSitter,
+  grammars,
+} from "../../scripts/tree-sitter.js";
 import { cstFingerprint, sourceNodes } from "./cst.js";
+
+export function createParser(language) {
+  const parser = new Parser();
+  parser.setLanguage(language);
+  return parser;
+}
+
+function applyEdits(source, edits) {
+  let bytes = Buffer.from(source);
+  for (const edit of edits) {
+    const { byte, deleteBytes, insert } = edit;
+    const description = JSON.stringify(edit);
+    assert.ok(
+      Number.isSafeInteger(byte) && byte >= 0,
+      `invalid byte offset: ${description}`,
+    );
+    assert.ok(
+      Number.isSafeInteger(deleteBytes) && deleteBytes >= 0,
+      `invalid deletion length: ${description}`,
+    );
+    assert.equal(typeof insert, "string", `invalid insertion: ${description}`);
+    assert.ok(
+      byte <= bytes.length && deleteBytes <= bytes.length - byte,
+      `edit exceeds ${bytes.length} source bytes: ${description}`,
+    );
+    bytes = Buffer.concat([
+      bytes.subarray(0, byte),
+      Buffer.from(insert),
+      bytes.subarray(byte + deleteBytes),
+    ]);
+  }
+  return bytes;
+}
+
+function formatEdit({ byte, deleteBytes, insert }) {
+  return `${byte} ${deleteBytes} ${insert}`;
+}
 
 const parseTimeoutMs = 30_000;
 
-export function createParser(grammar = grammars[0]) {
+export function createCliParser(grammar = grammars[0]) {
   const runner = createTreeSitter();
-  const library = join(
-    runner.directory,
-    `${grammar.name}.${process.platform === "win32" ? "dll" : "so"}`,
-  );
-  const built = runner.run([
-    "build",
-    "--output",
-    library,
-    join(root, grammar.path),
-  ]);
-  assert.ifError(built.error);
-  assert.equal(built.status, 0, built.stdout + built.stderr);
+  let library;
+  try {
+    library = buildParser(runner);
+  } catch (error) {
+    runner.close();
+    throw error;
+  }
   let sequence = 0;
+
+  function runParse(source, flags, edits = []) {
+    const file = join(runner.directory, `${sequence++}.${grammar.name}`);
+    writeFileSync(file, source);
+    const result = runner.run(
+      [
+        "parse",
+        "--lib-path",
+        library,
+        "--lang-name",
+        grammar.name,
+        ...flags,
+        ...edits.flatMap((edit) => ["--edits", formatEdit(edit)]),
+        "--",
+        file,
+      ],
+      { timeout: parseTimeoutMs },
+    );
+    assert.ifError(result.error);
+    assert.equal(result.signal, null);
+    return { file, result };
+  }
+
   return {
     close: runner.close,
     query(source, query) {
@@ -46,26 +106,7 @@ export function createParser(grammar = grammars[0]) {
     },
     parse(source, options) {
       const { edits = [], arguments: extra = [] } = options;
-      const file = join(runner.directory, `${sequence++}.${grammar.name}`);
-      writeFileSync(file, source);
-      const result = runner.run(
-        [
-          "parse",
-          "--lib-path",
-          library,
-          "--lang-name",
-          grammar.name,
-          ...extra,
-          ...edits.flatMap(({ byte, deleteBytes, insert }) => [
-            "--edits",
-            `${byte} ${deleteBytes} ${insert}`,
-          ]),
-          "--",
-          file,
-        ],
-        { timeout: parseTimeoutMs },
-      );
-      assert.ifError(result.error);
+      const { file, result } = runParse(source, extra, edits);
       assert.ok(result.status === 0 || result.status === 1, result.stderr);
       return {
         status: result.status,
@@ -77,14 +118,8 @@ export function createParser(grammar = grammars[0]) {
   };
 }
 
-export function applyEdit(source, { byte, deleteBytes, insert }) {
-  const bytes = Buffer.from(source);
-  assert.ok(byte >= 0 && byte + deleteBytes <= bytes.length);
-  return Buffer.concat([
-    bytes.subarray(0, byte),
-    Buffer.from(insert),
-    bytes.subarray(byte + deleteBytes),
-  ]).toString();
+export function applyEdit(source, edit) {
+  return applyEdits(source, [edit]).toString();
 }
 
 export function parseNodes(parser, source) {

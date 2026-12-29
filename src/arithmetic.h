@@ -11,7 +11,7 @@ enum ArithmeticValidation {
   ARITHMETIC_VALIDATION_RESOURCE_FAILURE,
 };
 
-static bool arithmetic_whitespace(int32_t character) {
+static inline bool arithmetic_whitespace(int32_t character) {
   return character == ' ' || character == '\t' || character == '\n';
 }
 
@@ -31,7 +31,7 @@ static bool is_name_start_character(int32_t character) {
     character == '_';
 }
 
-static bool is_name_character(int32_t character) {
+static inline bool is_name_character(int32_t character) {
   return is_name_start_character(character) || is_decimal_digit(character);
 }
 
@@ -46,7 +46,7 @@ enum ArithmeticWord {
   ARITHMETIC_WORD_FRAGMENT,
 };
 
-static enum ArithmeticWord
+static inline enum ArithmeticWord
 arithmetic_word_after(enum ArithmeticWord state, int32_t character) {
   switch (state) {
     case ARITHMETIC_WORD_START:
@@ -75,7 +75,7 @@ arithmetic_word_after(enum ArithmeticWord state, int32_t character) {
   return ARITHMETIC_WORD_FRAGMENT;
 }
 
-static bool arithmetic_word_is_number(enum ArithmeticWord state) {
+static inline bool arithmetic_word_is_number(enum ArithmeticWord state) {
   return state == ARITHMETIC_WORD_ZERO ||
     state == ARITHMETIC_WORD_OCTAL ||
     state == ARITHMETIC_WORD_DECIMAL ||

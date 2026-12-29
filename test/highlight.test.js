@@ -17,6 +17,7 @@ import {
   packageName,
   root,
 } from "../scripts/tree-sitter.js";
+import { createParser } from "./support/parser.js";
 
 const highlightTimeoutMs = 60_000;
 const firstHighlightColor = 17;
@@ -1425,8 +1426,7 @@ const cases = [
 ];
 
 test("paired delimiters capture each bracket or inherited fragment at its own range", () => {
-  const parser = new Parser();
-  parser.setLanguage(bash);
+  const parser = createParser(bash);
   const query = new Parser.Query(bash, bash.HIGHLIGHTS_QUERY);
   for (const [type, source, symbol] of [
     ["conditional_open", "[[ x ]]", "["],

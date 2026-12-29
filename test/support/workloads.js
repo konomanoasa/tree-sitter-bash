@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { applyEdit } from "./parser.js";
 
 const conditionElementCounts = [128, 512, 2048];
@@ -553,4 +554,52 @@ export function* editingWorkloads() {
       }
     },
   };
+}
+
+export function* performanceCases(applyEdits) {
+  function editingCase(name, source, change, status = 0) {
+    const edits = Array.isArray(change) ? change : [change];
+    const statuses = [status];
+    return {
+      name,
+      inputs: [
+        {
+          fresh: { source: applyEdits(source, edits), statuses },
+          incremental: { source, edits, statuses },
+        },
+      ],
+    };
+  }
+
+  for (const {
+    name,
+    sizes,
+    source: createSource,
+    editTarget = "x",
+  } of workloads) {
+    for (const size of sizes) {
+      const source = createSource(size);
+      const index = source.indexOf(editTarget);
+      assert.ok(index >= 0, name);
+      yield editingCase(`${name}/${size}`, source, {
+        byte: Buffer.byteLength(source.slice(0, index)),
+        deleteBytes: 1,
+        insert: "y",
+      });
+    }
+  }
+  for (const { run } of editingWorkloads()) {
+    const cases = [];
+    run((name, source, edits, status) =>
+      cases.push(editingCase(name, source, edits, status)),
+    );
+    yield* cases;
+  }
+  const expansionCounts = [1024, 2048, 4096];
+  for (const count of expansionCounts) {
+    const body = "${x-".repeat(count) + "}".repeat(count / 2);
+    const source = `: "$((cat) <<E\n${body}\n)"\n`;
+    const edit = { byte: source.indexOf("x"), deleteBytes: 1, insert: "y" };
+    yield editingCase(`partially closed expansions/${count}`, source, edit, 1);
+  }
 }

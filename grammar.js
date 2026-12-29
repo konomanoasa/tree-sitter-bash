@@ -1950,7 +1950,6 @@ export default grammar({
       ),
     _fragmented_lexeme: ($) =>
       seq($._fragmented_lexeme_prefix, $._fragmented_lexeme_end),
-    // Only the end marker can follow this rule, regardless of the enclosing word.
     _fragmented_lexeme_prefix: ($) =>
       seq(
         $._fragmented_lexeme_begin,

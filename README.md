@@ -10,6 +10,8 @@
 [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for
 GNU Bourne Again SHell 5.3.20.
 
+This grammar was written from scratch.
+
 ## Installation
 
 ```sh

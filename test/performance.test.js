@@ -1,107 +1,158 @@
 import assert from "node:assert/strict";
-import { after, before, describe, test } from "node:test";
-import { grammars } from "../scripts/tree-sitter.js";
-import { applyEdit, createParser } from "./support/parser.js";
-import { editingWorkloads, workloads } from "./support/workloads.js";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import {
+  buildParser,
+  createTreeSitter,
+  grammars,
+} from "../scripts/tree-sitter.js";
+import { performanceCases } from "./support/workloads.js";
 
-const measurementSamples = 3;
 const warmupSamples = 1;
+const measurementSamples = 3;
+const parseTimeoutMs = 60_000;
+const maximumDurationMultiplier = 8;
+const scalingSlackMs = 100;
+const sizes = [256, 512, 1024];
+const workloads = [
+  {
+    languages: ["bash"],
+    unit: "echo aaaa\n",
+    focus: "alpha() { echo beta; }\n",
+    local: ["b", "c"],
+    structure: ["}", ""],
+  },
+];
 
-function duration(parser, source, edits, status) {
-  const parsed = parser.parse(source, {
-    edits,
-    arguments: ["-q", "-t", "--json-summary"],
-  });
-  assert.equal(parsed.status, status, parsed.output);
-  let milliseconds;
-  if (edits.length === 0) {
-    const summary = JSON.parse(
-      parsed.output.slice(parsed.output.indexOf("{\n")),
-    ).parse_summaries[0];
-    milliseconds = summary.duration.secs * 1000 + summary.duration.nanos / 1e6;
-  } else {
-    const match = parsed.output.match(/Edit: +([0-9.]+) ms/);
-    assert.ok(match, parsed.output);
-    milliseconds = Number(match[1]);
-  }
-  assert.ok(Number.isFinite(milliseconds) && milliseconds >= 0, parsed.output);
-  return milliseconds;
+function createTimer(runner, grammar) {
+  const library = buildParser(runner);
+  const path = join(runner.directory, "input");
+  const command = [
+    "parse",
+    "--lib-path",
+    library,
+    "--lang-name",
+    grammar.name,
+    "--encoding",
+    "utf8",
+    "--quiet",
+    "--time",
+  ];
+  return (operation, { source, edits = [], statuses = [0] }) => {
+    writeFileSync(path, source);
+    const args = [...command];
+    if (edits.length)
+      args.push(
+        "--edits",
+        ...edits.map(
+          ({ byte, deleteBytes, insert }) => `${byte} ${deleteBytes} ${insert}`,
+        ),
+      );
+    args.push("--", path);
+    const timing = edits.length
+      ? /\bEdit: +([0-9.]+) ms/
+      : /\bParse: +([0-9.]+) ms/;
+    const description = `${operation}, ${Buffer.byteLength(source)} bytes`;
+    const samples = [];
+    for (let run = 0; run < warmupSamples + measurementSamples; run++) {
+      const result = runner.run(args, { timeout: parseTimeoutMs });
+      assert.ifError(result.error);
+      const output = `${description}\n${result.stdout}${result.stderr}`;
+      assert.equal(result.signal, null, output);
+      assert.ok(statuses.includes(result.status), output);
+      const ms = Number(result.stdout.match(timing)?.[1]);
+      assert.ok(Number.isFinite(ms) && ms >= 0, output);
+      if (run >= warmupSamples) samples.push(ms);
+    }
+    return samples.sort((a, b) => a - b)[Math.floor(samples.length / 2)];
+  };
 }
 
-function measure(context, parser, name, source, edit, status = 0) {
-  const edits = Array.isArray(edit) ? edit : [edit];
-  const edited = edits.reduce(applyEdit, source);
-  const freshSamples = [];
-  const incrementalSamples = [];
-  for (let run = 0; run < warmupSamples + measurementSamples; run++) {
-    const freshMs = duration(parser, edited, [], status);
-    const incrementalMs = duration(parser, source, edits, status);
-    if (run >= warmupSamples) {
-      freshSamples.push(freshMs);
-      incrementalSamples.push(incrementalMs);
-    }
+function applyEdits(source, edits) {
+  let bytes = Buffer.from(source);
+  for (const { byte, deleteBytes, insert } of edits) {
+    assert.ok(
+      byte >= 0 && deleteBytes >= 0 && byte + deleteBytes <= bytes.length,
+    );
+    bytes = Buffer.concat([
+      bytes.subarray(0, byte),
+      Buffer.from(insert),
+      bytes.subarray(byte + deleteBytes),
+    ]);
   }
-  const median = (samples) =>
-    samples.sort((a, b) => a - b)[Math.floor(samples.length / 2)];
-  const freshMs = median(freshSamples);
-  const incrementalMs = median(incrementalSamples);
-  context.diagnostic(
-    `${name}: bytes=${Buffer.byteLength(edited)}, fresh_ms=${freshMs.toFixed(3)}, incremental_ms=${incrementalMs.toFixed(3)}, ratio=${freshMs === 0 ? "unresolved" : (incrementalMs / freshMs).toFixed(2)}`,
-  );
+  return bytes;
+}
+
+function operations(
+  size,
+  { unit, prefix = "", focus, suffix = "", local, structure },
+) {
+  const side = unit.repeat(size / 2);
+  const before = prefix + side;
+  const after = side + suffix;
+  const source = before + focus + after;
+  function edit([remove, insert]) {
+    const index = focus.indexOf(remove);
+    assert.ok(index >= 0, remove);
+    return {
+      byte: Buffer.byteLength(before + focus.slice(0, index)),
+      deleteBytes: Buffer.byteLength(remove),
+      insert,
+    };
+  }
+
+  const change = edit(structure);
+  const [remove, insert] = structure;
+  const changed = before + focus.replace(remove, () => insert) + after;
+  const repair = {
+    byte: change.byte,
+    deleteBytes: Buffer.byteLength(insert),
+    insert: remove,
+  };
+  return {
+    fresh: { source },
+    local: { source, edits: [edit(local)] },
+    structure: { source, edits: [change], statuses: [0, 1] },
+    repair: { source: changed, edits: [repair] },
+  };
+}
+
+function measure(context, time, inputs) {
+  const baseline = new Map();
+  for (const input of inputs) {
+    const bytes = Buffer.byteLength(input.fresh.source);
+    const result = { bytes };
+    for (const [operation, sample] of Object.entries(input)) {
+      const ms = time(operation, sample);
+      result[`${operation}Ms`] = ms;
+      if (!baseline.has(operation)) baseline.set(operation, ms);
+      const limit =
+        baseline.get(operation) * maximumDurationMultiplier + scalingSlackMs;
+      assert.ok(
+        ms <= limit,
+        `${operation}, ${bytes} bytes: ${ms}ms exceeds ${limit}ms`,
+      );
+    }
+    context.diagnostic(JSON.stringify(result));
+  }
 }
 
 for (const grammar of grammars) {
-  describe(`${grammar.name}: performance`, () => {
-    let parser;
-    before(() => {
-      parser = createParser(grammar);
-    });
-    after(() => {
-      parser.close();
-    });
-
-    for (const {
-      name,
-      sizes,
-      source: createSource,
-      editTarget = "x",
-    } of workloads) {
-      test(`${name}: records fresh and incremental scaling`, (context) => {
-        for (const size of sizes) {
-          const source = createSource(size);
-          const index = source.indexOf(editTarget);
-          assert.ok(index >= 0);
-          measure(context, parser, `${grammar.name}/${name}/${size}`, source, {
-            byte: Buffer.byteLength(source.slice(0, index)),
-            deleteBytes: 1,
-            insert: "y",
-          });
-        }
-      });
+  test(`${grammar.name}: fresh parsing, local edits, structural changes and repairs as input grows`, async (context) => {
+    using runner = createTreeSitter();
+    const time = createTimer(runner, grammar);
+    const workload = workloads.find(({ languages }) =>
+      languages.includes(grammar.name),
+    );
+    assert.ok(workload, grammar.name);
+    measure(
+      context,
+      time,
+      sizes.map((size) => operations(size, workload)),
+    );
+    for (const { name, inputs } of performanceCases(applyEdits)) {
+      await context.test(name, (subtest) => measure(subtest, time, inputs));
     }
-
-    for (const { name, run } of editingWorkloads()) {
-      test(name, (context) => {
-        run((label, source, edits, status = 0) =>
-          measure(context, parser, label, source, edits, status),
-        );
-      });
-    }
-
-    test("partially closed expansions in a substitution fallback body", (context) => {
-      for (const count of [1024, 2048, 4096]) {
-        const body = "${x-".repeat(count) + "}".repeat(count / 2);
-        const source = `: "$((cat) <<E\n${body}\n)"\n`;
-        const edit = { byte: source.indexOf("x"), deleteBytes: 1, insert: "y" };
-        measure(
-          context,
-          parser,
-          `partially closed expansions/${count}`,
-          source,
-          edit,
-          1,
-        );
-      }
-    });
   });
 }

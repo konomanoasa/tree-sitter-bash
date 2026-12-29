@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { grammars } from "../scripts/tree-sitter.js";
 import {
-  assertCommandsOutsideErrors,
+  assertOutsideErrors,
   cstFingerprint,
   sourceNodes,
 } from "./support/cst.js";
 import {
   applyEdit,
   assertEditRoundTrip,
-  createParser,
+  createCliParser,
   parseNodes,
 } from "./support/parser.js";
 import { nestedHereDocuments } from "./support/workloads.js";
@@ -302,7 +302,7 @@ for (const grammar of grammars) {
   describe(grammar.name, () => {
     let parser;
     before(() => {
-      parser = createParser(grammar);
+      parser = createCliParser(grammar);
     });
     after(() => {
       parser?.close();
@@ -360,7 +360,12 @@ for (const grammar of grammars) {
             .map(({ text }) => text),
           bodies,
         );
-        assertCommandsOutsideErrors(nodes, ["BEFORE", "AFTER"], parsed.output);
+        assertOutsideErrors(
+          nodes,
+          "simple_command",
+          ["echo BEFORE", "echo AFTER"],
+          parsed.output,
+        );
         assertEditRoundTrip(parser, {
           seed,
           remove: "AFTER",
@@ -699,9 +704,12 @@ for (const grammar of grammars) {
         const parsed = parser.parse(source, { arguments: ["-c"] });
         const nodes = sourceNodes(parsed.tree, source);
         assert.equal(parsed.status, 0, parsed.output);
-        assertCommandsOutsideErrors(
+        assertOutsideErrors(
           nodes,
-          following ? ["BEFORE", "AFTER", "FINAL"] : ["BEFORE"],
+          "simple_command",
+          following
+            ? ["echo BEFORE", "echo AFTER", "echo FINAL"]
+            : ["echo BEFORE"],
           parsed.output,
         );
         if (!following)
@@ -758,7 +766,12 @@ for (const grammar of grammars) {
           ]) {
             const nodes = sourceNodes(parsed.tree, broken);
             assert.equal(parsed.status, 0, parsed.output);
-            assertCommandsOutsideErrors(nodes, ["BEFORE"], parsed.output);
+            assertOutsideErrors(
+              nodes,
+              "simple_command",
+              ["echo BEFORE"],
+              parsed.output,
+            );
             assert.ok(
               nodes.some(
                 ({ type, text }) =>
