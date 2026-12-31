@@ -1,5 +1,5 @@
 NAME := tree-sitter-bash
-VERSION := 0.17.0
+VERSION := 0.17.1
 DESCRIPTION := Tree-sitter grammar for Bash.
 HOMEPAGE_URL := https://github.com/konomanoasa/tree-sitter-bash
 
