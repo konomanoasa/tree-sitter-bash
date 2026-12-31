@@ -189,7 +189,6 @@ static inline bool source_snapshot_resume_prefix(
   )
     return false;
   size_t total = count + resume->stage_count;
-  /* realloc(ptr, 0) may free the caller's storage. */
   if (total > 0) {
     struct SourceStage *stages =
       ts_realloc(resume->stages, total * sizeof(*stages));

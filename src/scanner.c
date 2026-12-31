@@ -2050,7 +2050,6 @@ append_pending_document(struct Scanner *scanner, struct HereDocument document) {
   return true;
 }
 
-/* Pending documents own delimiters until activation commits. */
 static bool partition_pending_documents(
   const struct Scanner *scanner,
   struct HereDocumentList *startable,
@@ -2091,7 +2090,6 @@ static bool partition_pending_documents(
   return true;
 }
 
-/* Rollback must retain reallocated frames. */
 static bool
 suspend_active_documents(struct Scanner *scanner, struct Scanner *next) {
   if (
@@ -2384,7 +2382,7 @@ static bool is_horizontal_blank(int32_t character) {
 static bool is_one_of(int32_t character, const char *set) {
   return character > 0 &&
     character < 128 &&
-    strchr(set, (int)character) != NULL;
+    memchr(set, character, strlen(set)) != NULL;
 }
 
 static bool is_special_parameter_character(int32_t character) {
